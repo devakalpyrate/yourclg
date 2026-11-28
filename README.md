@@ -22,7 +22,11 @@
 
 - **📚 Organized B.Tech Curriculum**:
   - **1st Year Subjects**: Engineering Mathematics 1 & 2, Engineering Physics, Basic Electrical Engineering (BEE), Computer Science & Programming (CSE), Basic Electronics (IEE), Basic Mechanical Engineering (IME).
-  - **2nd Year Subjects**: Discrete Mathematical Structures (DMGT), and expanding curriculum.
+  - **2nd Year Subjects**: Discrete Mathematical Structures (DMGT), Database Engineering (DBE), Data Communication & Computer Networks (DCCN), Environmental Science (BEVS), Universal Human Values (UHV), and Engineering Chemistry.
+- **📰 Articles & AI Research Assistant**:
+  - Dedicated `articles.html` page with clean NotebookLM-style cards and direct links to curated Computer Science research notebooks.
+- **📝 Model Paper Generator**:
+  - Interactive `paper.html` generator for practice exam papers across subjects.
 - **⚡ Ultra-Smooth & Fluid Performance**:
   - Hardware-accelerated GPU transitions (`will-change`, 3D transforms).
   - High-end `cubic-bezier` easing curves for responsive hover states.
@@ -55,16 +59,18 @@
 ```dir
 BTechX/
 ├── 1stYearSub/         # 1st Year Subject pages (math1.html, cse.html, etc.)
-├── 2ndYearSub/         # 2nd Year Subject pages (dmgt.html, etc.)
+├── 2ndYearSub/         # 2nd Year Subject pages (dmgt.html, dbe.html, dccn.html, etc.)
+├── article/            # Article thumbnail images
 ├── Data/               # Curriculum PDFs, Syllabus & Unit Notes
 ├── assets/
-│   └── js/             # Client-side scripts (nav.js, pdf-modal.js, version-check.js)
+│   └── js/             # Client-side scripts (nav.js, pdf-modal.js, articles-data.js, version-check.js)
 ├── images/             # Image assets and previews
 ├── Videos/             # Media and video preview loops
 ├── index.html          # Main Landing Homepage
 ├── syllabus.html       # Syllabus directory
+├── paper.html          # Model Paper generator
+├── articles.html       # Articles & NotebookLM cards page
 ├── about.html          # About & Contact page
-├── apps.html           # Apps & AI Showcase page (Bento Grid)
 ├── styles.css          # Main Design System & Responsive Stylesheet
 ├── sitemap.xml         # Search engine sitemap
 ├── robots.txt          # Web crawler configuration
