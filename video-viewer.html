@@ -289,20 +289,82 @@
         html,
         body {
           height: auto;
+          overflow-x: hidden;
           overflow-y: auto;
         }
         .vv-stage {
           position: static;
+          width: 100%;
+          max-width: 100vw;
           height: auto;
-          padding: 62px 14px 20px;
-          overflow: visible;
+          padding: 48px 0 24px;
+          overflow-x: hidden;
+          overflow-y: visible;
         }
         .vv-layout {
-          grid-template-columns: 1fr;
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          gap: 0;
+        }
+        .vv-main {
+          width: 100%;
+          max-width: 100%;
+          height: auto;
         }
         .vv-player-box {
+          position: sticky;
+          top: 48px;
+          z-index: 20;
           flex: none;
+          width: 100%;
+          max-width: 100%;
           aspect-ratio: 16 / 9;
+          border-radius: 0;
+          border-left: 0;
+          border-right: 0;
+          box-shadow: none;
+        }
+        .vv-info-bar {
+          margin-top: 0;
+          padding: 14px 16px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          gap: 12px;
+        }
+        .vv-title {
+          font-size: 1.15rem;
+          width: 100%;
+        }
+        .vv-actions {
+          width: 100%;
+          gap: 8px;
+        }
+        .vv-btn {
+          padding: 8px 14px;
+          font-size: 0.82rem;
+        }
+        .vv-sidebar {
+          width: 100%;
+          padding: 14px 16px 20px;
+          gap: 16px;
+        }
+        .vv-sidebar:empty {
+          display: none;
+        }
+        .vv-rec-card {
+          grid-template-columns: 1fr;
+          padding: 0;
+          gap: 10px;
+          border: 0;
+          background: transparent;
+          border-radius: 12px;
+        }
+        .vv-rec-thumb {
+          border-radius: 12px;
+        }
+        .vv-rec-title {
+          font-size: 0.98rem;
+          padding: 0 2px;
         }
       }
     </style>

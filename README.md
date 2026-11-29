@@ -24,9 +24,12 @@
   - **1st Year Subjects**: Engineering Mathematics 1 & 2, Engineering Physics, Basic Electrical Engineering (BEE), Computer Science & Programming (CSE), Basic Electronics (IEE), Basic Mechanical Engineering (IME).
   - **2nd Year Subjects**: Discrete Mathematical Structures (DMGT), Database Engineering (DBE), Data Communication & Computer Networks (DCCN), Environmental Science (BEVS), Universal Human Values (UHV), and Engineering Chemistry.
 - **📰 Articles & AI Research Assistant**:
-  - Dedicated `articles.html` page with clean NotebookLM-style cards and direct links to curated Computer Science research notebooks.
-- **📝 Model Paper Generator**:
-  - Interactive `paper.html` generator for practice exam papers across subjects.
+  - Dedicated `articles.html` page with minimal NotebookLM-style cards, custom thumbnails (`article/`), hover-revealed Gemini Lottie watermark, and direct links to curated Computer Science research notebooks.
+- **🎬 YouTube-Style Video Viewer (`video-viewer.html`)**:
+  - Single-page watch experience (`video-viewer.html?v=<id>`) with an unscrollable full-viewport desktop theater layout and a mobile YouTube-style sticky player + feed layout.
+  - Smooth constant-speed (`linear`) dark shimmer skeleton loader while the embedded player initializes, plus `file://` preview fallback and dynamic recommendation sidebar.
+- **📝 Model Paper Generator (`paper.html`)**:
+  - Generates 5 distinct randomized exam paper sets (`Mid-Sem` & `End-Sem`) from CSV question banks with embedded fallback support, KaTeX math rendering, `html2pdf` PDF export, and a 3-minute heartbeat `localStorage` cache.
 - **⚡ Ultra-Smooth & Fluid Performance**:
   - Hardware-accelerated GPU transitions (`will-change`, 3D transforms).
   - High-end `cubic-bezier` easing curves for responsive hover states.
@@ -48,7 +51,7 @@
 ## 🛠️ Tech Stack
 
 - **Frontend**: HTML5, Vanilla CSS3 (Custom Variables, Glassmorphism, GPU Acceleration), JavaScript (ES6+).
-- **Fonts & Icons**: Google Fonts (Poppins, Fira Code, Outfit), FontAwesome 6.4.0.
+- **Fonts & Icons**: Google Fonts (Poppins, Inter, Dancing Script, Fira Code, Outfit), FontAwesome 6.4.0, dotLottie Web Component, KaTeX, html2pdf.js.
 - **Hosting & Deployment**: GitHub Pages with custom domain mapping (`btechx.online`).
 - **Version Control**: Git & GitHub.
 
@@ -70,6 +73,7 @@ BTechX/
 ├── syllabus.html       # Syllabus directory
 ├── paper.html          # Model Paper generator
 ├── articles.html       # Articles & NotebookLM cards page
+├── video-viewer.html   # YouTube-style single-page video viewer
 ├── about.html          # About & Contact page
 ├── styles.css          # Main Design System & Responsive Stylesheet
 ├── sitemap.xml         # Search engine sitemap
