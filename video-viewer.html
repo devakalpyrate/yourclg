@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var z = localStorage.getItem("btechx_page_zoom");
+          if (z && z !== "1") {
+            document.documentElement.style.zoom = z;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>Video Viewer - BTechX</title>
+    <meta
+      name="description"
+      content="Watch article summary videos on BTechX."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css?v=17.1" />
+    <link rel="icon" type="image/png" href="logo.png?v=7" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+
+      .vv-stage {
+        position: fixed;
+        top: 62px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 6px 16px 14px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .vv-layout {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        grid-template-rows: minmax(0, 1fr);
+        gap: 20px;
+        align-items: stretch;
+      }
+
+      .vv-main {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .vv-player-box {
+        position: relative;
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #000000;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      }
+
+      .vv-player-box iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        z-index: 1;
+      }
+
+      .vv-player-box iframe.is-ready {
+        opacity: 1;
+      }
+
+      .vv-skeleton {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          110deg,
+          #0b0c10 22%,
+          #14161f 42%,
+          #1d202d 50%,
+          #14161f 58%,
+          #0b0c10 78%
+        );
+        background-size: 220% 100%;
+        animation: vvShimmer 3s linear infinite;
+        transition: opacity 0.35s ease;
+      }
+
+      .vv-skeleton.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .vv-skeleton-play {
+        width: 68px;
+        height: 48px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      @keyframes vvShimmer {
+        0% {
+          background-position: 120% 0;
+        }
+        100% {
+          background-position: -120% 0;
+        }
+      }
+
+      .vv-fallback {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 28px;
+        gap: 12px;
+        background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.06), #09090b 75%);
+        color: #e4e4e7;
+        font-family: "Inter", sans-serif;
+      }
+
+      .vv-fallback.is-visible {
+        display: flex;
+      }
+
+      .vv-fallback p {
+        margin: 0;
+        max-width: 440px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: #a1a1aa;
+      }
+
+      .vv-fallback-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #09090b;
+        text-decoration: none;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .vv-info-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 14px;
+        flex-shrink: 0;
+      }
+
+      .vv-title {
+        margin: 0;
+        font-family: "Inter", sans-serif;
+        font-size: 1.38rem;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.015em;
+      }
+
+      .vv-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .vv-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+        text-decoration: none;
+        font-family: "Inter", sans-serif;
+        font-size: 0.84rem;
+        font-weight: 500;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+
+      .vv-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+
+      .vv-btn-primary {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+        font-weight: 600;
+      }
+
+      .vv-btn-primary:hover {
+        background: #e4e4e7;
+        border-color: #e4e4e7;
+      }
+
+      .vv-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .vv-rec-card {
+        display: grid;
+        grid-template-columns: 144px minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+        padding: 8px;
+        border-radius: 12px;
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      }
+
+      .vv-rec-card:hover {
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.24);
+        transform: translateY(-2px);
+      }
+
+      .vv-rec-thumb {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #14161d;
+      }
+
+      .vv-rec-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .vv-rec-title {
+        margin: 0;
+        font-family: "Inter", sans-serif;
+        font-size: 0.92rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: #ffffff;
+      }
+
+      @media (max-width: 1024px) {
+        html,
+        body {
+          height: auto;
+          overflow-y: auto;
+        }
+        .vv-stage {
+          position: static;
+          height: auto;
+          padding: 62px 14px 20px;
+          overflow: visible;
+        }
+        .vv-layout {
+          grid-template-columns: 1fr;
+        }
+        .vv-player-box {
+          flex: none;
+          aspect-ratio: 16 / 9;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="neonGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00f2fe" />
+          <stop offset="50%" stop-color="#4facfe" />
+          <stop offset="100%" stop-color="#f093fb" />
+        </linearGradient>
+        <linearGradient id="coreGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="100%" stop-color="#e0f2fe" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <div class="navbar-brand">
+          <button
+            class="apps-launcher-btn mobile-apps-btn"
+            id="mobileAppsLauncherBtn"
+            type="button"
+            title="Apps"
+            aria-label="Apps"
+          >
+            <span class="apps-icon-stack">
+              <svg class="apps-matrix-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <circle cx="2.5" cy="2.5" r="1.6"></circle>
+                <circle cx="8" cy="2.5" r="1.6"></circle>
+                <circle cx="13.5" cy="2.5" r="1.6"></circle>
+                <circle cx="2.5" cy="8" r="1.6"></circle>
+                <circle cx="8" cy="8" r="1.6"></circle>
+                <circle cx="13.5" cy="8" r="1.6"></circle>
+                <circle cx="2.5" cy="13.5" r="1.6"></circle>
+                <circle cx="8" cy="13.5" r="1.6"></circle>
+                <circle cx="13.5" cy="13.5" r="1.6"></circle>
+              </svg>
+              <svg class="apps-neon-icon" width="16" height="16" viewBox="7 -35 1060 1060" fill="none" aria-hidden="true">
+                <path d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="70" stroke-opacity="0.25" stroke-linejoin="round" />
+                <path class="neon-laser-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="120" stroke-linecap="round" stroke-linejoin="round" />
+                <path class="neon-core-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#coreGradientNav)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          <a href="index.html" style="text-decoration: none; display: flex; align-items: center">
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span style="height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 10px; align-self: center;"></span>
+          <a href="https://itsme-blush.vercel.app" target="_blank" title="BTechX is powered by DLM" style="display: flex; align-items: center">
+            <img src="images/dlm.png" alt="DLM Logo" style="height: 24px; width: auto; opacity: 0.9; align-self: center; display: block;" onerror="this.onerror = null; this.style.display = 'none';" />
+          </a>
+        </div>
+
+        <div class="navbar-links">
+          <a href="index.html">Home</a>
+          <a href="index.html#subjects">Subjects</a>
+          <a href="syllabus.html">Syllabus</a>
+          <a href="paper.html">Model Paper</a>
+          <a href="articles.html" class="active">Articles</a>
+          <a href="about.html">About &amp; Contact</a>
+          <div class="apps-launcher-wrapper" id="appsLauncherWrapper">
+            <button class="apps-launcher-btn" id="appsLauncherBtn" type="button" title="Apps" aria-label="Apps" aria-expanded="false">
+              <span class="apps-icon-stack">
+                <svg class="apps-matrix-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="2.5" cy="2.5" r="1.6"></circle>
+                  <circle cx="8" cy="2.5" r="1.6"></circle>
+                  <circle cx="13.5" cy="2.5" r="1.6"></circle>
+                  <circle cx="2.5" cy="8" r="1.6"></circle>
+                  <circle cx="8" cy="8" r="1.6"></circle>
+                  <circle cx="13.5" cy="8" r="1.6"></circle>
+                  <circle cx="2.5" cy="13.5" r="1.6"></circle>
+                  <circle cx="8" cy="13.5" r="1.6"></circle>
+                  <circle cx="13.5" cy="13.5" r="1.6"></circle>
+                </svg>
+                <svg class="apps-neon-icon" width="16" height="16" viewBox="7 -35 1060 1060" fill="none" aria-hidden="true">
+                  <path d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="70" stroke-opacity="0.25" stroke-linejoin="round" />
+                  <path class="neon-laser-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="120" stroke-linecap="round" stroke-linejoin="round" />
+                  <path class="neon-core-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#coreGradientNav)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+            <div class="apps-launcher-popover" id="appsLauncherPopover" role="dialog" aria-label="DLM Apps Launcher">
+              <div class="alp-header">
+                <span class="alp-header-title">Apps</span>
+              </div>
+              <div class="alp-grid">
+                <a href="https://angkor-ai.vercel.app/" target="_blank" rel="noopener noreferrer" class="alp-item" title="Angkor AI">
+                  <div class="alp-item-icon">
+                    <img src="images/angkor.png" alt="Angkor AI" onerror="this.onerror = null; this.src = 'https://angkor-ai.vercel.app/favicon.ico';" />
+                  </div>
+                  <span class="alp-item-name">Angkor AI</span>
+                </a>
+                <a href="https://meta-cleaner-dlm.vercel.app/" target="_blank" rel="noopener noreferrer" class="alp-item" title="MetaCleaner">
+                  <div class="alp-item-icon">
+                    <img src="images/metacleaner.png" alt="MetaCleaner" onerror="this.onerror = null; this.src = 'https://meta-cleaner-dlm.vercel.app/favicon.ico';" />
+                  </div>
+                  <span class="alp-item-name">MetaCleaner</span>
+                </a>
+                <a href="https://app-nine-mu-47.vercel.app/" target="_blank" rel="noopener noreferrer" class="alp-item" title="DukaanAI — Voice Operating System for Retail">
+                  <div class="alp-item-icon">
+                    <img src="images/dukaan.png" alt="Dukaan AI" onerror="this.onerror = null; this.src = 'https://app-nine-mu-47.vercel.app/favicon.ico';" />
+                  </div>
+                  <span class="alp-item-name">Dukaan AI</span>
+                </a>
+              </div>
+              <div class="alp-storage-track" id="appsStorageTrack" title="Browser Storage">
+                <div class="alp-storage-fill" id="appsStorageFill" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+      <div class="mobile-menu-panel">
+        <div class="sidebar-header" style="display: flex; align-items: center">
+          <a href="index.html" style="text-decoration: none; display: flex; align-items: center">
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span style="height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 8px; align-self: center;"></span>
+          <a href="https://itsme-blush.vercel.app" target="_blank" title="BTechX is powered by DLM" style="display: flex; align-items: center">
+            <img src="images/dlm.png" alt="DLM Logo" style="height: 22px; width: auto; opacity: 0.9; align-self: center; display: block;" />
+          </a>
+          <button class="close-btn" id="closeMenu">&times;</button>
+        </div>
+        <a href="index.html">Home</a>
+        <a href="index.html#subjects">Subjects</a>
+        <a href="syllabus.html">Syllabus</a>
+        <a href="paper.html">Model Paper</a>
+        <a href="articles.html" class="active">Articles</a>
+        <a href="about.html">About &amp; Contact</a>
+      </div>
+    </div>
+
+    <main class="vv-stage">
+      <div class="vv-layout">
+        <section class="vv-main">
+          <div class="vv-player-box">
+            <div class="vv-skeleton" id="vvSkeleton" aria-hidden="true">
+              <div class="vv-skeleton-play"></div>
+            </div>
+            <iframe
+              id="vvFrame"
+              src=""
+              title="YouTube video player"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen
+            ></iframe>
+            <div class="vv-fallback" id="vvFallback">
+              <strong style="font-size: 1.05rem; color: #ffffff">Local file:// preview blocks YouTube embeds</strong>
+              <p>
+                YouTube requires an HTTP/HTTPS server (like Live Server or your live site) to play embedded videos. Open via localhost or watch directly on YouTube:
+              </p>
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="vv-fallback-btn"
+                id="vvFallbackBtn"
+              >
+                <i class="fab fa-youtube"></i> Watch Video on YouTube
+              </a>
+            </div>
+          </div>
+
+          <div class="vv-info-bar">
+            <h1 class="vv-title" id="vvTitle"></h1>
+            <div class="vv-actions">
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="vv-btn"
+                id="vvYouTubeBtn"
+              >
+                <i class="fab fa-youtube"></i> Watch on YouTube
+              </a>
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="vv-btn vv-btn-primary"
+                id="vvNotebookBtn"
+              >
+                Open Notebook <i class="fas fa-arrow-up" style="transform: rotate(45deg)"></i>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <aside class="vv-sidebar" id="videoRecommendations"></aside>
+      </div>
+    </main>
+
+    <script src="assets/js/nav.js?v=17.1"></script>
+    <script src="assets/js/articles-data.js?v=2.1"></script>
+    <script>
+      (function () {
+        if (typeof BTECHX_ARTICLES === "undefined" || !BTECHX_ARTICLES.length) return;
+
+        const params = new URLSearchParams(window.location.search);
+        const requested = params.get("v");
+
+        let currentIndex = BTECHX_ARTICLES.findIndex(
+          (item, idx) => String(item.id || idx) === String(requested),
+        );
+        if (currentIndex === -1) {
+          currentIndex = BTECHX_ARTICLES.findIndex((item) => Boolean(item.videoEmbed));
+        }
+        if (currentIndex === -1) return;
+
+        const current = BTECHX_ARTICLES[currentIndex];
+        const frameEl = document.getElementById("vvFrame");
+        const skeletonEl = document.getElementById("vvSkeleton");
+        const fallbackEl = document.getElementById("vvFallback");
+        const fallbackBtnEl = document.getElementById("vvFallbackBtn");
+        const titleEl = document.getElementById("vvTitle");
+        const ytBtnEl = document.getElementById("vvYouTubeBtn");
+        const notebookBtnEl = document.getElementById("vvNotebookBtn");
+        const recEl = document.getElementById("videoRecommendations");
+
+        function getYouTubeWatchUrl(embedUrl) {
+          const match = String(embedUrl || "").match(/\/embed\/([a-zA-Z0-9_-]+)/);
+          return match ? `https://www.youtube.com/watch?v=${match[1]}` : embedUrl;
+        }
+
+        const displayTitle = current.videoTitle || current.title;
+        document.title = `${displayTitle} - BTechX`;
+        if (titleEl) titleEl.textContent = displayTitle;
+
+        const watchUrl = getYouTubeWatchUrl(current.videoEmbed);
+        if (ytBtnEl) ytBtnEl.href = watchUrl;
+        if (fallbackBtnEl) fallbackBtnEl.href = watchUrl;
+        if (notebookBtnEl) notebookBtnEl.href = current.url;
+
+        if (window.location.protocol === "file:") {
+          if (skeletonEl) skeletonEl.classList.add("is-hidden");
+          if (frameEl) {
+            frameEl.src = "";
+            frameEl.style.display = "none";
+          }
+          if (fallbackEl) fallbackEl.classList.add("is-visible");
+        } else if (frameEl && current.videoEmbed) {
+          const loadStartedAt = Date.now();
+          let revealed = false;
+
+          function revealVideo() {
+            if (revealed) return;
+            revealed = true;
+            const elapsed = Date.now() - loadStartedAt;
+            const minDelay = Math.max(0, 700 - elapsed);
+            setTimeout(() => {
+              frameEl.classList.add("is-ready");
+              if (skeletonEl) skeletonEl.classList.add("is-hidden");
+            }, minDelay);
+          }
+
+          frameEl.addEventListener("load", revealVideo, { once: true });
+          setTimeout(revealVideo, 6000);
+          frameEl.src = current.videoEmbed;
+        }
+
+        if (recEl) {
+          const otherVideos = BTECHX_ARTICLES.map((item, idx) => ({ item, idx })).filter(
+            ({ item, idx }) => idx !== currentIndex && Boolean(item.videoEmbed),
+          );
+
+          if (otherVideos.length > 0) {
+            recEl.innerHTML = otherVideos
+              .map(({ item, idx }) => {
+                const key = encodeURIComponent(item.id || idx);
+                const recTitle = item.videoTitle || item.title;
+                const thumb = item.thumbnail
+                  ? `<img src="${item.thumbnail}" alt="${recTitle}" />`
+                  : "";
+                return `
+                  <a href="video-viewer.html?v=${key}" class="vv-rec-card">
+                    <div class="vv-rec-thumb">${thumb}</div>
+                    <h2 class="vv-rec-title">${recTitle}</h2>
+                  </a>
+                `;
+              })
+              .join("");
+          } else {
+            recEl.innerHTML = "";
+          }
+        }
+      })();
+    </script>
+    <script src="assets/js/version-check.js?v=16.7"></script>
+  </body>
+</html>
