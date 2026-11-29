@@ -286,20 +286,18 @@
       }
 
       @media (max-width: 1024px) {
-        html,
-        body {
-          height: auto;
-          overflow-x: hidden;
-          overflow-y: auto;
-        }
         .vv-stage {
-          position: static;
+          position: fixed;
+          top: 46px;
+          left: 0;
+          right: 0;
+          bottom: 0;
           width: 100%;
           max-width: 100vw;
           height: auto;
-          padding: 48px 0 24px;
+          padding: 0 0 24px;
           overflow-x: hidden;
-          overflow-y: visible;
+          overflow-y: auto;
         }
         .vv-layout {
           display: flex;
@@ -314,7 +312,7 @@
         }
         .vv-player-box {
           position: sticky;
-          top: 48px;
+          top: 0;
           z-index: 20;
           flex: none;
           width: 100%;
@@ -329,19 +327,14 @@
           margin-top: 0;
           padding: 14px 16px;
           border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-          gap: 12px;
+          gap: 0;
         }
         .vv-title {
           font-size: 1.15rem;
           width: 100%;
         }
         .vv-actions {
-          width: 100%;
-          gap: 8px;
-        }
-        .vv-btn {
-          padding: 8px 14px;
-          font-size: 0.82rem;
+          display: none;
         }
         .vv-sidebar {
           width: 100%;
@@ -577,6 +570,18 @@
     <script src="assets/js/articles-data.js?v=2.1"></script>
     <script>
       (function () {
+        const navEl = document.querySelector(".navbar");
+        const stageEl = document.querySelector(".vv-stage");
+        function syncStageTop() {
+          if (!navEl || !stageEl) return;
+          const h = Math.round(navEl.getBoundingClientRect().height);
+          if (h > 0) {
+            stageEl.style.top = h + "px";
+          }
+        }
+        syncStageTop();
+        window.addEventListener("resize", syncStageTop);
+
         if (typeof BTECHX_ARTICLES === "undefined" || !BTECHX_ARTICLES.length) return;
 
         const params = new URLSearchParams(window.location.search);
