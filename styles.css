@@ -464,6 +464,7 @@ a:hover {
   font-weight: 700;
   background: linear-gradient(135deg, #ffffff 20%, #e4e4e7 50%, #a1a1aa 85%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   padding: 0 5px;
   letter-spacing: 1px;
@@ -593,7 +594,7 @@ a:hover {
     padding: 5px 0 !important;
   }
   .logo-text {
-    font-size: 1.55rem !important;
+    font-size: 1.32rem !important;
     padding: 0 2px !important;
   }
   .nav-toggle {
@@ -693,15 +694,15 @@ a:hover {
 
 .close-btn {
   position: absolute;
-  top: 14px;
+  top: 16px;
   right: 20px;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  font-size: 26px;
+  font-size: 20px;
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -926,10 +927,60 @@ a:hover {
     transform-origin: center center;
   }
 
-  .mobile-apps-btn .apps-matrix-icon,
-  .mobile-apps-btn .apps-neon-icon {
+  .mobile-apps-btn .apps-matrix-icon {
     width: 13px;
     height: 13px;
+    opacity: 1 !important;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .mobile-apps-btn .apps-neon-icon {
+    display: none !important;
+  }
+
+  .mobile-apps-btn .apps-icon-stack::before,
+  .mobile-apps-btn .apps-icon-stack::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 11px;
+    height: 1.6px;
+    border-radius: 2px;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .mobile-apps-btn .apps-icon-stack::before {
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.75);
+  }
+
+  .mobile-apps-btn .apps-icon-stack::after {
+    transform: translate(-50%, -50%) rotate(-45deg) scale(0.75);
+  }
+
+  .mobile-apps-btn.active .apps-matrix-icon,
+  .mobile-apps-btn[aria-expanded="true"] .apps-matrix-icon {
+    opacity: 0 !important;
+    transform: scale(0.75) !important;
+  }
+
+  .mobile-apps-btn.active .apps-icon-stack::before,
+  .mobile-apps-btn[aria-expanded="true"] .apps-icon-stack::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(45deg) scale(1);
+  }
+
+  .mobile-apps-btn.active .apps-icon-stack::after,
+  .mobile-apps-btn[aria-expanded="true"] .apps-icon-stack::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-45deg) scale(1);
   }
 }
 
@@ -2642,7 +2693,9 @@ html.btx-skip #btx-intro {
   opacity: 0;
   transform-origin: top right;
   transform: translateY(-8px) scale(0.95);
-  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btechx-zoom-indicator.visible {
@@ -2655,7 +2708,8 @@ html.btx-skip #btx-intro {
 }
 
 @media print {
-  html, body {
+  html,
+  body {
     zoom: 1 !important;
   }
   .btechx-zoom-indicator {

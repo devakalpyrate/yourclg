@@ -442,6 +442,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "aria-expanded",
           isOpen ? "true" : "false",
         );
+        if (!isOpen) currentMobileBtn.blur();
       }
 
       // Close storage profile popover if open
@@ -468,6 +469,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentMobileBtn) {
           currentMobileBtn.classList.remove("active");
           currentMobileBtn.setAttribute("aria-expanded", "false");
+          currentMobileBtn.blur();
         }
       }
     }
@@ -582,8 +584,10 @@ document.addEventListener("DOMContentLoaded", () => {
 // ══ PERSISTENT GLOBAL ZOOM CONTROLLER ══
 (function initGlobalZoom() {
   if (window.location.pathname.toLowerCase().includes("viewer.html")) return;
-  const STORAGE_KEY = 'btechx_page_zoom';
-  const ZOOM_PRESETS = [0.25, 0.33, 0.50, 0.67, 0.75, 0.80, 0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00, 2.50];
+  const STORAGE_KEY = "btechx_page_zoom";
+  const ZOOM_PRESETS = [
+    0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5,
+  ];
 
   let zoomPill = null;
   let hideTimer = null;
@@ -592,11 +596,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function createZoomPill() {
     if (zoomPill) return zoomPill;
     if (!document.body) return null;
-    zoomPill = document.createElement('div');
-    zoomPill.className = 'btechx-zoom-indicator';
-    zoomPill.id = 'btechxZoomIndicator';
-    zoomPill.setAttribute('aria-live', 'polite');
-    zoomPill.innerHTML = '<i class="fas fa-search"></i><span id="btechxZoomVal">100%</span>';
+    zoomPill = document.createElement("div");
+    zoomPill.className = "btechx-zoom-indicator";
+    zoomPill.id = "btechxZoomIndicator";
+    zoomPill.setAttribute("aria-live", "polite");
+    zoomPill.innerHTML =
+      '<i class="fas fa-search"></i><span id="btechxZoomVal">100%</span>';
     document.body.appendChild(zoomPill);
     return zoomPill;
   }
@@ -606,16 +611,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = parseFloat(stored);
-        if (!isNaN(parsed) && parsed >= 0.25 && parsed <= 2.50) {
+        if (!isNaN(parsed) && parsed >= 0.25 && parsed <= 2.5) {
           return parsed;
         }
       }
     } catch (e) {}
-    return 1.00;
+    return 1.0;
   }
 
   function applyZoom(level, save = true, showPill = true) {
-    const clamped = Math.max(0.25, Math.min(2.50, Math.round(level * 100) / 100));
+    const clamped = Math.max(
+      0.25,
+      Math.min(2.5, Math.round(level * 100) / 100),
+    );
     document.documentElement.style.zoom = clamped;
 
     if (save) {
@@ -627,17 +635,17 @@ document.addEventListener("DOMContentLoaded", () => {
     if (showPill) {
       const pill = createZoomPill();
       if (pill) {
-        const valEl = pill.querySelector('#btechxZoomVal');
+        const valEl = pill.querySelector("#btechxZoomVal");
         if (valEl) {
-          valEl.textContent = Math.round(clamped * 100) + '%';
+          valEl.textContent = Math.round(clamped * 100) + "%";
         }
-        pill.style.transformOrigin = 'top right';
-        pill.style.transform = 'scale(' + (1 / clamped) + ')';
-        pill.classList.add('visible');
+        pill.style.transformOrigin = "top right";
+        pill.style.transform = "scale(" + 1 / clamped + ")";
+        pill.classList.add("visible");
 
         if (hideTimer) clearTimeout(hideTimer);
         hideTimer = setTimeout(() => {
-          pill.classList.remove('visible');
+          pill.classList.remove("visible");
         }, 1200);
       }
     }
@@ -654,7 +662,7 @@ document.addEventListener("DOMContentLoaded", () => {
           break;
         }
       }
-      if (nextZoom === current && current < 2.50) nextZoom = 2.50;
+      if (nextZoom === current && current < 2.5) nextZoom = 2.5;
     } else {
       for (let i = ZOOM_PRESETS.length - 1; i >= 0; i--) {
         if (ZOOM_PRESETS[i] < current - 0.01) {
@@ -669,17 +677,17 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function resetZoom() {
-    applyZoom(1.00, true, true);
+    applyZoom(1.0, true, true);
   }
 
   // Ensure zoom is applied immediately
   const initialZoom = getCurrentZoom();
-  if (initialZoom !== 1.00) {
+  if (initialZoom !== 1.0) {
     applyZoom(initialZoom, false, false);
   }
 
   window.addEventListener(
-    'wheel',
+    "wheel",
     (e) => {
       if (e.ctrlKey) {
         e.preventDefault();
@@ -689,31 +697,35 @@ document.addEventListener("DOMContentLoaded", () => {
         stepZoom(e.deltaY < 0 ? 1 : -1);
       }
     },
-    { passive: false }
+    { passive: false },
   );
 
-  window.addEventListener('keydown', (e) => {
+  window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey) {
-      if (e.key === '=' || e.key === '+' || e.code === 'NumpadAdd') {
+      if (e.key === "=" || e.key === "+" || e.code === "NumpadAdd") {
         e.preventDefault();
         stepZoom(1);
-      } else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+      } else if (
+        e.key === "-" ||
+        e.key === "_" ||
+        e.code === "NumpadSubtract"
+      ) {
         e.preventDefault();
         stepZoom(-1);
-      } else if (e.key === '0' || e.code === 'Numpad0') {
+      } else if (e.key === "0" || e.code === "Numpad0") {
         e.preventDefault();
         resetZoom();
       }
     }
   });
 
-  window.addEventListener('storage', (e) => {
+  window.addEventListener("storage", (e) => {
     if (e.key === STORAGE_KEY) {
       const val = parseFloat(e.newValue);
       if (!isNaN(val)) {
         applyZoom(val, false, true);
       } else {
-        applyZoom(1.00, false, true);
+        applyZoom(1.0, false, true);
       }
     }
   });
