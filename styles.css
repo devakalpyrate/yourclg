@@ -1645,12 +1645,12 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 24px;
 }
 
 .hero-top-row .hero-search-box {
   flex: 1;
-  max-width: 480px;
+  max-width: none;
   margin: 0;
 }
 
@@ -1997,7 +1997,7 @@ a:hover {
 
 @media (max-width: 680px) {
   .home-hero {
-    padding: 45px 0 16px;
+    padding: 12px 0 10px;
   }
   .hero-title-box {
     padding: 5px 14px;
