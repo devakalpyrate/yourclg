@@ -146,7 +146,11 @@
         text-align: center;
         padding: 28px;
         gap: 12px;
-        background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.06), #09090b 75%);
+        background: radial-gradient(
+          circle at 50% 35%,
+          rgba(255, 255, 255, 0.06),
+          #09090b 75%
+        );
         color: #e4e4e7;
         font-family: "Inter", sans-serif;
       }
@@ -215,7 +219,9 @@
         font-family: "Inter", sans-serif;
         font-size: 0.84rem;
         font-weight: 500;
-        transition: background 0.2s ease, border-color 0.2s ease;
+        transition:
+          background 0.2s ease,
+          border-color 0.2s ease;
       }
 
       .vv-btn:hover {
@@ -251,7 +257,10 @@
         text-decoration: none;
         background: rgba(255, 255, 255, 0.03);
         border: 1px solid rgba(255, 255, 255, 0.08);
-        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        transition:
+          background 0.2s ease,
+          border-color 0.2s ease,
+          transform 0.2s ease;
       }
 
       .vv-rec-card:hover {
@@ -274,6 +283,33 @@
         height: 100%;
         object-fit: cover;
         display: block;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+
+      .vv-rec-thumb img.is-loaded {
+        opacity: 1;
+      }
+
+      .vv-rec-skeleton {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          110deg,
+          #0b0c10 22%,
+          #14161f 42%,
+          #1d202d 50%,
+          #14161f 58%,
+          #0b0c10 78%
+        );
+        background-size: 220% 100%;
+        animation: vvShimmer 3s linear infinite;
+        transition: opacity 0.4s ease;
+      }
+
+      .vv-rec-skeleton.is-hidden {
+        opacity: 0;
+        pointer-events: none;
       }
 
       .vv-rec-title {
@@ -366,16 +402,34 @@
     <svg
       width="0"
       height="0"
-      style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none"
+      style="
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+        pointer-events: none;
+      "
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="neonGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id="neonGradientNav"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stop-color="#00f2fe" />
           <stop offset="50%" stop-color="#4facfe" />
           <stop offset="100%" stop-color="#f093fb" />
         </linearGradient>
-        <linearGradient id="coreGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id="coreGradientNav"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stop-color="#ffffff" />
           <stop offset="100%" stop-color="#e0f2fe" />
         </linearGradient>
@@ -393,7 +447,14 @@
             aria-label="Apps"
           >
             <span class="apps-icon-stack">
-              <svg class="apps-matrix-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <svg
+                class="apps-matrix-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <circle cx="2.5" cy="2.5" r="1.6"></circle>
                 <circle cx="8" cy="2.5" r="1.6"></circle>
                 <circle cx="13.5" cy="2.5" r="1.6"></circle>
@@ -404,19 +465,78 @@
                 <circle cx="8" cy="13.5" r="1.6"></circle>
                 <circle cx="13.5" cy="13.5" r="1.6"></circle>
               </svg>
-              <svg class="apps-neon-icon" width="16" height="16" viewBox="7 -35 1060 1060" fill="none" aria-hidden="true">
-                <path d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="70" stroke-opacity="0.25" stroke-linejoin="round" />
-                <path class="neon-laser-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="120" stroke-linecap="round" stroke-linejoin="round" />
-                <path class="neon-core-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#coreGradientNav)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" />
+              <svg
+                class="apps-neon-icon"
+                width="16"
+                height="16"
+                viewBox="7 -35 1060 1060"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                  stroke="url(#neonGradientNav)"
+                  stroke-width="70"
+                  stroke-opacity="0.25"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="neon-laser-path"
+                  pathLength="1000"
+                  d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                  stroke="url(#neonGradientNav)"
+                  stroke-width="120"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="neon-core-path"
+                  pathLength="1000"
+                  d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                  stroke="url(#coreGradientNav)"
+                  stroke-width="50"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
               </svg>
             </span>
           </button>
-          <a href="index.html" style="text-decoration: none; display: flex; align-items: center">
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
             <span class="logo-text">BTechX</span>
           </a>
-          <span style="height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 10px; align-self: center;"></span>
-          <a href="https://itsme-blush.vercel.app" target="_blank" title="BTechX is powered by DLM" style="display: flex; align-items: center">
-            <img src="images/dlm.png" alt="DLM Logo" style="height: 24px; width: auto; opacity: 0.9; align-self: center; display: block;" onerror="this.onerror = null; this.style.display = 'none';" />
+          <span
+            style="
+              height: 18px;
+              width: 1px;
+              background: rgba(255, 255, 255, 0.15);
+              margin: 0 10px;
+              align-self: center;
+            "
+          ></span>
+          <a
+            href="https://itsme-blush.vercel.app"
+            target="_blank"
+            title="BTechX is powered by DLM"
+            style="display: flex; align-items: center"
+          >
+            <img
+              src="images/dlm.png"
+              alt="DLM Logo"
+              style="
+                height: 24px;
+                width: auto;
+                opacity: 0.9;
+                align-self: center;
+                display: block;
+              "
+              onerror="
+                this.onerror = null;
+                this.style.display = 'none';
+              "
+            />
           </a>
         </div>
 
@@ -428,9 +548,23 @@
           <a href="articles.html" class="active">Articles</a>
           <a href="about.html">About &amp; Contact</a>
           <div class="apps-launcher-wrapper" id="appsLauncherWrapper">
-            <button class="apps-launcher-btn" id="appsLauncherBtn" type="button" title="Apps" aria-label="Apps" aria-expanded="false">
+            <button
+              class="apps-launcher-btn"
+              id="appsLauncherBtn"
+              type="button"
+              title="Apps"
+              aria-label="Apps"
+              aria-expanded="false"
+            >
               <span class="apps-icon-stack">
-                <svg class="apps-matrix-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <svg
+                  class="apps-matrix-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
                   <circle cx="2.5" cy="2.5" r="1.6"></circle>
                   <circle cx="8" cy="2.5" r="1.6"></circle>
                   <circle cx="13.5" cy="2.5" r="1.6"></circle>
@@ -441,39 +575,122 @@
                   <circle cx="8" cy="13.5" r="1.6"></circle>
                   <circle cx="13.5" cy="13.5" r="1.6"></circle>
                 </svg>
-                <svg class="apps-neon-icon" width="16" height="16" viewBox="7 -35 1060 1060" fill="none" aria-hidden="true">
-                  <path d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="70" stroke-opacity="0.25" stroke-linejoin="round" />
-                  <path class="neon-laser-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#neonGradientNav)" stroke-width="120" stroke-linecap="round" stroke-linejoin="round" />
-                  <path class="neon-core-path" pathLength="1000" d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z" stroke="url(#coreGradientNav)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" />
+                <svg
+                  class="apps-neon-icon"
+                  width="16"
+                  height="16"
+                  viewBox="7 -35 1060 1060"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                    stroke="url(#neonGradientNav)"
+                    stroke-width="70"
+                    stroke-opacity="0.25"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="neon-laser-path"
+                    pathLength="1000"
+                    d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                    stroke="url(#neonGradientNav)"
+                    stroke-width="120"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="neon-core-path"
+                    pathLength="1000"
+                    d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                    stroke="url(#coreGradientNav)"
+                    stroke-width="50"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
                 </svg>
               </span>
             </button>
-            <div class="apps-launcher-popover" id="appsLauncherPopover" role="dialog" aria-label="DLM Apps Launcher">
+            <div
+              class="apps-launcher-popover"
+              id="appsLauncherPopover"
+              role="dialog"
+              aria-label="DLM Apps Launcher"
+            >
               <div class="alp-header">
                 <span class="alp-header-title">Apps</span>
               </div>
               <div class="alp-grid">
-                <a href="https://angkor-ai.vercel.app/" target="_blank" rel="noopener noreferrer" class="alp-item" title="Angkor AI">
+                <a
+                  href="https://angkor-ai.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="alp-item"
+                  title="Angkor AI"
+                >
                   <div class="alp-item-icon">
-                    <img src="images/angkor.png" alt="Angkor AI" onerror="this.onerror = null; this.src = 'https://angkor-ai.vercel.app/favicon.ico';" />
+                    <img
+                      src="images/angkor.png"
+                      alt="Angkor AI"
+                      onerror="
+                        this.onerror = null;
+                        this.src = 'https://angkor-ai.vercel.app/favicon.ico';
+                      "
+                    />
                   </div>
                   <span class="alp-item-name">Angkor AI</span>
                 </a>
-                <a href="https://meta-cleaner-dlm.vercel.app/" target="_blank" rel="noopener noreferrer" class="alp-item" title="MetaCleaner">
+                <a
+                  href="https://meta-cleaner-dlm.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="alp-item"
+                  title="MetaCleaner"
+                >
                   <div class="alp-item-icon">
-                    <img src="images/metacleaner.png" alt="MetaCleaner" onerror="this.onerror = null; this.src = 'https://meta-cleaner-dlm.vercel.app/favicon.ico';" />
+                    <img
+                      src="images/metacleaner.png"
+                      alt="MetaCleaner"
+                      onerror="
+                        this.onerror = null;
+                        this.src =
+                          'https://meta-cleaner-dlm.vercel.app/favicon.ico';
+                      "
+                    />
                   </div>
                   <span class="alp-item-name">MetaCleaner</span>
                 </a>
-                <a href="https://app-nine-mu-47.vercel.app/" target="_blank" rel="noopener noreferrer" class="alp-item" title="DukaanAI — Voice Operating System for Retail">
+                <a
+                  href="https://app-nine-mu-47.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="alp-item"
+                  title="DukaanAI — Voice Operating System for Retail"
+                >
                   <div class="alp-item-icon">
-                    <img src="images/dukaan.png" alt="Dukaan AI" onerror="this.onerror = null; this.src = 'https://app-nine-mu-47.vercel.app/favicon.ico';" />
+                    <img
+                      src="images/dukaan.png"
+                      alt="Dukaan AI"
+                      onerror="
+                        this.onerror = null;
+                        this.src =
+                          'https://app-nine-mu-47.vercel.app/favicon.ico';
+                      "
+                    />
                   </div>
                   <span class="alp-item-name">Dukaan AI</span>
                 </a>
               </div>
-              <div class="alp-storage-track" id="appsStorageTrack" title="Browser Storage">
-                <div class="alp-storage-fill" id="appsStorageFill" style="width: 100%"></div>
+              <div
+                class="alp-storage-track"
+                id="appsStorageTrack"
+                title="Browser Storage"
+              >
+                <div
+                  class="alp-storage-fill"
+                  id="appsStorageFill"
+                  style="width: 100%"
+                ></div>
               </div>
             </div>
           </div>
@@ -487,12 +704,38 @@
     <div class="mobile-menu" id="mobileMenu">
       <div class="mobile-menu-panel">
         <div class="sidebar-header" style="display: flex; align-items: center">
-          <a href="index.html" style="text-decoration: none; display: flex; align-items: center">
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
             <span class="logo-text">BTechX</span>
           </a>
-          <span style="height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 8px; align-self: center;"></span>
-          <a href="https://itsme-blush.vercel.app" target="_blank" title="BTechX is powered by DLM" style="display: flex; align-items: center">
-            <img src="images/dlm.png" alt="DLM Logo" style="height: 22px; width: auto; opacity: 0.9; align-self: center; display: block;" />
+          <span
+            style="
+              height: 18px;
+              width: 1px;
+              background: rgba(255, 255, 255, 0.15);
+              margin: 0 8px;
+              align-self: center;
+            "
+          ></span>
+          <a
+            href="https://itsme-blush.vercel.app"
+            target="_blank"
+            title="BTechX is powered by DLM"
+            style="display: flex; align-items: center"
+          >
+            <img
+              src="images/dlm.png"
+              alt="DLM Logo"
+              style="
+                height: 22px;
+                width: auto;
+                opacity: 0.9;
+                align-self: center;
+                display: block;
+              "
+            />
           </a>
           <button class="close-btn" id="closeMenu">&times;</button>
         </div>
@@ -516,14 +759,26 @@
               id="vvFrame"
               src=""
               title="YouTube video player"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allow="
+                accelerometer;
+                autoplay;
+                clipboard-write;
+                encrypted-media;
+                gyroscope;
+                picture-in-picture;
+                web-share;
+              "
               referrerpolicy="strict-origin-when-cross-origin"
               allowfullscreen
             ></iframe>
             <div class="vv-fallback" id="vvFallback">
-              <strong style="font-size: 1.05rem; color: #ffffff">Local file:// preview blocks YouTube embeds</strong>
+              <strong style="font-size: 1.05rem; color: #ffffff"
+                >Local file:// preview blocks YouTube embeds</strong
+              >
               <p>
-                YouTube requires an HTTP/HTTPS server (like Live Server or your live site) to play embedded videos. Open via localhost or watch directly on YouTube:
+                YouTube requires an HTTP/HTTPS server (like Live Server or your
+                live site) to play embedded videos. Open via localhost or watch
+                directly on YouTube:
               </p>
               <a
                 href="#"
@@ -556,7 +811,8 @@
                 class="vv-btn vv-btn-primary"
                 id="vvNotebookBtn"
               >
-                Open Notebook <i class="fas fa-arrow-up" style="transform: rotate(45deg)"></i>
+                Open Notebook
+                <i class="fas fa-arrow-up" style="transform: rotate(45deg)"></i>
               </a>
             </div>
           </div>
@@ -582,7 +838,8 @@
         syncStageTop();
         window.addEventListener("resize", syncStageTop);
 
-        if (typeof BTECHX_ARTICLES === "undefined" || !BTECHX_ARTICLES.length) return;
+        if (typeof BTECHX_ARTICLES === "undefined" || !BTECHX_ARTICLES.length)
+          return;
 
         const params = new URLSearchParams(window.location.search);
         const requested = params.get("v");
@@ -591,7 +848,9 @@
           (item, idx) => String(item.id || idx) === String(requested),
         );
         if (currentIndex === -1) {
-          currentIndex = BTECHX_ARTICLES.findIndex((item) => Boolean(item.videoEmbed));
+          currentIndex = BTECHX_ARTICLES.findIndex((item) =>
+            Boolean(item.videoEmbed),
+          );
         }
         if (currentIndex === -1) return;
 
@@ -606,8 +865,12 @@
         const recEl = document.getElementById("videoRecommendations");
 
         function getYouTubeWatchUrl(embedUrl) {
-          const match = String(embedUrl || "").match(/\/embed\/([a-zA-Z0-9_-]+)/);
-          return match ? `https://www.youtube.com/watch?v=${match[1]}` : embedUrl;
+          const match = String(embedUrl || "").match(
+            /\/embed\/([a-zA-Z0-9_-]+)/,
+          );
+          return match
+            ? `https://www.youtube.com/watch?v=${match[1]}`
+            : embedUrl;
         }
 
         const displayTitle = current.videoTitle || current.title;
@@ -647,7 +910,10 @@
         }
 
         if (recEl) {
-          const otherVideos = BTECHX_ARTICLES.map((item, idx) => ({ item, idx })).filter(
+          const otherVideos = BTECHX_ARTICLES.map((item, idx) => ({
+            item,
+            idx,
+          })).filter(
             ({ item, idx }) => idx !== currentIndex && Boolean(item.videoEmbed),
           );
 
@@ -657,7 +923,7 @@
                 const key = encodeURIComponent(item.id || idx);
                 const recTitle = item.videoTitle || item.title;
                 const thumb = item.thumbnail
-                  ? `<img src="${item.thumbnail}" alt="${recTitle}" />`
+                  ? `<div class="vv-rec-skeleton" aria-hidden="true"></div><img src="${item.thumbnail}" alt="${recTitle}" />`
                   : "";
                 return `
                   <a href="video-viewer.html?v=${key}" class="vv-rec-card">
@@ -667,6 +933,28 @@
                 `;
               })
               .join("");
+
+            const recRenderedAt = Date.now();
+            recEl.querySelectorAll(".vv-rec-thumb").forEach((box) => {
+              const img = box.querySelector("img");
+              const skel = box.querySelector(".vv-rec-skeleton");
+              if (!img || !skel) return;
+              let done = false;
+              const reveal = () => {
+                if (done) return;
+                done = true;
+                const waitMs = Math.max(0, 3000 - (Date.now() - recRenderedAt));
+                setTimeout(() => {
+                  img.classList.add("is-loaded");
+                  skel.classList.add("is-hidden");
+                }, waitMs);
+              };
+              if (img.complete) reveal();
+              else {
+                img.addEventListener("load", reveal, { once: true });
+                img.addEventListener("error", reveal, { once: true });
+              }
+            });
           } else {
             recEl.innerHTML = "";
           }

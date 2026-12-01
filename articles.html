@@ -83,7 +83,43 @@
         height: 100%;
         object-fit: cover;
         z-index: 0;
-        transition: transform 0.35s ease;
+        opacity: 0;
+        transition: opacity 0.45s ease, transform 0.35s ease;
+      }
+
+      .nb-article-bg.is-loaded {
+        opacity: 1;
+      }
+
+      .nb-article-skeleton {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: linear-gradient(
+          110deg,
+          #0b0c10 22%,
+          #14161f 42%,
+          #1d202d 50%,
+          #14161f 58%,
+          #0b0c10 78%
+        );
+        background-size: 220% 100%;
+        animation: nbShimmer 3s linear infinite;
+        transition: opacity 0.45s ease;
+      }
+
+      .nb-article-skeleton.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      @keyframes nbShimmer {
+        0% {
+          background-position: 120% 0;
+        }
+        100% {
+          background-position: -120% 0;
+        }
       }
 
       .nb-article-card:hover .nb-article-bg {
@@ -692,7 +728,7 @@
 
         gridEl.innerHTML = BTECHX_ARTICLES.map((item, idx) => {
           const bgImg = item.thumbnail
-            ? `<img src="${item.thumbnail}" alt="${item.title}" class="nb-article-bg" />`
+            ? `<div class="nb-article-skeleton" aria-hidden="true"></div><img src="${item.thumbnail}" alt="${item.title}" class="nb-article-bg" />`
             : "";
           const videoKey = encodeURIComponent(item.id || idx);
           const videoPageUrl = item.videoEmbed
@@ -743,13 +779,36 @@
           "(hover: hover) and (pointer: fine)",
         ).matches;
 
+        const renderedAt = Date.now();
         gridEl.querySelectorAll(".nb-article-card").forEach((card) => {
+          const bgImgEl = card.querySelector(".nb-article-bg");
+          const skeletonEl = card.querySelector(".nb-article-skeleton");
           const lottieEl = card.querySelector("dotlottie-wc");
           const glowEl = card.querySelector(".nb-cursor-glow");
           const playLink = card.querySelector(".nb-article-play");
           const arrowLink = card.querySelector(".nb-article-arrow");
           const targetUrl = card.getAttribute("data-url");
           const videoUrl = card.getAttribute("data-video-url");
+
+          if (bgImgEl && skeletonEl) {
+            let revealed = false;
+            const revealThumb = () => {
+              if (revealed) return;
+              revealed = true;
+              const elapsed = Date.now() - renderedAt;
+              const waitMs = Math.max(0, 3000 - elapsed);
+              setTimeout(() => {
+                bgImgEl.classList.add("is-loaded");
+                skeletonEl.classList.add("is-hidden");
+              }, waitMs);
+            };
+            if (bgImgEl.complete) {
+              revealThumb();
+            } else {
+              bgImgEl.addEventListener("load", revealThumb, { once: true });
+              bgImgEl.addEventListener("error", revealThumb, { once: true });
+            }
+          }
 
           if (hasFinePointer) {
             card.addEventListener("mousemove", (e) => {
