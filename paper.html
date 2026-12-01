@@ -1991,7 +1991,7 @@
     </div>
 
     <script src="assets/js/html2pdf.bundle.min.js"></script>
-    <script src="assets/js/nav.js?v=18.2"></script>
+    <script src="assets/js/nav.js?v=18.4"></script>
     <script>
       // ═══════════════════════════════════════════════════════════════
       // DYNAMIC PAPER GENERATOR ENGINE (Pure Client-side, Dynamic CSV)
@@ -11162,6 +11162,8 @@
         } else if (yearParam) {
           const y = parseInt(yearParam, 10);
           if (y >= 1 && y <= 4) initialYear = y;
+        }
+
         let savedYearNum = null;
         try {
           const savedYear = localStorage.getItem("btechx_selected_year");
