@@ -795,20 +795,7 @@
 
     <!-- ══ HERO SECTION ══ -->
     <section class="home-hero">
-      <div class="container hero-container">
-        <div class="hero-title-box">
-          <h1 class="hero-title">Free Academic Notes for Engineering</h1>
-        </div>
-
-        <p class="hero-subtitle">
-          Upload the notes to me &mdash; email via the
-          <a href="about.html">About section</a> if you have any.<br />
-          <span class="hero-subtitle-tag"
-            >(College &amp; faculty notes accepted &bull; Only digital text
-            &amp; PDF based, no handwritten)</span
-          >
-        </p>
-
+      <div class="container hero-top-row">
         <!-- Instant Subject & Syllabus Search Bar -->
         <div class="hero-search-box">
           <i class="fas fa-search search-icon"></i>
@@ -832,103 +819,34 @@
           <!-- Live Recommendations Dropdown -->
           <div class="search-suggestions" id="searchSuggestions"></div>
         </div>
+
+        <!-- Year Filter matching syllabus.html -->
+        <div class="year-filter">
+          <button
+            class="year-btn active"
+            onclick="switchYear('year-1', this)"
+          >
+            <span class="desktop-lbl">1st Year</span
+            ><span class="mobile-lbl">1</span>
+          </button>
+          <button class="year-btn" onclick="switchYear('year-2', this)">
+            <span class="desktop-lbl">2nd Year</span
+            ><span class="mobile-lbl">2</span>
+          </button>
+          <button class="year-btn" onclick="switchYear('year-3', this)">
+            <span class="desktop-lbl">3rd Year</span
+            ><span class="mobile-lbl">3</span>
+          </button>
+          <button class="year-btn" onclick="switchYear('year-4', this)">
+            <span class="desktop-lbl">4th Year</span
+            ><span class="mobile-lbl">4</span>
+          </button>
+        </div>
       </div>
     </section>
 
     <section id="subjects" style="padding: 10px 0 60px">
       <div class="container">
-        <!-- Model Question Paper Generator: Sleek New Update Pill -->
-        <div
-          class="new-update-banner-wrap"
-          style="
-            display: flex;
-            justify-content: center;
-            margin: 0 auto 26px;
-            padding: 0 10px;
-          "
-        >
-          <a
-            href="paper.html"
-            class="new-update-badge"
-            style="
-              display: inline-flex;
-              align-items: center;
-              gap: 10px;
-              background: rgba(18, 18, 22, 0.85);
-              border: 1px solid rgba(255, 255, 255, 0.14);
-              padding: 5px 14px 5px 6px;
-              border-radius: 30px;
-              text-decoration: none;
-              transition: all 0.25s ease;
-              box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
-              backdrop-filter: blur(8px);
-              max-width: 100%;
-            "
-          >
-            <span
-              style="
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-                background: #ffffff;
-                color: #000000;
-                font-size: 0.68rem;
-                font-weight: 800;
-                letter-spacing: 0.6px;
-                padding: 4px 10px;
-                border-radius: 20px;
-                text-transform: uppercase;
-              "
-            >
-              <i class="fas fa-sparkles" style="font-size: 0.65rem"></i> NEW
-              UPDATE
-            </span>
-            <span
-              style="
-                font-size: 0.84rem;
-                font-weight: 600;
-                color: #f4f4f5;
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-              "
-            >
-              <span>Model Question Paper Generator</span>
-              <i
-                class="fas fa-chevron-right"
-                style="font-size: 0.7rem; color: #a1a1aa"
-              ></i>
-            </span>
-          </a>
-        </div>
-
-        <div class="section-header">
-          <h2>Explore BTech Notes</h2>
-          <div class="section-divider"></div>
-
-          <!-- Year Filter matching syllabus.html -->
-          <div class="year-filter">
-            <button
-              class="year-btn active"
-              onclick="switchYear('year-1', this)"
-            >
-              <span class="desktop-lbl">1st Year</span
-              ><span class="mobile-lbl">1</span>
-            </button>
-            <button class="year-btn" onclick="switchYear('year-2', this)">
-              <span class="desktop-lbl">2nd Year</span
-              ><span class="mobile-lbl">2</span>
-            </button>
-            <button class="year-btn" onclick="switchYear('year-3', this)">
-              <span class="desktop-lbl">3rd Year</span
-              ><span class="mobile-lbl">3</span>
-            </button>
-            <button class="year-btn" onclick="switchYear('year-4', this)">
-              <span class="desktop-lbl">4th Year</span
-              ><span class="mobile-lbl">4</span>
-            </button>
-          </div>
-        </div>
 
         <div id="year-1" class="year-content active">
           <div class="subjects-grid">

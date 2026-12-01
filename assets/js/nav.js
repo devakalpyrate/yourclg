@@ -730,3 +730,34 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 })();
+
+(function hardenExternalLinks() {
+  function applyRelTokens(link) {
+    if (!link || link.getAttribute("target") !== "_blank") return;
+    const existing = (link.getAttribute("rel") || "")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!existing.includes("noopener")) existing.push("noopener");
+    if (!existing.includes("noreferrer")) existing.push("noreferrer");
+    link.setAttribute("rel", existing.join(" "));
+  }
+
+  function scanLinks() {
+    document.querySelectorAll('a[target="_blank"]').forEach(applyRelTokens);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scanLinks);
+  } else {
+    scanLinks();
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      const link = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+      if (link) applyRelTokens(link);
+    },
+    true,
+  );
+})();
