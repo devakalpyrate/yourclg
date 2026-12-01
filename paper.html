@@ -11162,23 +11162,37 @@
         } else if (yearParam) {
           const y = parseInt(yearParam, 10);
           if (y >= 1 && y <= 4) initialYear = y;
-        } else if (cacheStore.lastKey && cacheStore.entries[cacheStore.lastKey]) {
+        let savedYearNum = null;
+        try {
+          const savedYear = localStorage.getItem("btechx_selected_year");
+          if (savedYear) {
+            const y = parseInt(savedYear.replace("year-", ""), 10);
+            if (y >= 1 && y <= 4) savedYearNum = y;
+          }
+        } catch (e) {}
+
+        if (initialYear && !savedYearNum) {
+          savedYearNum = initialYear;
+        }
+
+        if (
+          !initialSubject &&
+          cacheStore.lastKey &&
+          cacheStore.entries[cacheStore.lastKey]
+        ) {
           const cached = cacheStore.entries[cacheStore.lastKey];
           if (SUBJECT_METADATA[cached.subjectKey]) {
-            initialSubject = cached.subjectKey;
-            initialYear = SUBJECT_METADATA[initialSubject].year;
-            currentExamMode = cached.examMode;
+            const cachedYear = SUBJECT_METADATA[cached.subjectKey].year;
+            if (!savedYearNum || cachedYear === savedYearNum) {
+              initialSubject = cached.subjectKey;
+              initialYear = cachedYear;
+              currentExamMode = cached.examMode;
+            }
           }
         }
 
-        if (!initialYear) {
-          try {
-            const savedYear = localStorage.getItem("btechx_selected_year");
-            if (savedYear) {
-              const y = parseInt(savedYear.replace("year-", ""), 10);
-              if (y >= 1 && y <= 4) initialYear = y;
-            }
-          } catch (e) {}
+        if (!initialYear && savedYearNum) {
+          initialYear = savedYearNum;
         }
 
         if (!initialYear) initialYear = 1;
@@ -11206,6 +11220,18 @@
             selectYear(y);
           }
         }
+      });
+
+      window.addEventListener("pageshow", () => {
+        try {
+          const savedYear = localStorage.getItem("btechx_selected_year");
+          if (savedYear) {
+            const y = parseInt(savedYear.replace("year-", ""), 10);
+            if (y >= 1 && y <= 4 && y !== currentYear) {
+              selectYear(y);
+            }
+          }
+        } catch (e) {}
       });
 
       window.addEventListener("resize", () => {
