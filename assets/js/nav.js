@@ -755,7 +755,10 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener(
     "click",
     (e) => {
-      const link = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+      const link =
+        e.target && e.target.closest
+          ? e.target.closest('a[target="_blank"]')
+          : null;
       if (link) applyRelTokens(link);
     },
     true,
