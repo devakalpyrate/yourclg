@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var z = localStorage.getItem("btechx_page_zoom");
+          if (z && z !== "1") {
+            document.documentElement.style.zoom = z;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>Login - BTechX</title>
+    <meta name="description" content="Sign in or create your BTechX student account." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css?v=18.4" />
+    <link rel="icon" type="image/png" href="logo.png?v=7" />
+    <style>
+      .auth-stage {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 90px 18px 40px;
+        box-sizing: border-box;
+      }
+
+      .auth-card {
+        width: 100%;
+        max-width: 430px;
+        background: rgba(14, 15, 20, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 22px;
+        padding: 28px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(16px);
+      }
+
+      .auth-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .auth-title {
+        margin: 0;
+        font-family: "Inter", sans-serif;
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .auth-mode-pill {
+        font-family: "Inter", sans-serif;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #d4d4d8;
+      }
+
+      .auth-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 4px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 20px;
+      }
+
+      .auth-tab {
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: #a1a1aa;
+        font-family: "Inter", sans-serif;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .auth-tab.active {
+        background: #ffffff;
+        color: #09090b;
+      }
+
+      .auth-field {
+        margin-bottom: 14px;
+      }
+
+      .auth-field label {
+        display: block;
+        margin-bottom: 6px;
+        font-family: "Inter", sans-serif;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #d4d4d8;
+      }
+
+      .auth-field input,
+      .auth-field select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 11px 14px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(9, 10, 14, 0.9);
+        color: #ffffff;
+        font-family: "Inter", sans-serif;
+        font-size: 0.92rem;
+        outline: none;
+        transition: border-color 0.2s ease;
+      }
+
+      .auth-field input:focus,
+      .auth-field select:focus {
+        border-color: rgba(255, 255, 255, 0.48);
+      }
+
+      .auth-submit {
+        width: 100%;
+        margin-top: 6px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 11px;
+        background: #ffffff;
+        color: #09090b;
+        font-family: "Inter", sans-serif;
+        font-size: 0.94rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.15s ease;
+      }
+
+      .auth-submit:hover {
+        background: #e4e4e7;
+      }
+
+      .auth-submit:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      .auth-msg {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-family: "Inter", sans-serif;
+        font-size: 0.84rem;
+        line-height: 1.4;
+        display: none;
+      }
+
+      .auth-msg.error {
+        display: block;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.4);
+        color: #fca5a5;
+      }
+
+      .auth-msg.success {
+        display: block;
+        background: rgba(34, 197, 94, 0.14);
+        border: 1px solid rgba(34, 197, 94, 0.4);
+        color: #86efac;
+      }
+
+      .auth-profile-box {
+        display: none;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .auth-profile-box.is-visible {
+        display: flex;
+      }
+
+      .auth-profile-meta {
+        padding: 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-family: "Inter", sans-serif;
+        font-size: 0.88rem;
+        color: #e4e4e7;
+        line-height: 1.6;
+      }
+
+      .auth-logout-btn {
+        padding: 11px 16px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+        font-family: "Inter", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="neonGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00f2fe" />
+          <stop offset="50%" stop-color="#4facfe" />
+          <stop offset="100%" stop-color="#f093fb" />
+        </linearGradient>
+        <linearGradient id="coreGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="100%" stop-color="#e0f2fe" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <div class="navbar-brand">
+          <a href="index.html" style="text-decoration: none; display: flex; align-items: center">
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span style="height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 10px; align-self: center;"></span>
+          <a href="https://itsme-blush.vercel.app" target="_blank" rel="noopener noreferrer" title="BTechX is powered by DLM" style="display: flex; align-items: center">
+            <img src="images/dlm.png" alt="DLM Logo" style="height: 24px; width: auto; opacity: 0.9; align-self: center; display: block;" onerror="this.onerror = null; this.style.display = 'none';" />
+          </a>
+        </div>
+
+        <div class="navbar-links">
+          <a href="index.html">Home</a>
+          <a href="index.html#subjects">Subjects</a>
+          <a href="syllabus.html">Syllabus</a>
+          <a href="paper.html">Model Paper</a>
+          <a href="articles.html">Articles</a>
+          <a href="about.html">About &amp; Contact</a>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+      <div class="mobile-menu-panel">
+        <div class="sidebar-header" style="display: flex; align-items: center">
+          <a href="index.html" style="text-decoration: none; display: flex; align-items: center">
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span style="height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 8px; align-self: center;"></span>
+          <a href="https://itsme-blush.vercel.app" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center">
+            <img src="images/dlm.png" alt="DLM Logo" style="height: 22px; width: auto; opacity: 0.9; align-self: center; display: block;" />
+          </a>
+          <button class="close-btn" id="closeMenu">&times;</button>
+        </div>
+        <a href="index.html">Home</a>
+        <a href="index.html#subjects">Subjects</a>
+        <a href="syllabus.html">Syllabus</a>
+        <a href="paper.html">Model Paper</a>
+        <a href="articles.html">Articles</a>
+        <a href="about.html">About &amp; Contact</a>
+      </div>
+    </div>
+
+    <main class="auth-stage">
+      <div class="auth-card">
+        <div class="auth-head">
+          <h1 class="auth-title" id="authHeading">Sign In</h1>
+          <span class="auth-mode-pill" id="authModePill">Checking API...</span>
+        </div>
+
+        <div id="authFormSection">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab active" id="tabLogin">Sign In</button>
+            <button type="button" class="auth-tab" id="tabSignup">Create Account</button>
+          </div>
+
+          <form id="authForm">
+            <div class="auth-field" id="nameGroup" style="display: none">
+              <label for="authName">Full Name</label>
+              <input type="text" id="authName" placeholder="e.g. Subham Moharana" autocomplete="name" />
+            </div>
+
+            <div class="auth-field">
+              <label for="authEmail">Email Address</label>
+              <input type="email" id="authEmail" placeholder="you@example.com" required autocomplete="email" />
+            </div>
+
+            <div class="auth-field">
+              <label for="authPassword">Password</label>
+              <input type="password" id="authPassword" placeholder="Minimum 6 characters" required minlength="6" autocomplete="current-password" />
+            </div>
+
+            <div class="auth-field" id="yearGroup" style="display: none">
+              <label for="authYear">Academic Year</label>
+              <select id="authYear">
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+              </select>
+            </div>
+
+            <button type="submit" class="auth-submit" id="authSubmitBtn">Sign In</button>
+          </form>
+
+          <div class="auth-msg" id="authMsg"></div>
+        </div>
+
+        <div class="auth-profile-box" id="authProfileBox">
+          <div class="auth-profile-meta" id="authProfileMeta"></div>
+          <a href="index.html" class="auth-submit" style="text-align: center; text-decoration: none">
+            Go to Home
+          </a>
+          <button type="button" class="auth-logout-btn" id="authLogoutBtn">Logout</button>
+        </div>
+      </div>
+    </main>
+
+    <script src="assets/js/nav.js?v=18.4"></script>
+    <script>
+      (function () {
+        let mode = "login";
+        const tabLogin = document.getElementById("tabLogin");
+        const tabSignup = document.getElementById("tabSignup");
+        const headingEl = document.getElementById("authHeading");
+        const modePill = document.getElementById("authModePill");
+        const nameGroup = document.getElementById("nameGroup");
+        const yearGroup = document.getElementById("yearGroup");
+        const submitBtn = document.getElementById("authSubmitBtn");
+        const msgEl = document.getElementById("authMsg");
+        const formEl = document.getElementById("authForm");
+        const formSection = document.getElementById("authFormSection");
+        const profileBox = document.getElementById("authProfileBox");
+        const profileMeta = document.getElementById("authProfileMeta");
+        const logoutBtn = document.getElementById("authLogoutBtn");
+
+        function setMode(nextMode) {
+          mode = nextMode;
+          const isSignup = mode === "signup";
+          tabLogin.classList.toggle("active", !isSignup);
+          tabSignup.classList.toggle("active", isSignup);
+          headingEl.textContent = isSignup ? "Create Account" : "Sign In";
+          submitBtn.textContent = isSignup ? "Create Account" : "Sign In";
+          nameGroup.style.display = isSignup ? "block" : "none";
+          yearGroup.style.display = isSignup ? "block" : "none";
+          document.getElementById("authName").required = isSignup;
+          msgEl.className = "auth-msg";
+          msgEl.textContent = "";
+        }
+
+        tabLogin.addEventListener("click", () => setMode("login"));
+        tabSignup.addEventListener("click", () => setMode("signup"));
+
+        function showMessage(type, text) {
+          msgEl.className = `auth-msg ${type}`;
+          msgEl.textContent = text;
+        }
+
+        function showProfile(user) {
+          headingEl.textContent = "Account";
+          formSection.style.display = "none";
+          profileBox.classList.add("is-visible");
+          profileMeta.innerHTML = `
+            <div><strong>Name:</strong> ${user.name || "Student"}</div>
+            <div><strong>Email:</strong> ${user.email || ""}</div>
+            <div><strong>Academic Year:</strong> Year ${user.year || 1}</div>
+          `;
+        }
+
+        fetch("/api/health")
+          .then((r) => r.json())
+          .then((data) => {
+            modePill.textContent =
+              data.mode === "supabase" ? "Supabase Cloud" : "Local Demo Mode";
+          })
+          .catch(() => {
+            modePill.textContent = "Backend Offline";
+          });
+
+        const token = localStorage.getItem("btechx_access_token");
+        fetch("/api/auth/me", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && data.user) {
+              localStorage.setItem("btechx_user", JSON.stringify(data.user));
+              showProfile(data.user);
+            }
+          })
+          .catch(() => {});
+
+        formEl.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          submitBtn.disabled = true;
+          showMessage("success", "Please wait...");
+
+          const email = document.getElementById("authEmail").value.trim();
+          const password = document.getElementById("authPassword").value;
+          const name = document.getElementById("authName").value.trim();
+          const year = parseInt(document.getElementById("authYear").value, 10) || 1;
+
+          const endpoint = mode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+          const body =
+            mode === "signup" ? { name, email, password, year } : { email, password };
+
+          try {
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data.detail || "Authentication failed.");
+            }
+
+            if (data.access_token) {
+              localStorage.setItem("btechx_access_token", data.access_token);
+            }
+            if (data.user) {
+              localStorage.setItem("btechx_user", JSON.stringify(data.user));
+              if (data.user.year) {
+                localStorage.setItem("btechx_selected_year", `year-${data.user.year}`);
+              }
+            }
+
+            if (data.needs_email_verification) {
+              showMessage(
+                "success",
+                "Account created! Please check your email to verify before signing in.",
+              );
+            } else {
+              showMessage("success", "Signed in! Redirecting...");
+              setTimeout(() => {
+                window.location.href = "index.html";
+              }, 700);
+            }
+          } catch (err) {
+            showMessage("error", err.message || "Something went wrong.");
+          } finally {
+            submitBtn.disabled = false;
+          }
+        });
+
+        logoutBtn.addEventListener("click", async () => {
+          await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+          localStorage.removeItem("btechx_access_token");
+          localStorage.removeItem("btechx_user");
+          window.location.reload();
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -10,3 +10,9 @@ drive-download-*.zip
 !Data/Questions/**
 !*.csv
 
+# Python & Local Auth Secrets
+.env
+__pycache__/
+*.pyc
+backend/.local_users.json
+

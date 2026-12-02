@@ -764,3 +764,54 @@ document.addEventListener("DOMContentLoaded", () => {
     true,
   );
 })();
+
+(function injectAuthNavLink() {
+  function initAuthLink() {
+    const isSub =
+      window.location.pathname.includes("/1stYearSub/") ||
+      window.location.pathname.includes("/2ndYearSub/");
+    const href = isSub ? "../login.html" : "login.html";
+
+    let label = "Login";
+    try {
+      const rawUser = localStorage.getItem("btechx_user");
+      if (rawUser) {
+        const user = JSON.parse(rawUser);
+        if (user && user.name) {
+          label = user.name.trim().split(/\s+/)[0];
+        }
+      }
+    } catch (e) {}
+
+    const isLoginPage = window.location.pathname.endsWith("login.html");
+
+    const navLinks = document.querySelector(".navbar-links");
+    if (navLinks && !navLinks.querySelector('a[href*="login.html"]')) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.textContent = label;
+      if (isLoginPage) a.classList.add("active");
+      const appsWrapper = navLinks.querySelector(".apps-launcher-wrapper");
+      if (appsWrapper) {
+        navLinks.insertBefore(a, appsWrapper);
+      } else {
+        navLinks.appendChild(a);
+      }
+    }
+
+    const mobilePanel = document.querySelector(".mobile-menu-panel");
+    if (mobilePanel && !mobilePanel.querySelector('a[href*="login.html"]')) {
+      const ma = document.createElement("a");
+      ma.href = href;
+      ma.textContent = label;
+      if (isLoginPage) ma.classList.add("active");
+      mobilePanel.appendChild(ma);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAuthLink);
+  } else {
+    initAuthLink();
+  }
+})();
