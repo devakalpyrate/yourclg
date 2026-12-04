@@ -1070,7 +1070,7 @@
       }
     </style>
     <style>html.btechx-light-theme{filter:invert(1) hue-rotate(180deg);background:#fff}html.btechx-light-theme img,html.btechx-light-theme video,html.btechx-light-theme iframe,html.btechx-light-theme canvas{filter:invert(1) hue-rotate(180deg)}</style>
-    <script>try{if(localStorage.getItem('btechx_light_theme')==='1')document.documentElement.classList.add('btechx-light-theme')}catch(e){}</script>
+    <script>try{var _t=localStorage.getItem('btechx_access_token'),_u=localStorage.getItem('btechx_user'),_id=_t&&_u?JSON.parse(_u).id:'';if(_id&&localStorage.getItem('btechx_light_theme_'+_id)==='1')document.documentElement.classList.add('btechx-light-theme')}catch(e){}</script>
   </head>
   <body>
     <div class="viewer-layout">
