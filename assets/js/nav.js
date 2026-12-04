@@ -590,6 +590,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (localStorage.getItem("btechx_light_theme") === "1") {
       document.documentElement.classList.add("btechx-light-theme");
     }
+    if (!window.__btechxScrollbarInit && !document.querySelector('script[src*="scrollbar.js"]')) {
+      const isSub =
+        window.location.pathname.includes("/1stYearSub/") ||
+        window.location.pathname.includes("/2ndYearSub/");
+      const s = document.createElement("script");
+      s.src = (isSub ? "../assets/js/scrollbar.js?v=20.7" : "assets/js/scrollbar.js?v=20.7");
+      document.head.appendChild(s);
+    }
   } catch (e) {}
 })();
 
