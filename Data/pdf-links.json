@@ -84,12 +84,43 @@
         "name": "Universal Human Values Syllabus",
         "local_path": "Data/Syllabus/2nd Year/uhv.pdf",
         "url": "https://drive.google.com/file/d/1bYdoCYoNARTVGoHuNOBwIUyIeXt_QIkv/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_2nd_year_computer_organization",
+        "name": "Computer Organization Syllabus",
+        "local_path": "",
+        "url": ""
+      },
+      {
+        "id": "syllabus_2nd_year_design_analysis_of_algorithm",
+        "name": "Design & Analysis of Algorithm Syllabus",
+        "local_path": "",
+        "url": ""
+      },
+      {
+        "id": "syllabus_2nd_year_object_oriented_programming_using_java",
+        "name": "Object Oriented Programming using Java Syllabus",
+        "local_path": "",
+        "url": ""
+      },
+      {
+        "id": "syllabus_2nd_year_green_chemistry",
+        "name": "Green Chemistry Syllabus",
+        "local_path": "",
+        "url": ""
       }
     ]
   },
   "subjects": {
     "1st_year": {
       "bee": [
+        {
+          "id": "bee_modules_amp_lectures_notes",
+          "name": "BEE - Modules &amp; Lectures - Generate BEE Model Paper (EE102)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
         {
           "id": "bee_u1",
           "name": "BEE - DC Circuit Analysis - Download Notes",
@@ -184,11 +215,25 @@
           "url": "https://drive.google.com/file/d/1TxYdCDPCurOlGrWdt5GI6pDpd0PavLlO/view?usp=sharing"
         },
         {
+          "id": "cse_item_qna",
+          "name": "CSE - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "cse_datastructure",
           "name": "CSE - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/CS/C/DataStructure.pdf",
           "url": "https://drive.google.com/file/d/1NNCnLuUwmMDvXUPj1V8niuO7immO-zvK/view?usp=sharing"
+        },
+        {
+          "id": "cse_item_qna_2",
+          "name": "CSE - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         }
       ],
       "iee": [
@@ -272,11 +317,25 @@
           "url": "https://drive.google.com/file/d/1eMiz9j9wuUmucuVOTD6h-p8qlvYFWqWX/view?usp=sharing"
         },
         {
+          "id": "ime_engineering_mechanics_statics_qna",
+          "name": "IME - Engineering Mechanics — Statics - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "ime_unit2",
           "name": "IME - Engineering Mechanics — Dynamics - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/IME/Unit2.pdf",
           "url": "https://drive.google.com/file/d/1QKzla79PoeTR-4ID2x3pHAdOFp4QHR9J/view?usp=sharing"
+        },
+        {
+          "id": "ime_engineering_mechanics_dynamics_qna",
+          "name": "IME - Engineering Mechanics — Dynamics - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         },
         {
           "id": "ime_unit3",
@@ -286,11 +345,25 @@
           "url": "https://drive.google.com/file/d/1J1WT0meM5bjItM4Ewoe7s_VEN3kjyb9k/view?usp=sharing"
         },
         {
+          "id": "ime_strength_of_materials_qna",
+          "name": "IME - Strength of Materials - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "ime_unit45",
           "name": "IME - Engineering Thermodynamics & Manufacturing Processes - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/IME/Unit45.pdf",
           "url": "https://drive.google.com/file/d/1peY4AZtz3yh99XsPa0-ucUfEjneHHyOL/view?usp=sharing"
+        },
+        {
+          "id": "ime_engineering_thermodynamics_manufacturing_processes_qna",
+          "name": "IME - Engineering Thermodynamics & Manufacturing Processes - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         }
       ],
       "math1": [
@@ -302,11 +375,25 @@
           "url": "https://drive.google.com/file/d/1Fe9_CaqRJYR_B87-j08bp_WyU5-DUsHs/view?usp=sharing"
         },
         {
+          "id": "math1_differential_calculus_qna",
+          "name": "MATH1 - Differential Calculus - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "math1_unit2",
           "name": "MATH1 - Functions of Two or More Variables - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/Math/M1/Unit2.pdf",
           "url": "https://drive.google.com/file/d/1exlTuxsQir9azLzwtE9lGSG4ak90L9TW/view?usp=sharing"
+        },
+        {
+          "id": "math1_functions_of_two_or_more_variables_qna",
+          "name": "MATH1 - Functions of Two or More Variables - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         },
         {
           "id": "math1_unit3",
@@ -316,6 +403,13 @@
           "url": "https://drive.google.com/file/d/16xSAwEOmIcmHqAGlBTQvtt8wtYdMxC56/view?usp=sharing"
         },
         {
+          "id": "math1_vector_differential_calculus_qna",
+          "name": "MATH1 - Vector Differential Calculus - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "math1_unit4",
           "name": "MATH1 - Integral Calculus - Download Notes",
           "type": "notes",
@@ -323,11 +417,97 @@
           "url": "https://drive.google.com/file/d/1NDyqZ4W4NqN7vsJ6qZWJE1yBHvMMJKuA/view?usp=sharing"
         },
         {
+          "id": "math1_integral_calculus_qna",
+          "name": "MATH1 - Integral Calculus - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "math1_unit5",
           "name": "MATH1 - Fourier Series &amp; Transforms - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/Math/M1/Unit5.pdf",
           "url": "https://drive.google.com/file/d/16LFD6DhQrRO19JUZ334KbjHnG4gyDAtC/view?usp=sharing"
+        },
+        {
+          "id": "math1_fourier_series_amp_transforms_qna",
+          "name": "MATH1 - Fourier Series &amp; Transforms - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        }
+      ],
+      "math2": [
+        {
+          "id": "math2_ordinary_differential_equations_i_notes",
+          "name": "MATH2 - Ordinary Differential Equations — I - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_ordinary_differential_equations_i_qna",
+          "name": "MATH2 - Ordinary Differential Equations — I - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_ordinary_differential_equations_ii_notes",
+          "name": "MATH2 - Ordinary Differential Equations — II - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_ordinary_differential_equations_ii_qna",
+          "name": "MATH2 - Ordinary Differential Equations — II - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_laplace_transforms_notes",
+          "name": "MATH2 - Laplace Transforms - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_laplace_transforms_qna",
+          "name": "MATH2 - Laplace Transforms - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_complex_variables_notes",
+          "name": "MATH2 - Complex Variables - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_complex_variables_qna",
+          "name": "MATH2 - Complex Variables - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_numerical_methods_notes",
+          "name": "MATH2 - Numerical Methods - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "math2_numerical_methods_qna",
+          "name": "MATH2 - Numerical Methods - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         }
       ],
       "physics": [
@@ -339,11 +519,25 @@
           "url": "https://drive.google.com/file/d/1enxfgnkPnjlcCZQAKnz_Rs85t3g9SXbK/view?usp=sharing"
         },
         {
+          "id": "physics_oscillations_and_wave_optics_qna",
+          "name": "PHYSICS - Oscillations and Wave Optics - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "physics_unit2",
           "name": "PHYSICS - Electromagnetism - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/Physics/Unit2.pdf",
           "url": "https://drive.google.com/file/d/1i1bEISRzZdrbFF8aEYI9hFOg90UTvP2y/view?usp=sharing"
+        },
+        {
+          "id": "physics_electromagnetism_qna",
+          "name": "PHYSICS - Electromagnetism - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         },
         {
           "id": "physics_unit3",
@@ -353,6 +547,13 @@
           "url": "https://drive.google.com/file/d/1sE09g8MToYcGIRKCBQtZ5asV0b4dBbkX/view?usp=sharing"
         },
         {
+          "id": "physics_quantum_mechanics_qna",
+          "name": "PHYSICS - Quantum Mechanics - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "physics_unit4",
           "name": "PHYSICS - Semiconductor Physics - Download Notes",
           "type": "notes",
@@ -360,22 +561,50 @@
           "url": "https://drive.google.com/file/d/1pzPefwaW5X_4LvLinDS6h_9ej7scsLfs/view?usp=sharing"
         },
         {
+          "id": "physics_semiconductor_physics_qna",
+          "name": "PHYSICS - Semiconductor Physics - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "physics_unit5",
           "name": "PHYSICS - Lasers &amp; Superconductivity - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/1st year/Physics/Unit5.pdf",
           "url": "https://drive.google.com/file/d/1YE6bUwrsoQVFWG5dEXIiV-JMCNJbgFCx/view?usp=sharing"
+        },
+        {
+          "id": "physics_lasers_amp_superconductivity_qna",
+          "name": "PHYSICS - Lasers &amp; Superconductivity - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         }
       ]
     },
     "2nd_year": {
       "bevs": [
         {
+          "id": "bevs_cells_and_biomolecules_structure_notes",
+          "name": "BEVS - Cells and Biomolecules - Structure - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "bevs_cy202_unit1_questionbank",
           "name": "BEVS - Cells and Biomolecules - Structure - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/BEVS/CY202_Unit1_QuestionBank.pdf",
           "url": "https://drive.google.com/file/d/14fjo0m4KMMSGRf2RvJPNJgPHr3NcQOsN/view?usp=sharing"
+        },
+        {
+          "id": "bevs_cells_and_biomolecules_function_notes",
+          "name": "BEVS - Cells and Biomolecules - Function - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
         },
         {
           "id": "bevs_cy202_unit2_questionbank",
@@ -385,11 +614,25 @@
           "url": "https://drive.google.com/file/d/1_Bk71ccjQgn_QIznRC5NwzrAUNw13m9Q/view?usp=sharing"
         },
         {
+          "id": "bevs_structure_and_function_of_ecosystem_notes",
+          "name": "BEVS - Structure and Function of Ecosystem - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "bevs_cy202_unit3_questionbank",
           "name": "BEVS - Structure and Function of Ecosystem - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/BEVS/CY202_Unit3_QuestionBank.pdf",
           "url": "https://drive.google.com/file/d/1C0NKVrSaPO4T7En0y1jlJunCumrbk2n2/view?usp=sharing"
+        },
+        {
+          "id": "bevs_air_and_noise_pollution_source_cause_and_treatment_notes",
+          "name": "BEVS - Air and Noise Pollution: Source, cause and treatment - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
         },
         {
           "id": "bevs_unit4_air_noise_pollution_questionbank",
@@ -399,6 +642,13 @@
           "url": "https://drive.google.com/file/d/1O6QxrOtsZvaRkKeH9r-9BrMJpVMKZVJC/view?usp=sharing"
         },
         {
+          "id": "bevs_water_pollution_abatement_and_solid_waste_management_notes",
+          "name": "BEVS - Water pollution abatement and Solid waste management - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
           "id": "bevs_cy202_unit5_questionbank",
           "name": "BEVS - Water pollution abatement and Solid waste management - QNA",
           "type": "qna",
@@ -406,7 +656,86 @@
           "url": "https://drive.google.com/file/d/1L06iLubq0EKNGR7CRuYeYX116BJq2cXy/view?usp=sharing"
         }
       ],
+      "chemistry": [
+        {
+          "id": "chemistry_chemical_bonding_amp_molecular_structure_notes",
+          "name": "CHEMISTRY - Chemical Bonding &amp; Molecular Structure - In Preparation",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_chemical_bonding_amp_molecular_structure_qna",
+          "name": "CHEMISTRY - Chemical Bonding &amp; Molecular Structure - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_thermodynamics_amp_chemical_kinetics_notes",
+          "name": "CHEMISTRY - Thermodynamics &amp; Chemical Kinetics - In Preparation",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_thermodynamics_amp_chemical_kinetics_qna",
+          "name": "CHEMISTRY - Thermodynamics &amp; Chemical Kinetics - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_electrochemistry_amp_corrosion_notes",
+          "name": "CHEMISTRY - Electrochemistry &amp; Corrosion - In Preparation",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_electrochemistry_amp_corrosion_qna",
+          "name": "CHEMISTRY - Electrochemistry &amp; Corrosion - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_spectroscopy_amp_analytical_techniques_notes",
+          "name": "CHEMISTRY - Spectroscopy &amp; Analytical Techniques - In Preparation",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_spectroscopy_amp_analytical_techniques_qna",
+          "name": "CHEMISTRY - Spectroscopy &amp; Analytical Techniques - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_polymers_amp_advanced_engineering_materials_notes",
+          "name": "CHEMISTRY - Polymers &amp; Advanced Engineering Materials - In Preparation",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "chemistry_polymers_amp_advanced_engineering_materials_qna",
+          "name": "CHEMISTRY - Polymers &amp; Advanced Engineering Materials - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        }
+      ],
       "dbe": [
+        {
+          "id": "dbe_item_notes",
+          "name": "DBE - Generate DBE Model Paper (CS202)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
         {
           "id": "dbe_u1",
           "name": "DBE - Module 1 - Download Notes",
@@ -570,156 +899,149 @@
           "name": "DMGT - Logic and Relations - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/DMGT/u1.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/11GIYcw7CyWmxr3aKes_h5UD_Cmt3L2vX/view?usp=sharing"
         },
         {
           "id": "dmgt_qna1",
           "name": "DMGT - Logic and Relations - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/DMGT/qna1.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1V_5q7-cVmKz8CB31AXJlXaVhOankl7xQ/view?usp=sharing"
         },
         {
           "id": "dmgt_u2",
           "name": "DMGT - Combinatorics - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/DMGT/u2.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1PCfP6wKBnBmhEnqOO80q6jWcUgxjBHIN/view?usp=sharing"
         },
         {
           "id": "dmgt_qna2",
           "name": "DMGT - Combinatorics - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/DMGT/qna2.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1iV2EWGyqDyhkZajpZo4Ivv6b9vZJQCMH/view?usp=sharing"
         },
         {
           "id": "dmgt_u3",
           "name": "DMGT - Graph Theory - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/DMGT/u3.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1S8huG3hjFYsa_hLHosbQvhUPCgqub6hA/view?usp=sharing"
         },
         {
           "id": "dmgt_qna3",
           "name": "DMGT - Graph Theory - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/DMGT/qna3.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1Cic4FKo3uBrci-xCunFZ-YmznK3Vc3jr/view?usp=sharing"
         },
         {
           "id": "dmgt_u4",
           "name": "DMGT - Trees and Networks - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/DMGT/u4.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1QtVK7iSQmXVgBGaDTlMhF6pQpefYZPQG/view?usp=sharing"
         },
         {
           "id": "dmgt_qna4",
           "name": "DMGT - Trees and Networks - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/DMGT/qna4.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1JTTGaQFNnAcdxzwFFvbRkQF0UjMnHxxJ/view?usp=sharing"
         },
         {
           "id": "dmgt_u5",
           "name": "DMGT - Algebraic Structures and Applications - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/DMGT/u5.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1-rin-5ebBq2-mtow4JILSk17mcKEeEpM/view?usp=sharing"
         },
         {
           "id": "dmgt_qna5",
           "name": "DMGT - Algebraic Structures and Applications - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/DMGT/qna5.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1f1ewe3k5VCIGJZDiAUblM3UlsnIsFzzg/view?usp=sharing"
         }
       ],
       "uhv": [
+        {
+          "id": "uhv_item_notes",
+          "name": "UHV - Generate UHV Model Paper (HS201)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
         {
           "id": "uhv_u1",
           "name": "UHV - Module 1 - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/UHV/u1.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1wuBTWo7i-DGpovY3wceOiLXdDJ-qoayG/view?usp=sharing"
         },
         {
           "id": "uhv_qna1",
           "name": "UHV - Module 1 - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/UHV/qna1.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1aOEjiEqEyBEcJ8sh28U2bK-zOJxv64Z5/view?usp=sharing"
         },
         {
           "id": "uhv_u2",
           "name": "UHV - Module 2 - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/UHV/u2.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1lmHzKOUVJMCM-vTlIAcGSEgL1nc6a5dp/view?usp=sharing"
         },
         {
           "id": "uhv_qna2",
           "name": "UHV - Module 2 - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/UHV/qna2.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1cL0U5ZZr7pHKVVqWOikF3HaspKpnv1mf/view?usp=sharing"
         },
         {
           "id": "uhv_u3",
           "name": "UHV - Module 3 - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/UHV/u3.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1CdANpkXvwfZr05G1czSxqlYIQWgfxoTw/view?usp=sharing"
         },
         {
           "id": "uhv_qna3",
           "name": "UHV - Module 3 - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/UHV/qna3.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1Pilpn7xvi52CBHVlDbD4TJFlGz5WLHqF/view?usp=sharing"
         },
         {
           "id": "uhv_u4",
           "name": "UHV - Module 4 - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/UHV/u4.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1xkcubWctSOlcFXeq4f52UB9ugbHUxC_U/view?usp=sharing"
         },
         {
           "id": "uhv_qna4",
           "name": "UHV - Module 4 - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/UHV/qna4.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/10JBigR4Ppi1mTiCecakVwna5CboLcBD5/view?usp=sharing"
         },
         {
           "id": "uhv_u5",
           "name": "UHV - Module 5 - Download Notes",
           "type": "notes",
           "local_path": "Data/Subjects/2nd year/UHV/u5.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/17NK8h-h7HxnJ13XTuMp4fEiIIS62scfu/view?usp=sharing"
         },
         {
           "id": "uhv_qna5",
           "name": "UHV - Module 5 - QNA",
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/UHV/qna5.pdf",
-          "url": ""
-        },
-        {
-          "id": "uhv_uhv_ii_unit3_4_5_qna",
-          "name": "UHV - Units 3, 4 &amp; 5 Solved QnA - QNA PDF",
-          "type": "qna",
-          "local_path": "Data/Subjects/2nd year/UHV/UHV-II_Unit3-4-5_QnA.pdf",
-          "url": ""
-        },
-        {
-          "id": "uhv_uhv",
-          "name": "UHV - UHV-II Syllabus - Syllabus",
-          "type": "syllabus",
-          "local_path": "Data/Syllabus/2nd Year/uhv.pdf",
-          "url": ""
+          "url": "https://drive.google.com/file/d/1QpvRgcLnako73yeGp5RMfZ-rILKN__SP/view?usp=sharing"
         }
       ]
     }

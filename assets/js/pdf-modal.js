@@ -39,6 +39,7 @@
 
   // 2. Central PDF Links Registry (Data/pdf-links.json) — Drive Links Only
   const externalPdfMap = new Map();
+  const externalIdMap = new Map();
   const isSubfolderInit =
     window.location.pathname.includes("/1stYearSub/") ||
     window.location.pathname.includes("/2ndYearSub/");
@@ -49,14 +50,20 @@
     .then((data) => {
       if (!data || typeof data !== "object") return;
       const registerItem = (item) => {
-        if (!item || !item.local_path || !item.url) return;
-        const cleanLocal = String(item.local_path)
-          .replace(/^(\.\.\/)+/, "")
-          .trim()
-          .toLowerCase();
+        if (!item || !item.url) return;
         const cleanUrl = String(item.url).trim();
-        if (cleanLocal && cleanUrl) {
-          externalPdfMap.set(cleanLocal, cleanUrl);
+        if (!cleanUrl) return;
+        if (item.id) {
+          externalIdMap.set(String(item.id).trim(), cleanUrl);
+        }
+        if (item.local_path) {
+          const cleanLocal = String(item.local_path)
+            .replace(/^(\.\.\/)+/, "")
+            .trim()
+            .toLowerCase();
+          if (cleanLocal) {
+            externalPdfMap.set(cleanLocal, cleanUrl);
+          }
         }
       };
       if (data.syllabus) {
@@ -86,6 +93,10 @@
   }
 
   function resolveDriveUrlForLink(link) {
+    const pdfId = (link.getAttribute("data-pdf-id") || "").trim();
+    if (pdfId && externalIdMap.has(pdfId)) {
+      return externalIdMap.get(pdfId);
+    }
     const href = (link.getAttribute("href") || "").trim();
     if (
       !href ||
@@ -115,6 +126,15 @@
     link.removeAttribute("tabindex");
     if (link.getAttribute("title") === "PDF link not available yet (Unavailable)") {
       link.removeAttribute("title");
+    }
+    if (link.innerText.toLowerCase().includes("coming soon")) {
+      if (link.classList.contains("syl-link")) {
+        link.innerHTML = '<i class="fas fa-download"></i> Download';
+      } else if (link.classList.contains("qna-btn")) {
+        link.innerHTML = '<i class="fas fa-question-circle"></i> QNA';
+      } else {
+        link.innerHTML = '<i class="fas fa-file-alt"></i> Download Notes';
+      }
     }
   }
 
