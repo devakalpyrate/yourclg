@@ -1874,8 +1874,8 @@
             </h3>
             <p class="placeholder-desc" id="placeholderDesc">
               Choose your subject and examination pattern from the sidebar, then
-              click <strong>Generate Paper</strong> to create 5 randomized model
-              question papers.
+              click <strong>Generate Paper</strong> to generate 5 model question
+              papers using the BTechX Question Paper Engine.
             </p>
             <button
               type="button"
@@ -2429,8 +2429,8 @@
             : null;
           if (descEl) {
             descEl.innerHTML = meta
-              ? `Selected: <strong>${meta.name} (${meta.code})</strong> &bull; ${meta.year === 1 ? "1st" : "2nd"} Year.<br>Click <strong>Generate Paper</strong> to create 5 randomized model question papers.`
-              : "Choose your subject and examination pattern from the sidebar, then click <strong>Generate Paper</strong> to create 5 randomized model question papers.";
+              ? `Selected: <strong>${meta.name} (${meta.code})</strong> &bull; ${meta.year === 1 ? "1st" : "2nd"} Year.<br>Click <strong>Generate Paper</strong> to generate 5 model question papers via the BTechX Question Paper Engine.`
+              : "Choose your subject and examination pattern from the sidebar, then click <strong>Generate Paper</strong> to generate 5 model question papers via the BTechX Question Paper Engine.";
           }
           if (btnEl) btnEl.style.display = "inline-flex";
         }
