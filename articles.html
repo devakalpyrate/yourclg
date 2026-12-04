@@ -3,16 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      (function () {
-        try {
-          var z = localStorage.getItem("btechx_page_zoom");
-          if (z && z !== "1") {
-            document.documentElement.style.zoom = z;
-          }
-        } catch (e) {}
-      })();
-    </script>
     <title>Articles - BTechX</title>
     <meta
       name="description"
@@ -781,28 +771,53 @@
           "(hover: hover) and (pointer: fine)",
         ).matches;
 
-        const renderedAt = Date.now();
+        const ARTICLES_CACHE_KEY = "btechx_articles_thumb_cache_v1";
+        const ARTICLES_CACHE_TTL_MS = 4 * 60 * 1000;
+
+        function isArticlesThumbCacheValid() {
+          try {
+            const raw = localStorage.getItem(ARTICLES_CACHE_KEY);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            return Boolean(parsed && parsed.expiresAt && Date.now() < parsed.expiresAt);
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function markArticlesThumbCached() {
+          try {
+            localStorage.setItem(
+              ARTICLES_CACHE_KEY,
+              JSON.stringify({ expiresAt: Date.now() + ARTICLES_CACHE_TTL_MS }),
+            );
+          } catch (e) {}
+        }
+
+        const hasValidThumbCache = isArticlesThumbCacheValid();
+
         gridEl.querySelectorAll(".nb-article-card").forEach((card) => {
           const bgImgEl = card.querySelector(".nb-article-bg");
           const skeletonEl = card.querySelector(".nb-article-skeleton");
           const lottieEl = card.querySelector("dotlottie-wc");
           const glowEl = card.querySelector(".nb-cursor-glow");
           const playLink = card.querySelector(".nb-article-play");
-          const arrowLink = card.querySelector(".nb-article-arrow");
+          const arrowLink = card.getAttribute("data-url") ? card.querySelector(".nb-article-arrow") : null;
           const targetUrl = card.getAttribute("data-url");
           const videoUrl = card.getAttribute("data-video-url");
 
           if (bgImgEl && skeletonEl) {
+            if (hasValidThumbCache) {
+              skeletonEl.classList.add("is-hidden");
+              bgImgEl.classList.add("is-loaded");
+            }
             let revealed = false;
             const revealThumb = () => {
               if (revealed) return;
               revealed = true;
-              const elapsed = Date.now() - renderedAt;
-              const waitMs = Math.max(0, 3000 - elapsed);
-              setTimeout(() => {
-                bgImgEl.classList.add("is-loaded");
-                skeletonEl.classList.add("is-hidden");
-              }, waitMs);
+              bgImgEl.classList.add("is-loaded");
+              skeletonEl.classList.add("is-hidden");
+              markArticlesThumbCached();
             };
             if (bgImgEl.complete) {
               revealThumb();

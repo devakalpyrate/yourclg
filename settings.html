@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings | BTechX</title>
+    <meta name="description" content="Study & Reader Preferences for BTechX." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css?v=19.3" />
+    <link rel="icon" type="image/png" href="logo.png?v=7" />
+    <style>
+      .settings-shell {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 108px 20px 72px;
+      }
+
+      .settings-header {
+        margin-bottom: 32px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .settings-kicker {
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #71717a;
+        margin-bottom: 8px;
+      }
+
+      .settings-header h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.8rem, 4vw, 2.5rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+      }
+
+      .settings-header p {
+        margin: 0;
+        font-size: 0.94rem;
+        color: #a1a1aa;
+        line-height: 1.6;
+      }
+
+      .settings-section {
+        margin-bottom: 34px;
+      }
+
+      .settings-section-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 6px;
+      }
+
+      .settings-section-desc {
+        margin: 0 0 18px;
+        font-size: 0.86rem;
+        color: #a1a1aa;
+      }
+
+      .viewer-mode-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .mode-option {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 18px 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        color: #e4e4e7;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+      }
+
+      .mode-option:hover {
+        border-color: rgba(255, 255, 255, 0.34);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .mode-option.active {
+        border-color: #ffffff;
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+
+      .mode-option-top {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .mode-option-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+      }
+
+      .mode-option.active .mode-option-icon {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
+      .mode-check {
+        font-size: 0.85rem;
+        opacity: 0;
+        color: #ffffff;
+        transition: opacity 0.2s ease;
+      }
+
+      .mode-option.active .mode-check {
+        opacity: 1;
+      }
+
+      .mode-option strong {
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+
+      .mode-option span {
+        font-size: 0.8rem;
+        color: #a1a1aa;
+        line-height: 1.45;
+      }
+
+      .pref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 18px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      }
+
+      .pref-info strong {
+        display: block;
+        font-size: 0.96rem;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+
+      .pref-info span {
+        display: block;
+        font-size: 0.84rem;
+        color: #a1a1aa;
+        line-height: 1.5;
+      }
+
+      .switch-btn {
+        position: relative;
+        width: 50px;
+        height: 28px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.08);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.22s ease, border-color 0.22s ease;
+      }
+
+      .switch-btn::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #a1a1aa;
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background 0.22s ease;
+      }
+
+      .switch-btn[aria-checked="true"] {
+        background: #ffffff;
+        border-color: #ffffff;
+      }
+
+      .switch-btn[aria-checked="true"]::after {
+        transform: translateX(22px);
+        background: #09090b;
+      }
+
+      .settings-status {
+        margin-top: 18px;
+        font-size: 0.84rem;
+        color: #86efac;
+        min-height: 20px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .settings-status.visible {
+        opacity: 1;
+      }
+
+      .settings-note {
+        margin-top: 24px;
+        padding: 14px 16px;
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.03);
+        font-size: 0.84rem;
+        color: #a1a1aa;
+        line-height: 1.55;
+      }
+
+      @media (max-width: 720px) {
+        .settings-shell {
+          padding: 90px 16px 56px;
+        }
+        .viewer-mode-grid {
+          grid-template-columns: 1fr;
+        }
+        .pref-row {
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <div class="navbar-brand">
+          <button
+            class="apps-launcher-btn mobile-apps-btn"
+            id="mobileAppsLauncherBtn"
+            type="button"
+            title="Apps"
+            aria-label="Apps"
+          >
+            <span class="apps-icon-stack">
+              <svg
+                class="apps-matrix-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="2.5" cy="2.5" r="1.6"></circle>
+                <circle cx="8" cy="2.5" r="1.6"></circle>
+                <circle cx="13.5" cy="2.5" r="1.6"></circle>
+                <circle cx="2.5" cy="8" r="1.6"></circle>
+                <circle cx="8" cy="8" r="1.6"></circle>
+                <circle cx="13.5" cy="8" r="1.6"></circle>
+                <circle cx="2.5" cy="13.5" r="1.6"></circle>
+                <circle cx="8" cy="13.5" r="1.6"></circle>
+                <circle cx="13.5" cy="13.5" r="1.6"></circle>
+              </svg>
+            </span>
+          </button>
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
+            <span class="logo-text">BTechX</span>
+          </a>
+        </div>
+        <div class="navbar-links">
+          <a href="index.html">Home</a>
+          <a href="index.html#subjects">Subjects</a>
+          <a href="syllabus.html">Syllabus</a>
+          <a href="paper.html">Model Paper</a>
+          <a href="articles.html">Articles</a>
+          <a href="about.html">About &amp; Contact</a>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+      <div class="mobile-menu-panel">
+        <button class="mobile-menu-close" id="closeMenu" aria-label="Close menu">
+          <i class="fas fa-times"></i>
+        </button>
+        <a href="index.html">Home</a>
+        <a href="index.html#subjects">Subjects</a>
+        <a href="syllabus.html">Syllabus</a>
+        <a href="paper.html">Model Paper</a>
+        <a href="articles.html">Articles</a>
+        <a href="about.html">About &amp; Contact</a>
+      </div>
+    </div>
+
+    <main class="settings-shell">
+      <header class="settings-header">
+        <div class="settings-kicker">Student Preferences</div>
+        <h1>Study Settings</h1>
+        <p>
+          Keep your study workspace clean and distraction-free.
+        </p>
+      </header>
+
+      <section class="settings-section" aria-labelledby="themeHeading">
+        <h2 class="settings-section-title" id="themeHeading">
+          Appearance &amp; Theme
+        </h2>
+        <div class="pref-row">
+          <div class="pref-info">
+            <strong>Invert Theme (Light Mode)</strong>
+            <span>
+              Inverts the monochrome dark interface into a clean light paper-style view across all pages. Turn off to restore default dark mode.
+            </span>
+          </div>
+          <button
+            type="button"
+            class="switch-btn"
+            id="invertThemeToggle"
+            role="switch"
+            aria-checked="false"
+            aria-label="Toggle Invert Light Theme"
+          ></button>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="minimalHeading">
+        <h2 class="settings-section-title" id="minimalHeading">
+          Focus &amp; Distraction-Free Mode
+        </h2>
+        <div class="pref-row">
+          <div class="pref-info">
+            <strong>Minimal Mode</strong>
+            <span>
+              Disables decorative glows, pulsing dots, and flipping avatar animations across BTechX for distraction-free exam prep.
+            </span>
+          </div>
+          <button
+            type="button"
+            class="switch-btn"
+            id="minimalModeToggle"
+            role="switch"
+            aria-checked="false"
+            aria-label="Toggle Minimal Distraction-Free Mode"
+          ></button>
+        </div>
+
+        <div class="settings-status" id="settingsStatus" aria-live="polite"></div>
+
+        <div class="settings-note">
+          These study &amp; reader preferences are stored locally in your browser and stay saved even if you sign out and sign back in later.
+        </div>
+      </section>
+    </main>
+
+    <script src="assets/js/nav.js?v=19.3"></script>
+    <script src="assets/js/version-check.js?v=19.3"></script>
+    <script>
+      (function () {
+        const MINIMAL_MODE_KEY = "btechx_minimal_mode";
+        const THEME_MODE_KEY = "btechx_light_theme";
+
+        const themeBtn = document.getElementById("invertThemeToggle");
+        const minimalBtn = document.getElementById("minimalModeToggle");
+        const statusEl = document.getElementById("settingsStatus");
+        let statusTimer = null;
+
+        function showSaved(msg) {
+          statusEl.textContent = msg;
+          statusEl.classList.add("visible");
+          if (statusTimer) clearTimeout(statusTimer);
+          statusTimer = setTimeout(() => {
+            statusEl.classList.remove("visible");
+          }, 2200);
+        }
+
+        function syncThemeUI() {
+          const enabled = localStorage.getItem(THEME_MODE_KEY) === "1";
+          themeBtn.setAttribute("aria-checked", enabled ? "true" : "false");
+          document.documentElement.classList.toggle("btechx-light-theme", enabled);
+        }
+
+        function syncMinimalModeUI() {
+          const enabled = localStorage.getItem(MINIMAL_MODE_KEY) === "1";
+          minimalBtn.setAttribute("aria-checked", enabled ? "true" : "false");
+          document.documentElement.classList.toggle("btechx-minimal", enabled);
+        }
+
+        themeBtn.addEventListener("click", () => {
+          const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
+          localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
+          syncThemeUI();
+          showSaved(
+            next
+              ? "Invert Theme (Light Mode) enabled across all pages."
+              : "Default Monochrome Dark theme restored.",
+          );
+        });
+
+        minimalBtn.addEventListener("click", () => {
+          const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
+          localStorage.setItem(MINIMAL_MODE_KEY, next ? "1" : "0");
+          syncMinimalModeUI();
+          showSaved(
+            next
+              ? "Minimal Mode enabled: distraction-free workspace active."
+              : "Minimal Mode disabled: standard animations restored.",
+          );
+        });
+
+        syncThemeUI();
+        syncMinimalModeUI();
+      })();
+    </script>
+  </body>
+</html>

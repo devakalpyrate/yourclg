@@ -1,0 +1,727 @@
+{
+  "_info": {
+    "description": "Central BTechX PDF Links Registry. Paste your Google Drive / Cloud URL inside 'url' for any PDF.",
+    "version": 1
+  },
+  "syllabus": {
+    "1st_year": [
+      {
+        "id": "syllabus_1st_year_math_1",
+        "name": "Mathematics — I Syllabus",
+        "local_path": "Data/Syllabus/1st Year/math_1.pdf",
+        "url": "https://drive.google.com/file/d/1QtUX_RfTlGLOU21x4VxpjqY3nCreYqiS/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_math_2",
+        "name": "Mathematics — II Syllabus",
+        "local_path": "Data/Syllabus/1st Year/math_2.pdf",
+        "url": "https://drive.google.com/file/d/1KDzj3OFiamZ-DmG5e903o3upCHtI2HSM/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_physics",
+        "name": "Engineering Physics Syllabus",
+        "local_path": "Data/Syllabus/1st Year/physics.pdf",
+        "url": "https://drive.google.com/file/d/1IWIbGg1wH-sDsjKoTWs2AQ4crVSoVMjV/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_cse",
+        "name": "Programming For Problem Solving Syllabus",
+        "local_path": "Data/Syllabus/1st Year/cse.pdf",
+        "url": "https://drive.google.com/file/d/1qX7VyGurpRVm6rLsTwAB9YoZpfI2SvoC/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_ds",
+        "name": "Data Structures Syllabus",
+        "local_path": "Data/Syllabus/1st Year/ds.pdf",
+        "url": "https://drive.google.com/file/d/1fawE64jLdmRdRE6sQpoDmLWQ8jKc4ADY/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_iee",
+        "name": "Intro to Electronics Engineering Syllabus",
+        "local_path": "Data/Syllabus/1st Year/iee.pdf",
+        "url": "https://drive.google.com/file/d/1k7VZF24AjQ4Ofjt433TovsAJJxt34EII/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_ime",
+        "name": "Intro to Mechanical Engineering Syllabus",
+        "local_path": "Data/Syllabus/1st Year/ime.pdf",
+        "url": "https://drive.google.com/file/d/1lzH4-0UOzsb7a7oRHDyf0cU2rlwq24Y_/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_1st_year_bee",
+        "name": "Basic Electrical Engineering Syllabus",
+        "local_path": "Data/Syllabus/1st Year/bee.pdf",
+        "url": "https://drive.google.com/file/d/1R8bIeYqZFoUNe3Gvoi7aoZK0IrNE-fWH/view?usp=sharing"
+      }
+    ],
+    "2nd_year": [
+      {
+        "id": "syllabus_2nd_year_dccn",
+        "name": "Data Communication and Network Syllabus",
+        "local_path": "Data/Syllabus/2nd Year/dccn.pdf",
+        "url": "https://drive.google.com/file/d/1rUFHTfRx49zE0AOWJEf-F5Mj9FRbyOCC/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_2nd_year_dbe",
+        "name": "Database Engineering Syllabus",
+        "local_path": "Data/Syllabus/2nd Year/dbe.pdf",
+        "url": "https://drive.google.com/file/d/10GRE8VwXscI4jCp_fq_-zL2Fg2lydDAV/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_2nd_year_dmgt",
+        "name": "Discrete Mathematics and Graph Theory Syllabus",
+        "local_path": "Data/Syllabus/2nd Year/dmgt.pdf",
+        "url": "https://drive.google.com/file/d/1RDoe8zYCyUlkhlJClz_Zw_o1NIhpD_OR/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_2nd_year_bevs",
+        "name": "Biology and Environmental Studies Syllabus",
+        "local_path": "Data/Syllabus/2nd Year/bevs.pdf",
+        "url": "https://drive.google.com/file/d/1D-7FKvUBgNVlGbErEMBXpysqv6pte8d4/view?usp=sharing"
+      },
+      {
+        "id": "syllabus_2nd_year_uhv",
+        "name": "Universal Human Values Syllabus",
+        "local_path": "Data/Syllabus/2nd Year/uhv.pdf",
+        "url": "https://drive.google.com/file/d/1bYdoCYoNARTVGoHuNOBwIUyIeXt_QIkv/view?usp=sharing"
+      }
+    ]
+  },
+  "subjects": {
+    "1st_year": {
+      "bee": [
+        {
+          "id": "bee_u1",
+          "name": "BEE - DC Circuit Analysis - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/BEE/u1.pdf",
+          "url": "https://drive.google.com/file/d/1isXgBMLXhdOGk0UbZwLzomPDtQBKHGUS/view?usp=sharing"
+        },
+        {
+          "id": "bee_qna1",
+          "name": "BEE - DC Circuit Analysis - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/BEE/qna1.pdf",
+          "url": "https://drive.google.com/file/d/1KPTcI1L_YK0i_hkTPPPqpc4c5klR7ZIT/view?usp=sharing"
+        },
+        {
+          "id": "bee_u2",
+          "name": "BEE - AC Circuit Analysis - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/BEE/u2.pdf",
+          "url": "https://drive.google.com/file/d/1bj8y5pKDDYd-qalsx-7sE6Ejc_L4hPt0/view?usp=sharing"
+        },
+        {
+          "id": "bee_qna2",
+          "name": "BEE - AC Circuit Analysis - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/BEE/qna2.pdf",
+          "url": "https://drive.google.com/file/d/18pLSjHHcbleCS3DncpRlgHHYDKtH1s2L/view?usp=sharing"
+        },
+        {
+          "id": "bee_u3",
+          "name": "BEE - Magnetic Circuits &amp; DC Machines - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/BEE/u3.pdf",
+          "url": "https://drive.google.com/file/d/1nAdazcz9fhl7JMcEzkmTClcoh4HQeymi/view?usp=sharing"
+        },
+        {
+          "id": "bee_qna3",
+          "name": "BEE - Magnetic Circuits &amp; DC Machines - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/BEE/qna3.pdf",
+          "url": "https://drive.google.com/file/d/1SPzHLRmUTRqZ4_vHw0rk8KBKxfnpu1bs/view?usp=sharing"
+        },
+        {
+          "id": "bee_u4",
+          "name": "BEE - AC Machines (Transformers &amp; Induction Motors) - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/BEE/u4.pdf",
+          "url": "https://drive.google.com/file/d/1Ta6xbXy2goWJMlDxLjL7M3jvdRZw1e0B/view?usp=sharing"
+        },
+        {
+          "id": "bee_qna4",
+          "name": "BEE - AC Machines (Transformers &amp; Induction Motors) - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/BEE/qna4.pdf",
+          "url": "https://drive.google.com/file/d/1U6Ipb26v3iRr-wqoMaNIslryL3km0j9k/view?usp=sharing"
+        },
+        {
+          "id": "bee_u5",
+          "name": "BEE - Instruments, Power Systems &amp; Installations - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/BEE/u5.pdf",
+          "url": "https://drive.google.com/file/d/1UAS5jCA7lCKhoT8gEGsK8g6MlXXMGBVT/view?usp=sharing"
+        },
+        {
+          "id": "bee_qna5",
+          "name": "BEE - Instruments, Power Systems &amp; Installations - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/BEE/qna5.pdf",
+          "url": "https://drive.google.com/file/d/1g_j63ytEZT39SBhW9lR5X8zMGdMgpzEW/view?usp=sharing"
+        },
+        {
+          "id": "bee_refference1",
+          "name": "BEE - Basic Electrical Engineering (Third Edition) - View Textbook",
+          "type": "reference",
+          "local_path": "Data/Subjects/1st year/BEE/refference1.pdf",
+          "url": "https://drive.google.com/file/d/1f4h2AiSBPJM5LfT-hFQ3DmX5jNpi4Lab/view?usp=sharing"
+        },
+        {
+          "id": "bee_refference2",
+          "name": "BEE - Basic Electrical Engineering - D.P. Kothari &amp; I.J. Nagrath - View Textbook",
+          "type": "reference",
+          "local_path": "Data/Subjects/1st year/BEE/refference2.pdf",
+          "url": "https://drive.google.com/file/d/1s6gPvQP_hNALOK6n1R9B2e8kiC0rkqLQ/view?usp=sharing"
+        }
+      ],
+      "cse": [
+        {
+          "id": "cse_c",
+          "name": "CSE - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/CS/C/c.pdf",
+          "url": "https://drive.google.com/file/d/1TxYdCDPCurOlGrWdt5GI6pDpd0PavLlO/view?usp=sharing"
+        },
+        {
+          "id": "cse_datastructure",
+          "name": "CSE - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/CS/C/DataStructure.pdf",
+          "url": "https://drive.google.com/file/d/1NNCnLuUwmMDvXUPj1V8niuO7immO-zvK/view?usp=sharing"
+        }
+      ],
+      "iee": [
+        {
+          "id": "iee_u1",
+          "name": "IEE - Semiconductor Diodes &amp; Applications - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IEE/u1.pdf",
+          "url": "https://drive.google.com/file/d/1eb2BKRAxjZlfkjZv86WmE-LSaqQe0IgD/view?usp=sharing"
+        },
+        {
+          "id": "iee_qna1",
+          "name": "IEE - Semiconductor Diodes &amp; Applications - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/IEE/qna1.pdf",
+          "url": "https://drive.google.com/file/d/11GhGhgDMvaoVLvFni7bNi39IPlZV62ad/view?usp=sharing"
+        },
+        {
+          "id": "iee_u2",
+          "name": "IEE - BJT &amp; JFET Transistors - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IEE/u2.pdf",
+          "url": "https://drive.google.com/file/d/1yk4eoAZl78uTL3S3e0lMyAkI1pUC41A2/view?usp=sharing"
+        },
+        {
+          "id": "iee_qna2",
+          "name": "IEE - BJT &amp; JFET Transistors - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/IEE/qna2.pdf",
+          "url": "https://drive.google.com/file/d/1ucYrm7E-v7RpFx6xfVcxkhHDht-K6nvA/view?usp=sharing"
+        },
+        {
+          "id": "iee_u3",
+          "name": "IEE - Sinusoidal Oscillators &amp; Op-Amps - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IEE/u3.pdf",
+          "url": "https://drive.google.com/file/d/12S0KAQgLRCcaAxkEpUJ3Ye423BNaOwcB/view?usp=sharing"
+        },
+        {
+          "id": "iee_qna3",
+          "name": "IEE - Sinusoidal Oscillators &amp; Op-Amps - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/IEE/qna3.pdf",
+          "url": "https://drive.google.com/file/d/1V0LaXTK-wCZzYvm94wnuU21OuksQXeQI/view?usp=sharing"
+        },
+        {
+          "id": "iee_u4",
+          "name": "IEE - Introduction to Digital Electronics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IEE/u4.pdf",
+          "url": "https://drive.google.com/file/d/1asNAZWnw61liKz_hF2Y-EIkdZDJc7_I-/view?usp=sharing"
+        },
+        {
+          "id": "iee_qna4",
+          "name": "IEE - Introduction to Digital Electronics - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/IEE/qna4.pdf",
+          "url": "https://drive.google.com/file/d/1aLajyc-p-aUVnfw3XphYbK_cIfDJ5_gf/view?usp=sharing"
+        },
+        {
+          "id": "iee_u5",
+          "name": "IEE - Electronic Communication Systems - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IEE/u5.pdf",
+          "url": "https://drive.google.com/file/d/1-jJgt_wzLjzOe_Ggl7Ys0FfbObDQvv-1/view?usp=sharing"
+        },
+        {
+          "id": "iee_qna5",
+          "name": "IEE - Electronic Communication Systems - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/1st year/IEE/qna5.pdf",
+          "url": "https://drive.google.com/file/d/1VxrDsTB5EVl0MVuXREFvZyO8ZWs7Fpf5/view?usp=sharing"
+        }
+      ],
+      "ime": [
+        {
+          "id": "ime_unit1",
+          "name": "IME - Engineering Mechanics — Statics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IME/Unit1.pdf",
+          "url": "https://drive.google.com/file/d/1eMiz9j9wuUmucuVOTD6h-p8qlvYFWqWX/view?usp=sharing"
+        },
+        {
+          "id": "ime_unit2",
+          "name": "IME - Engineering Mechanics — Dynamics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IME/Unit2.pdf",
+          "url": "https://drive.google.com/file/d/1QKzla79PoeTR-4ID2x3pHAdOFp4QHR9J/view?usp=sharing"
+        },
+        {
+          "id": "ime_unit3",
+          "name": "IME - Strength of Materials - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IME/Unit3.pdf",
+          "url": "https://drive.google.com/file/d/1J1WT0meM5bjItM4Ewoe7s_VEN3kjyb9k/view?usp=sharing"
+        },
+        {
+          "id": "ime_unit45",
+          "name": "IME - Engineering Thermodynamics & Manufacturing Processes - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/IME/Unit45.pdf",
+          "url": "https://drive.google.com/file/d/1peY4AZtz3yh99XsPa0-ucUfEjneHHyOL/view?usp=sharing"
+        }
+      ],
+      "math1": [
+        {
+          "id": "math1_unit1",
+          "name": "MATH1 - Differential Calculus - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Math/M1/Unit1.pdf",
+          "url": "https://drive.google.com/file/d/1Fe9_CaqRJYR_B87-j08bp_WyU5-DUsHs/view?usp=sharing"
+        },
+        {
+          "id": "math1_unit2",
+          "name": "MATH1 - Functions of Two or More Variables - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Math/M1/Unit2.pdf",
+          "url": "https://drive.google.com/file/d/1exlTuxsQir9azLzwtE9lGSG4ak90L9TW/view?usp=sharing"
+        },
+        {
+          "id": "math1_unit3",
+          "name": "MATH1 - Vector Differential Calculus - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Math/M1/Unit3.pdf",
+          "url": "https://drive.google.com/file/d/16xSAwEOmIcmHqAGlBTQvtt8wtYdMxC56/view?usp=sharing"
+        },
+        {
+          "id": "math1_unit4",
+          "name": "MATH1 - Integral Calculus - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Math/M1/Unit4.pdf",
+          "url": "https://drive.google.com/file/d/1NDyqZ4W4NqN7vsJ6qZWJE1yBHvMMJKuA/view?usp=sharing"
+        },
+        {
+          "id": "math1_unit5",
+          "name": "MATH1 - Fourier Series &amp; Transforms - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Math/M1/Unit5.pdf",
+          "url": "https://drive.google.com/file/d/16LFD6DhQrRO19JUZ334KbjHnG4gyDAtC/view?usp=sharing"
+        }
+      ],
+      "physics": [
+        {
+          "id": "physics_unit1",
+          "name": "PHYSICS - Oscillations and Wave Optics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Physics/Unit1.pdf",
+          "url": "https://drive.google.com/file/d/1enxfgnkPnjlcCZQAKnz_Rs85t3g9SXbK/view?usp=sharing"
+        },
+        {
+          "id": "physics_unit2",
+          "name": "PHYSICS - Electromagnetism - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Physics/Unit2.pdf",
+          "url": "https://drive.google.com/file/d/1i1bEISRzZdrbFF8aEYI9hFOg90UTvP2y/view?usp=sharing"
+        },
+        {
+          "id": "physics_unit3",
+          "name": "PHYSICS - Quantum Mechanics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Physics/Unit3.pdf",
+          "url": "https://drive.google.com/file/d/1sE09g8MToYcGIRKCBQtZ5asV0b4dBbkX/view?usp=sharing"
+        },
+        {
+          "id": "physics_unit4",
+          "name": "PHYSICS - Semiconductor Physics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Physics/Unit4.pdf",
+          "url": "https://drive.google.com/file/d/1pzPefwaW5X_4LvLinDS6h_9ej7scsLfs/view?usp=sharing"
+        },
+        {
+          "id": "physics_unit5",
+          "name": "PHYSICS - Lasers &amp; Superconductivity - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/1st year/Physics/Unit5.pdf",
+          "url": "https://drive.google.com/file/d/1YE6bUwrsoQVFWG5dEXIiV-JMCNJbgFCx/view?usp=sharing"
+        }
+      ]
+    },
+    "2nd_year": {
+      "bevs": [
+        {
+          "id": "bevs_cy202_unit1_questionbank",
+          "name": "BEVS - Cells and Biomolecules - Structure - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/BEVS/CY202_Unit1_QuestionBank.pdf",
+          "url": "https://drive.google.com/file/d/14fjo0m4KMMSGRf2RvJPNJgPHr3NcQOsN/view?usp=sharing"
+        },
+        {
+          "id": "bevs_cy202_unit2_questionbank",
+          "name": "BEVS - Cells and Biomolecules - Function - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/BEVS/CY202_Unit2_QuestionBank.pdf",
+          "url": "https://drive.google.com/file/d/1_Bk71ccjQgn_QIznRC5NwzrAUNw13m9Q/view?usp=sharing"
+        },
+        {
+          "id": "bevs_cy202_unit3_questionbank",
+          "name": "BEVS - Structure and Function of Ecosystem - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/BEVS/CY202_Unit3_QuestionBank.pdf",
+          "url": "https://drive.google.com/file/d/1C0NKVrSaPO4T7En0y1jlJunCumrbk2n2/view?usp=sharing"
+        },
+        {
+          "id": "bevs_unit4_air_noise_pollution_questionbank",
+          "name": "BEVS - Air and Noise Pollution: Source, cause and treatment - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/BEVS/Unit4_Air_Noise_Pollution_QuestionBank.pdf",
+          "url": "https://drive.google.com/file/d/1O6QxrOtsZvaRkKeH9r-9BrMJpVMKZVJC/view?usp=sharing"
+        },
+        {
+          "id": "bevs_cy202_unit5_questionbank",
+          "name": "BEVS - Water pollution abatement and Solid waste management - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/BEVS/CY202_Unit5_QuestionBank.pdf",
+          "url": "https://drive.google.com/file/d/1L06iLubq0EKNGR7CRuYeYX116BJq2cXy/view?usp=sharing"
+        }
+      ],
+      "dbe": [
+        {
+          "id": "dbe_u1",
+          "name": "DBE - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DBE/u1.pdf",
+          "url": "https://drive.google.com/file/d/1OEFKeNSaN_hLYQ_e-HH36V4RvR8M_cZ2/view?usp=sharing"
+        },
+        {
+          "id": "dbe_qna1",
+          "name": "DBE - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DBE/unit1/qna1.pdf",
+          "url": "https://drive.google.com/file/d/1mAgJkzcrIdbOg_ErqXwkeSk1z3SXZcWw/view?usp=sharing"
+        },
+        {
+          "id": "dbe_u2",
+          "name": "DBE - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DBE/u2.pdf",
+          "url": "https://drive.google.com/file/d/1BlRk5Fg7k2lPyr5ykp6npp7xBkEQNa7s/view?usp=sharing"
+        },
+        {
+          "id": "dbe_qna2",
+          "name": "DBE - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DBE/unit2/qna2.pdf",
+          "url": "https://drive.google.com/file/d/1cJa81YTPSUqIfd7nAsNfUlcaTN3iMQFx/view?usp=sharing"
+        },
+        {
+          "id": "dbe_u3",
+          "name": "DBE - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DBE/u3.pdf",
+          "url": "https://drive.google.com/file/d/1vZrzobDA_r5glUTQTQc3KQ9ZcY61Br-q/view?usp=drive_link"
+        },
+        {
+          "id": "dbe_qna3",
+          "name": "DBE - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DBE/unit3/qna3.pdf",
+          "url": "https://drive.google.com/file/d/1feo-wfaodTgFqciB3LbpJq2i28ZVThhE/view?usp=sharing"
+        },
+        {
+          "id": "dbe_u4",
+          "name": "DBE - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DBE/u4.pdf",
+          "url": "https://drive.google.com/file/d/1mtnWAbYKkEGXSIw0dceh1dFGOUL_BsZK/view?usp=sharing"
+        },
+        {
+          "id": "dbe_qna4",
+          "name": "DBE - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DBE/unit4/qna4.pdf",
+          "url": "https://drive.google.com/file/d/1nizgrDDIP5qsuIPA9JtPTFnBcUn9aYiH/view?usp=sharing"
+        },
+        {
+          "id": "dbe_u5",
+          "name": "DBE - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DBE/u5.pdf",
+          "url": "https://drive.google.com/file/d/19zQJc8C8k8umpjSfl5XWNv31NkkTkpRQ/view?usp=sharing"
+        },
+        {
+          "id": "dbe_qna5",
+          "name": "DBE - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DBE/unit5/qna5.pdf",
+          "url": "https://drive.google.com/file/d/1kpJb2YBujYNLkhBoCRtsVRRcdtToz4pS/view?usp=sharing"
+        },
+        {
+          "id": "dbe_dbe",
+          "name": "DBE - DBE Syllabus - Syllabus",
+          "type": "syllabus",
+          "local_path": "Data/Syllabus/2nd Year/dbe.pdf",
+          "url": "https://drive.google.com/file/d/10GRE8VwXscI4jCp_fq_-zL2Fg2lydDAV/view?usp=drive_link"
+        }
+      ],
+      "dccn": [
+        {
+          "id": "dccn_dccn_chapter_1_data_communication_fundamentals",
+          "name": "DCCN - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DCCN/DCCN_Chapter_1_Data_Communication_Fundamentals.pdf",
+          "url": "https://drive.google.com/file/d/122mD5KubjaE_r7T0LHMPOW5QHHmDNfCE/view?usp=sharing"
+        },
+        {
+          "id": "dccn_unit_1_model_questions_1",
+          "name": "DCCN - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DCCN/unit1/Unit-1 model questions (1).pdf",
+          "url": ""
+        },
+        {
+          "id": "dccn_dccn_chapter_2_modulation_multiplexing_media_switching",
+          "name": "DCCN - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DCCN/DCCN_Chapter_2_Modulation_Multiplexing_Media_Switching.pdf",
+          "url": "https://drive.google.com/file/d/11PiT2p7GY4lJ90z5ZtirtHoBFkTdCAZw/view?usp=sharing"
+        },
+        {
+          "id": "dccn_unit2_model_question_1",
+          "name": "DCCN - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DCCN/unit2/Unit2 model question (1).pdf",
+          "url": ""
+        },
+        {
+          "id": "dccn_dccn_chapter_3_data_link_layer",
+          "name": "DCCN - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DCCN/DCCN_Chapter_3_Data_Link_Layer.pdf",
+          "url": "https://drive.google.com/file/d/19Ql-40R682bUUe1tKGOrmsUua56CsciH/view?usp=sharing"
+        },
+        {
+          "id": "dccn_assignment_3",
+          "name": "DCCN - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DCCN/unit3/Assignment 3.pdf",
+          "url": ""
+        },
+        {
+          "id": "dccn_dccn_chapter_4_network_and_transport_layer",
+          "name": "DCCN - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DCCN/DCCN_Chapter_4_Network_and_Transport_Layer.pdf",
+          "url": "https://drive.google.com/file/d/1H7RbqLZqz7aV8p-nGPqGfznOOHpWCYzf/view?usp=sharing"
+        },
+        {
+          "id": "dccn_assignment_4_dccn",
+          "name": "DCCN - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DCCN/unit4/Assignment 4 DCCN.pdf",
+          "url": ""
+        },
+        {
+          "id": "dccn_dccn_chapter_5_application_layer",
+          "name": "DCCN - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DCCN/DCCN_Chapter_5_Application_Layer.pdf",
+          "url": "https://drive.google.com/file/d/1GTkw_qZ0o_IHYNWnb_Hd7jB9FYSzHm1y/view?usp=sharing"
+        },
+        {
+          "id": "dccn_dccn_question_bank_unit1_to_5_solved",
+          "name": "DCCN - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DCCN/DCCN_Question_Bank_Unit1_to_5_Solved.pdf",
+          "url": ""
+        },
+        {
+          "id": "dccn_dccn",
+          "name": "DCCN - DCCN Syllabus - Syllabus",
+          "type": "syllabus",
+          "local_path": "Data/Syllabus/2nd Year/dccn.pdf",
+          "url": "https://drive.google.com/file/d/1sFz6wM0_FHqZlzU_geN1yCjGVMckRKSK/view?usp=sharing"
+        }
+      ],
+      "dmgt": [
+        {
+          "id": "dmgt_u1",
+          "name": "DMGT - Logic and Relations - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DMGT/u1.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_qna1",
+          "name": "DMGT - Logic and Relations - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DMGT/qna1.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_u2",
+          "name": "DMGT - Combinatorics - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DMGT/u2.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_qna2",
+          "name": "DMGT - Combinatorics - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DMGT/qna2.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_u3",
+          "name": "DMGT - Graph Theory - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DMGT/u3.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_qna3",
+          "name": "DMGT - Graph Theory - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DMGT/qna3.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_u4",
+          "name": "DMGT - Trees and Networks - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DMGT/u4.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_qna4",
+          "name": "DMGT - Trees and Networks - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DMGT/qna4.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_u5",
+          "name": "DMGT - Algebraic Structures and Applications - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/DMGT/u5.pdf",
+          "url": ""
+        },
+        {
+          "id": "dmgt_qna5",
+          "name": "DMGT - Algebraic Structures and Applications - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/DMGT/qna5.pdf",
+          "url": ""
+        }
+      ],
+      "uhv": [
+        {
+          "id": "uhv_u1",
+          "name": "UHV - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/UHV/u1.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_qna1",
+          "name": "UHV - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/UHV/qna1.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_u2",
+          "name": "UHV - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/UHV/u2.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_qna2",
+          "name": "UHV - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/UHV/qna2.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_u3",
+          "name": "UHV - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/UHV/u3.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_qna3",
+          "name": "UHV - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/UHV/qna3.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_u4",
+          "name": "UHV - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/UHV/u4.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_qna4",
+          "name": "UHV - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/UHV/qna4.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_u5",
+          "name": "UHV - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "Data/Subjects/2nd year/UHV/u5.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_qna5",
+          "name": "UHV - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/UHV/qna5.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_uhv_ii_unit3_4_5_qna",
+          "name": "UHV - Units 3, 4 &amp; 5 Solved QnA - QNA PDF",
+          "type": "qna",
+          "local_path": "Data/Subjects/2nd year/UHV/UHV-II_Unit3-4-5_QnA.pdf",
+          "url": ""
+        },
+        {
+          "id": "uhv_uhv",
+          "name": "UHV - UHV-II Syllabus - Syllabus",
+          "type": "syllabus",
+          "local_path": "Data/Syllabus/2nd Year/uhv.pdf",
+          "url": ""
+        }
+      ]
+    }
+  }
+}

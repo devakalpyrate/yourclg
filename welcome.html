@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Welcome | BTechX</title>
+    <meta name="description" content="BTechX monochrome academic workspace for B.Tech students." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="icon" type="image/png" href="logo.png?v=7" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg: #000000;
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #fafafa;
+        --muted: #a1a1aa;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .ambient-grid {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 56px 56px;
+        mask-image: radial-gradient(ellipse 80% 70% at 50% 28%, #000 35%, transparent 100%);
+        z-index: 0;
+      }
+
+      .ambient-spotlight {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          540px circle at var(--mx, 50%) var(--my, 30%),
+          rgba(255, 255, 255, 0.075),
+          transparent 70%
+        );
+        z-index: 0;
+      }
+
+      .welcome-shell {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 28px 24px 30px;
+        gap: 32px;
+      }
+
+      .welcome-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        animation: fadeSlideDown 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-logo-img {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+
+      .welcome-logo {
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      .welcome-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 44px;
+        align-items: center;
+      }
+
+      .hero-col {
+        animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .hero-heading {
+        margin: 0 0 16px;
+        font-size: clamp(2.15rem, 4.4vw, 3.35rem);
+        font-weight: 800;
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        background: linear-gradient(180deg, #ffffff 30%, #8f8f99 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero-copy {
+        margin: 0 0 28px;
+        font-size: 1rem;
+        line-height: 1.65;
+        color: var(--muted);
+        max-width: 500px;
+      }
+
+      .terms-panel {
+        padding: 16px 18px;
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        margin-bottom: 20px;
+        transition: border-color 0.25s ease, background 0.25s ease;
+      }
+
+      .terms-panel.is-checked {
+        border-color: rgba(255, 255, 255, 0.44);
+        background: rgba(255, 255, 255, 0.065);
+      }
+
+      .terms-label {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .terms-label input {
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        accent-color: #ffffff;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .terms-text {
+        font-size: 0.87rem;
+        line-height: 1.55;
+        color: #d4d4d8;
+      }
+
+      .terms-text a {
+        color: #ffffff;
+        text-decoration: underline;
+      }
+
+      .cta-btn {
+        position: relative;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 14px 30px;
+        border-radius: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        background: linear-gradient(180deg, #ffffff 0%, #dcdce2 100%);
+        color: #09090b;
+        font-family: inherit;
+        font-size: 0.96rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(255, 255, 255, 0.12);
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease, box-shadow 0.22s ease;
+      }
+
+      .cta-btn::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+        transform: translateX(-120%);
+        transition: transform 0.65s ease;
+      }
+
+      .cta-btn:not(:disabled):hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 36px rgba(255, 255, 255, 0.2);
+      }
+
+      .cta-btn:not(:disabled):hover::after {
+        transform: translateX(120%);
+      }
+
+      .cta-btn:disabled {
+        opacity: 0.36;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .bento-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+      }
+
+      .bento-card {
+        position: relative;
+        overflow: hidden;
+        padding: 20px;
+        border-radius: 18px;
+        background: linear-gradient(160deg, rgba(20, 21, 27, 0.92) 0%, rgba(10, 11, 15, 0.96) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease;
+      }
+
+      .bento-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          220px circle at var(--cx, 50%) var(--cy, 50%),
+          rgba(255, 255, 255, 0.1),
+          transparent 72%
+        );
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        pointer-events: none;
+      }
+
+      .bento-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .bento-card:hover::before {
+        opacity: 1;
+      }
+
+      .bento-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .bento-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        color: #ffffff;
+      }
+
+      .bento-tag {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        color: #d4d4d8;
+      }
+
+      .bento-tag.auth {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
+      .bento-card h2 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .bento-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .welcome-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.78rem;
+        color: #71717a;
+      }
+
+      .welcome-footer-links {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .welcome-footer-links a {
+        color: #a1a1aa;
+        text-decoration: none;
+      }
+
+      .welcome-footer-links a:hover {
+        color: #ffffff;
+        text-decoration: underline;
+      }
+
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeSlideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 920px) {
+        .welcome-grid {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .welcome-shell {
+          padding: 18px 16px 26px;
+          gap: 24px;
+        }
+        .hero-heading {
+          font-size: 2rem;
+        }
+        .hero-copy {
+          font-size: 0.94rem;
+          margin-bottom: 20px;
+        }
+        .terms-panel {
+          padding: 14px;
+        }
+        .bento-col {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .bento-card {
+          padding: 16px;
+        }
+        .cta-btn {
+          width: 100%;
+        }
+        .welcome-footer {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+    <style>html.btechx-light-theme{filter:invert(1) hue-rotate(180deg);background:#fff}html.btechx-light-theme img,html.btechx-light-theme video,html.btechx-light-theme iframe,html.btechx-light-theme canvas{filter:invert(1) hue-rotate(180deg)}</style>
+    <script>try{if(localStorage.getItem('btechx_light_theme')==='1')document.documentElement.classList.add('btechx-light-theme')}catch(e){}</script>
+  </head>
+  <body>
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="ambient-spotlight" aria-hidden="true"></div>
+
+    <div class="welcome-shell">
+      <header class="welcome-topbar">
+        <div class="brand-lockup">
+          <img src="logo.png?v=7" alt="BTechX Logo" class="brand-logo-img" />
+          <span class="welcome-logo">BTechX</span>
+        </div>
+      </header>
+
+      <main class="welcome-grid">
+        <section class="hero-col">
+          <h1 class="hero-heading">Built for B.Tech students who move fast.</h1>
+          <p class="hero-copy">
+            Unit-wise notes, official syllabus PDFs, randomized model papers, and interactive study summaries in one clean workspace.
+          </p>
+
+          <div class="terms-panel" id="termsPanel">
+            <label class="terms-label">
+              <input type="checkbox" id="termsAccept" />
+              <span class="terms-text">
+                I agree to the
+                <a href="terms.html">Terms &amp; Conditions</a>
+                and
+                <a href="privacy.html">Privacy Policy</a>
+                and will use BTechX for personal academic learning.
+              </span>
+            </label>
+          </div>
+
+          <button type="button" class="cta-btn" id="welcomeContinueBtn" disabled>
+            <span>Confirm &amp; Continue</span>
+            <i class="fas fa-arrow-right"></i>
+          </button>
+        </section>
+
+        <section class="bento-col" aria-label="Platform highlights">
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="bento-icon"><i class="fas fa-book-open"></i></div>
+              <span class="bento-tag">Guest + All</span>
+            </div>
+            <h2>Notes &amp; Syllabus</h2>
+            <p>Organized 1st &amp; 2nd Year unit PDFs with instant search and native preview.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="bento-icon"><i class="fas fa-layer-group"></i></div>
+              <span class="bento-tag auth">Sign In</span>
+            </div>
+            <h2>Model Papers</h2>
+            <p>5 randomized Mid-Sem &amp; End-Sem sets with KaTeX math and PDF export.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="bento-icon"><i class="fas fa-play"></i></div>
+              <span class="bento-tag auth">Sign In</span>
+            </div>
+            <h2>Articles &amp; Videos</h2>
+            <p>NotebookLM research notebooks paired with a clean YouTube-style viewer.</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="bento-icon"><i class="fas fa-shield-alt"></i></div>
+              <span class="bento-tag">Synced</span>
+            </div>
+            <h2>Year Sync &amp; Speed</h2>
+            <p>Your selected academic year stays synced across Home, Syllabus, and Papers.</p>
+          </article>
+        </section>
+      </main>
+
+      <footer class="welcome-footer">
+        <span>&copy; 2025&ndash;2029 BTechX</span>
+        <div class="welcome-footer-links">
+          <a href="terms.html">Terms &amp; Conditions</a>
+          <a href="privacy.html">Privacy Policy</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        if (localStorage.getItem("btechx_onboarded") === "1") {
+          window.location.replace("index.html");
+          return;
+        }
+
+        document.addEventListener("mousemove", (e) => {
+          document.documentElement.style.setProperty("--mx", e.clientX + "px");
+          document.documentElement.style.setProperty("--my", e.clientY + "px");
+        });
+
+        document.querySelectorAll(".bento-card").forEach((card) => {
+          card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty("--cx", e.clientX - rect.left + "px");
+            card.style.setProperty("--cy", e.clientY - rect.top + "px");
+          });
+        });
+
+        document.querySelectorAll(".terms-text a").forEach((a) => {
+          a.addEventListener("click", (e) => e.stopPropagation());
+        });
+
+        const cb = document.getElementById("termsAccept");
+        const panel = document.getElementById("termsPanel");
+        const btn = document.getElementById("welcomeContinueBtn");
+
+        cb.addEventListener("change", () => {
+          btn.disabled = !cb.checked;
+          panel.classList.toggle("is-checked", cb.checked);
+        });
+
+        btn.addEventListener("click", () => {
+          if (!cb.checked) return;
+          localStorage.setItem("btechx_onboarded", "1");
+          localStorage.setItem("btechx_guest", "1");
+          window.location.href = "index.html";
+        });
+      })();
+    </script>
+  </body>
+</html>

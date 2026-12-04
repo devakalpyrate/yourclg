@@ -1,4 +1,4 @@
-// BTechX - Common PDF Viewer Routing & Scroll Position Memory Logic (v17.2)
+// BTechX - Central Drive PDF Viewer Routing & Scroll Position Memory Logic (v19.8)
 (function () {
   // 1. Scroll Position Restoration when returning from viewer.html
   function restorePreviousScroll() {
@@ -8,7 +8,6 @@
 
       if (savedScroll !== null) {
         const scrollPos = parseInt(savedScroll, 10);
-        // Clear saved scroll so normal reloads don't scroll unexpectedly
         sessionStorage.removeItem("btechx_viewer_return_scroll");
         sessionStorage.removeItem("btechx_viewer_return_elem");
 
@@ -19,38 +18,18 @@
             const el = document.getElementById(savedElemId);
             if (el) {
               el.scrollIntoView({ behavior: "smooth", block: "center" });
-              // Elegant glow pulse to guide the student's eyes
-              const prevTransition = el.style.transition;
-              const prevBoxShadow = el.style.boxShadow;
-              el.style.transition =
-                "box-shadow 0.4s ease, border-color 0.4s ease";
-              el.style.boxShadow =
-                "0 0 0 2px var(--primary, #00f2fe), 0 0 24px rgba(0, 242, 254, 0.28)";
-              setTimeout(() => {
-                el.style.boxShadow = prevBoxShadow;
-                el.style.transition = prevTransition;
-              }, 1600);
               return;
             }
           }
-
-          window.scrollTo({
-            top: scrollPos,
-            behavior: "smooth",
-          });
+          window.scrollTo({ top: scrollPos, behavior: "smooth" });
         };
 
-        // Run smoothly after layout calculation
-        requestAnimationFrame(() => {
-          setTimeout(performScroll, 50);
-        });
-        // Secondary fallback to guarantee position if fonts or images load slightly later
+        requestAnimationFrame(() => setTimeout(performScroll, 50));
         setTimeout(performScroll, 220);
       }
     } catch (err) {}
   }
 
-  // Restore on DOMContentLoaded and on pageshow (supports browser bfcache)
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", restorePreviousScroll);
   } else {
@@ -58,9 +37,88 @@
   }
   window.addEventListener("pageshow", restorePreviousScroll);
 
-  // 2. Click Handling and Position Recording
-  document.addEventListener("DOMContentLoaded", () => {
-    // Purge any legacy modal leftover in cached DOM
+  // 2. Central PDF Links Registry (Data/pdf-links.json) — Drive Links Only
+  const externalPdfMap = new Map();
+  const isSubfolderInit =
+    window.location.pathname.includes("/1stYearSub/") ||
+    window.location.pathname.includes("/2ndYearSub/");
+  const linksJsonUrl = `${isSubfolderInit ? "../" : ""}Data/pdf-links.json?_v=${Date.now()}`;
+
+  const linksReadyPromise = fetch(linksJsonUrl)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data || typeof data !== "object") return;
+      const registerItem = (item) => {
+        if (!item || !item.local_path || !item.url) return;
+        const cleanLocal = String(item.local_path)
+          .replace(/^(\.\.\/)+/, "")
+          .trim()
+          .toLowerCase();
+        const cleanUrl = String(item.url).trim();
+        if (cleanLocal && cleanUrl) {
+          externalPdfMap.set(cleanLocal, cleanUrl);
+        }
+      };
+      if (data.syllabus) {
+        Object.values(data.syllabus).forEach((arr) => {
+          if (Array.isArray(arr)) arr.forEach(registerItem);
+        });
+      }
+      if (data.subjects) {
+        Object.values(data.subjects).forEach((yrObj) => {
+          if (yrObj && typeof yrObj === "object") {
+            Object.values(yrObj).forEach((arr) => {
+              if (Array.isArray(arr)) arr.forEach(registerItem);
+            });
+          }
+        });
+      }
+    })
+    .catch(() => {});
+
+  function isNormalPageNav(href) {
+    return (
+      href.endsWith(".html") ||
+      href.includes(".html#") ||
+      href.startsWith("#subjects") ||
+      href.startsWith("#year-")
+    );
+  }
+
+  function resolveDriveUrlForLink(link) {
+    const href = (link.getAttribute("href") || "").trim();
+    if (
+      !href ||
+      href === "#" ||
+      href.startsWith("javascript:") ||
+      link.innerText.includes("Coming Soon")
+    ) {
+      return null;
+    }
+    if (href.startsWith("http://") || href.startsWith("https://")) {
+      return href;
+    }
+    const normalized = href.replace(/^(\.\.\/)+/, "").trim().toLowerCase();
+    return externalPdfMap.get(normalized) || null;
+  }
+
+  function markDisabled(link) {
+    link.classList.add("disabled", "unavailable");
+    link.setAttribute("aria-disabled", "true");
+    link.setAttribute("tabindex", "-1");
+    link.setAttribute("title", "PDF link not available yet (Unavailable)");
+  }
+
+  function markEnabled(link) {
+    link.classList.remove("disabled", "unavailable");
+    link.removeAttribute("aria-disabled");
+    link.removeAttribute("tabindex");
+    if (link.getAttribute("title") === "PDF link not available yet (Unavailable)") {
+      link.removeAttribute("title");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
     const legacyModal = document.getElementById("pdfModal");
     if (legacyModal) legacyModal.remove();
 
@@ -68,92 +126,44 @@
       ".syl-link, .download-btn, .view-btn, .qna-btn",
     );
 
-    // Determine if a document link has no valid PDF attached or is unavailable
-    // Rule: ONLY actual PDF (.pdf) files are supported and clickable.
-    function isLinkUnavailable(link) {
-      const href = (link.getAttribute("href") || "").trim();
-      if (
-        !href ||
-        href === "#" ||
-        href === "" ||
-        href.startsWith("javascript:") ||
-        link.classList.contains("unavailable") ||
-        link.classList.contains("disabled") ||
-        link.innerText.includes("Coming Soon")
-      ) {
-        return true;
-      }
-
-      // Allow normal page navigation links (e.g. .html or page anchors)
-      if (
-        href.endsWith(".html") ||
-        href.includes(".html#") ||
-        href.startsWith("#subjects") ||
-        href.startsWith("#year-")
-      ) {
-        return false;
-      }
-
-      // Strictly enforce: ONLY PDF files (.pdf) are clickable!
-      const cleanHref = href.split("?")[0].split("#")[0].toLowerCase();
-      if (!cleanHref.endsWith(".pdf")) {
-        return true;
-      }
-
-      return false;
-    }
-
-    // Pre-process all document links: mark non-PDF / un-uploaded / empty links as unclickable and disabled
+    // Initially lock non-nav links until pdf-links.json finishes loading
     pdfLinks.forEach((link) => {
-      if (isLinkUnavailable(link)) {
-        link.classList.add("disabled", "unavailable");
-        link.setAttribute("aria-disabled", "true");
-        link.setAttribute("tabindex", "-1");
-        if (!link.getAttribute("title")) {
-          const href = (link.getAttribute("href") || "").trim().toLowerCase();
-          if (
-            href.endsWith(".docx") ||
-            href.endsWith(".doc") ||
-            href.endsWith(".pptx") ||
-            href.endsWith(".ppt") ||
-            href.endsWith(".zip")
-          ) {
-            link.setAttribute(
-              "title",
-              "Only PDF files are supported (Unavailable)",
-            );
-          } else {
-            link.setAttribute("title", "PDF not uploaded yet (Unavailable)");
-          }
-        }
+      const href = (link.getAttribute("href") || "").trim();
+      if (!isNormalPageNav(href)) {
+        markDisabled(link);
+      }
+    });
+
+    await linksReadyPromise;
+
+    // Enable ONLY links that have a valid Drive/external URL in Data/pdf-links.json
+    pdfLinks.forEach((link) => {
+      const href = (link.getAttribute("href") || "").trim();
+      if (isNormalPageNav(href)) return;
+      const driveUrl = resolveDriveUrlForLink(link);
+      if (driveUrl) {
+        markEnabled(link);
+      } else {
+        markDisabled(link);
       }
     });
 
     pdfLinks.forEach((link) => {
-      link.addEventListener("click", (e) => {
-        // If not a PDF or unavailable, make it strictly unclickable
-        if (isLinkUnavailable(link)) {
+      link.addEventListener("click", async (e) => {
+        const href = (link.getAttribute("href") || "").trim();
+        if (isNormalPageNav(href)) return;
+
+        await linksReadyPromise;
+        const driveUrl = resolveDriveUrlForLink(link);
+
+        if (!driveUrl) {
           e.preventDefault();
           e.stopImmediatePropagation();
           return false;
         }
 
-        const href = (link.getAttribute("href") || "").trim();
-
-        // Allow default navigation for HTML pages or in-page anchor jumps
-        if (
-          href &&
-          (href.endsWith(".html") ||
-            href.includes(".html#") ||
-            href.startsWith("#subjects") ||
-            href.startsWith("#year-"))
-        ) {
-          return;
-        }
-
         e.preventDefault();
 
-        // Save current scroll position and containing element ID
         const scrollY =
           window.pageYOffset ||
           document.documentElement.scrollTop ||
@@ -179,21 +189,16 @@
           }
         }
 
-        // Check current page nesting to route to viewer.html properly
         const currentPath = window.location.pathname;
         const isSubfolder =
           currentPath.includes("/1stYearSub/") ||
           currentPath.includes("/2ndYearSub/");
         const viewerBase = isSubfolder ? "../viewer.html" : "viewer.html";
-
-        // Save originating page URL and scroll state
         const returnUrl = window.location.href;
+
         try {
           sessionStorage.setItem("btechx_viewer_return_url", returnUrl);
-          sessionStorage.setItem(
-            "btechx_viewer_return_scroll",
-            scrollY.toString(),
-          );
+          sessionStorage.setItem("btechx_viewer_return_scroll", scrollY.toString());
           sessionStorage.setItem("btxLastInternalNav", Date.now().toString());
           if (elemId) {
             sessionStorage.setItem("btechx_viewer_return_elem", elemId);
@@ -202,17 +207,7 @@
           }
         } catch (err) {}
 
-        // Normalize file path relative to root where viewer.html is located
-        let normalizedFile = href;
-        if (
-          !normalizedFile.startsWith("http://") &&
-          !normalizedFile.startsWith("https://")
-        ) {
-          normalizedFile = normalizedFile.replace(/^(\.\.\/)+/, "");
-        }
-
-        // Navigate to common standalone viewer in the same tab with return reference
-        window.location.href = `${viewerBase}?file=${encodeURIComponent(normalizedFile)}&title=${encodeURIComponent(title)}&ref=${encodeURIComponent(returnUrl)}`;
+        window.location.href = `${viewerBase}?file=${encodeURIComponent(driveUrl)}&title=${encodeURIComponent(title)}&ref=${encodeURIComponent(returnUrl)}`;
       });
     });
   });

@@ -6,15 +6,106 @@ import secrets
 import time
 from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, Cookie, Header, HTTPException, Response
+from collections import defaultdict
+from fastapi import APIRouter, BackgroundTasks, Cookie, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from backend.config import BASE_DIR, LOCAL_AUTH_SECRET
+from backend.db import record_auth_activity
 from backend.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 LOCAL_USERS_FILE = BASE_DIR / "backend" / ".local_users.json"
-TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60
+TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
+_RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
+_TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
+_TOKEN_CACHE_TTL_S = 60.0
+
+
+def _check_rate_limit(request: Request, action: str, limit: int = 10, window_s: int = 60) -> None:
+    ip = request.client.host if request.client else "unknown"
+    key = f"{action}:{ip}"
+    now = time.time()
+    recent = [t for t in _RATE_BUCKETS[key] if now - t < window_s]
+    if len(recent) >= limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many attempts. Please wait a minute and try again.",
+        )
+    recent.append(now)
+    _RATE_BUCKETS[key] = recent
+
+
+def verify_access_token(
+    token: Optional[str],
+    session_cookie: Optional[str] = None,
+    refresh_cookie: Optional[str] = None,
+) -> Optional[dict]:
+    if session_cookie:
+        session_payload = _verify_local_token(session_cookie)
+        if session_payload:
+            return {
+                "id": session_payload.get("id", ""),
+                "name": session_payload.get("name", ""),
+                "email": session_payload.get("email", ""),
+                "year": session_payload.get("year", 1),
+                "sid": session_payload.get("sid", ""),
+            }
+
+    if token:
+        cache_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        now = time.time()
+        cached = _TOKEN_CACHE.get(cache_key)
+        if cached and now < cached[0]:
+            return cached[1]
+
+        sb = get_supabase_client()
+        if sb is not None:
+            try:
+                res = sb.auth.get_user(token)
+                user_obj = getattr(res, "user", None)
+                if user_obj:
+                    meta = getattr(user_obj, "user_metadata", {}) or {}
+                    user_dict = {
+                        "id": getattr(user_obj, "id", ""),
+                        "name": meta.get("name", ""),
+                        "email": getattr(user_obj, "email", ""),
+                        "year": meta.get("year", 1),
+                    }
+                    if len(_TOKEN_CACHE) > 500:
+                        _TOKEN_CACHE.clear()
+                    _TOKEN_CACHE[cache_key] = (now + _TOKEN_CACHE_TTL_S, user_dict)
+                    return user_dict
+            except Exception:
+                pass
+        else:
+            payload = _verify_local_token(token)
+            if payload:
+                return {
+                    "id": payload.get("id", ""),
+                    "name": payload.get("name", ""),
+                    "email": payload.get("email", ""),
+                    "year": payload.get("year", 1),
+                }
+
+    if refresh_cookie:
+        sb = get_supabase_client()
+        if sb is not None:
+            try:
+                res = sb.auth.refresh_session(refresh_cookie)
+                user_obj = getattr(res, "user", None)
+                if user_obj:
+                    meta = getattr(user_obj, "user_metadata", {}) or {}
+                    return {
+                        "id": getattr(user_obj, "id", ""),
+                        "name": meta.get("name", ""),
+                        "email": getattr(user_obj, "email", ""),
+                        "year": meta.get("year", 1),
+                    }
+            except Exception:
+                pass
+
+    return None
 
 
 class SignupRequest(BaseModel):
@@ -27,6 +118,10 @@ class SignupRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(min_length=5, max_length=120)
     password: str = Field(min_length=6, max_length=128)
+
+
+class ResendRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=120)
 
 
 def _normalize_email(email: str) -> str:
@@ -71,7 +166,10 @@ def _verify_password(password: str, stored_hash: str) -> bool:
 
 
 def _create_local_token(user_payload: dict) -> str:
-    data = {**user_payload, "exp": int(time.time()) + TOKEN_TTL_SECONDS}
+    payload = dict(user_payload)
+    if not payload.get("sid"):
+        payload["sid"] = secrets.token_hex(12)
+    data = {**payload, "exp": int(time.time()) + TOKEN_TTL_SECONDS}
     body = base64.urlsafe_b64encode(json.dumps(data).encode("utf-8")).decode("utf-8")
     sig = hmac.new(
         LOCAL_AUTH_SECRET.encode("utf-8"),
@@ -99,15 +197,39 @@ def _verify_local_token(token: str) -> Optional[dict]:
         return None
 
 
-def _set_auth_cookie(response: Response, token: str) -> None:
-    response.set_cookie(
-        key="btechx_token",
-        value=token,
-        httponly=True,
-        samesite="lax",
-        max_age=TOKEN_TTL_SECONDS,
-        path="/",
-    )
+def _set_auth_cookie(
+    response: Response,
+    token: str,
+    user_data: Optional[dict] = None,
+    refresh_token: Optional[str] = None,
+) -> None:
+    if token:
+        response.set_cookie(
+            key="btechx_token",
+            value=token,
+            httponly=True,
+            samesite="lax",
+            max_age=TOKEN_TTL_SECONDS,
+            path="/",
+        )
+    if user_data:
+        response.set_cookie(
+            key="btechx_session",
+            value=_create_local_token(user_data),
+            httponly=True,
+            samesite="lax",
+            max_age=TOKEN_TTL_SECONDS,
+            path="/",
+        )
+    if refresh_token:
+        response.set_cookie(
+            key="btechx_refresh",
+            value=refresh_token,
+            httponly=True,
+            samesite="lax",
+            max_age=TOKEN_TTL_SECONDS,
+            path="/",
+        )
 
 
 def _extract_token(
@@ -120,7 +242,13 @@ def _extract_token(
 
 
 @router.post("/signup")
-def signup(payload: SignupRequest, response: Response):
+def signup(
+    payload: SignupRequest,
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+):
+    _check_rate_limit(request, "signup")
     email = _normalize_email(payload.email)
     name = payload.name.strip()
     sb = get_supabase_client()
@@ -142,9 +270,24 @@ def signup(payload: SignupRequest, response: Response):
                 "email": email,
                 "year": payload.year,
             }
+            ip = request.client.host if request.client else ""
+            background_tasks.add_task(
+                record_auth_activity,
+                user_data["id"],
+                email,
+                "signup",
+                name,
+                payload.year,
+                ip,
+            )
             token = getattr(session_obj, "access_token", "") if session_obj else ""
+            refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
             if token:
-                _set_auth_cookie(response, token)
+                _set_auth_cookie(response, token, user_data, refresh_tok)
+                _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
+                    time.time() + _TOKEN_CACHE_TTL_S,
+                    user_data,
+                )
             return {
                 "ok": True,
                 "mode": "supabase",
@@ -182,7 +325,13 @@ def signup(payload: SignupRequest, response: Response):
 
 
 @router.post("/login")
-def login(payload: LoginRequest, response: Response):
+def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+):
+    _check_rate_limit(request, "login")
     email = _normalize_email(payload.email)
     sb = get_supabase_client()
 
@@ -199,9 +348,24 @@ def login(payload: LoginRequest, response: Response):
                 "year": meta.get("year", 1),
             }
             token = getattr(session_obj, "access_token", "")
+            refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
             if not token:
                 raise HTTPException(status_code=401, detail="Invalid login session.")
-            _set_auth_cookie(response, token)
+            _set_auth_cookie(response, token, user_data, refresh_tok)
+            _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
+                time.time() + _TOKEN_CACHE_TTL_S,
+                user_data,
+            )
+            ip = request.client.host if request.client else ""
+            background_tasks.add_task(
+                record_auth_activity,
+                user_data["id"],
+                user_data["email"],
+                "login",
+                user_data["name"],
+                user_data["year"],
+                ip,
+            )
             return {
                 "ok": True,
                 "mode": "supabase",
@@ -236,53 +400,47 @@ def login(payload: LoginRequest, response: Response):
 
 @router.get("/me")
 def me(
+    response: Response,
     authorization: Optional[str] = Header(default=None),
     btechx_token: Optional[str] = Cookie(default=None),
+    btechx_session: Optional[str] = Cookie(default=None),
+    btechx_refresh: Optional[str] = Cookie(default=None),
 ):
     token = _extract_token(authorization, btechx_token)
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated.")
-
-    sb = get_supabase_client()
-    if sb is not None:
-        try:
-            res = sb.auth.get_user(token)
-            user_obj = getattr(res, "user", None)
-            if not user_obj:
-                raise HTTPException(status_code=401, detail="Invalid token.")
-            meta = getattr(user_obj, "user_metadata", {}) or {}
-            return {
-                "ok": True,
-                "mode": "supabase",
-                "user": {
-                    "id": getattr(user_obj, "id", ""),
-                    "name": meta.get("name", ""),
-                    "email": getattr(user_obj, "email", ""),
-                    "year": meta.get("year", 1),
-                },
-            }
-        except HTTPException:
-            raise
-        except Exception:
-            raise HTTPException(status_code=401, detail="Session expired or invalid.")
-
-    payload = _verify_local_token(token)
-    if not payload:
+    user_data = verify_access_token(token, btechx_session, btechx_refresh)
+    if not user_data:
         raise HTTPException(status_code=401, detail="Session expired or invalid.")
+
+    # Sliding renewal: keep extending the 365-day Session ID on every visit
+    _set_auth_cookie(response, token or "", user_data)
 
     return {
         "ok": True,
-        "mode": "local-demo",
-        "user": {
-            "id": payload.get("id", ""),
-            "name": payload.get("name", ""),
-            "email": payload.get("email", ""),
-            "year": payload.get("year", 1),
-        },
+        "mode": "supabase" if get_supabase_client() is not None else "local-demo",
+        "user": user_data,
     }
 
 
 @router.post("/logout")
 def logout(response: Response):
     response.delete_cookie(key="btechx_token", path="/")
+    response.delete_cookie(key="btechx_session", path="/")
+    response.delete_cookie(key="btechx_refresh", path="/")
     return {"ok": True}
+
+
+@router.post("/resend")
+def resend_confirmation(payload: ResendRequest, request: Request):
+    _check_rate_limit(request, "resend", limit=5, window_s=60)
+    email = _normalize_email(payload.email)
+    sb = get_supabase_client()
+    if sb is None:
+        return {"ok": True, "message": "Email verification is not required in local mode."}
+    try:
+        sb.auth.resend({"type": "signup", "email": email})
+        return {
+            "ok": True,
+            "message": "Verification email sent. Please check your inbox or spam folder.",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

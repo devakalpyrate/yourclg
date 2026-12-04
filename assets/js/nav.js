@@ -581,154 +581,26 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 });
 
-// ══ PERSISTENT GLOBAL ZOOM CONTROLLER ══
-(function initGlobalZoom() {
-  if (window.location.pathname.toLowerCase().includes("viewer.html")) return;
-  const STORAGE_KEY = "btechx_page_zoom";
-  const ZOOM_PRESETS = [
-    0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5,
-  ];
-
-  let zoomPill = null;
-  let hideTimer = null;
-  let lastWheelTime = 0;
-
-  function createZoomPill() {
-    if (zoomPill) return zoomPill;
-    if (!document.body) return null;
-    zoomPill = document.createElement("div");
-    zoomPill.className = "btechx-zoom-indicator";
-    zoomPill.id = "btechxZoomIndicator";
-    zoomPill.setAttribute("aria-live", "polite");
-    zoomPill.innerHTML =
-      '<i class="fas fa-search"></i><span id="btechxZoomVal">100%</span>';
-    document.body.appendChild(zoomPill);
-    return zoomPill;
-  }
-
-  function getCurrentZoom() {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = parseFloat(stored);
-        if (!isNaN(parsed) && parsed >= 0.25 && parsed <= 2.5) {
-          return parsed;
-        }
-      }
-    } catch (e) {}
-    return 1.0;
-  }
-
-  function applyZoom(level, save = true, showPill = true) {
-    const clamped = Math.max(
-      0.25,
-      Math.min(2.5, Math.round(level * 100) / 100),
-    );
-    document.documentElement.style.zoom = clamped;
-
-    if (save) {
-      try {
-        localStorage.setItem(STORAGE_KEY, clamped.toFixed(2));
-      } catch (e) {}
+// Apply Minimal Distraction-Free Mode & Invert Light Theme globally if enabled
+(function applyGlobalUiPrefs() {
+  try {
+    if (localStorage.getItem("btechx_minimal_mode") === "1") {
+      document.documentElement.classList.add("btechx-minimal");
     }
-
-    if (showPill) {
-      const pill = createZoomPill();
-      if (pill) {
-        const valEl = pill.querySelector("#btechxZoomVal");
-        if (valEl) {
-          valEl.textContent = Math.round(clamped * 100) + "%";
-        }
-        pill.style.transformOrigin = "top right";
-        pill.style.transform = "scale(" + 1 / clamped + ")";
-        pill.classList.add("visible");
-
-        if (hideTimer) clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => {
-          pill.classList.remove("visible");
-        }, 1200);
-      }
+    if (localStorage.getItem("btechx_light_theme") === "1") {
+      document.documentElement.classList.add("btechx-light-theme");
     }
-  }
+  } catch (e) {}
+})();
 
-  function stepZoom(direction) {
-    const current = getCurrentZoom();
-    let nextZoom = current;
-
-    if (direction > 0) {
-      for (let i = 0; i < ZOOM_PRESETS.length; i++) {
-        if (ZOOM_PRESETS[i] > current + 0.01) {
-          nextZoom = ZOOM_PRESETS[i];
-          break;
-        }
-      }
-      if (nextZoom === current && current < 2.5) nextZoom = 2.5;
-    } else {
-      for (let i = ZOOM_PRESETS.length - 1; i >= 0; i--) {
-        if (ZOOM_PRESETS[i] < current - 0.01) {
-          nextZoom = ZOOM_PRESETS[i];
-          break;
-        }
-      }
-      if (nextZoom === current && current > 0.25) nextZoom = 0.25;
+// Clear any legacy persistent page zoom so native browser zoom works cleanly
+(function clearLegacyPageZoom() {
+  try {
+    localStorage.removeItem("btechx_page_zoom");
+    if (document.documentElement && document.documentElement.style.zoom) {
+      document.documentElement.style.zoom = "";
     }
-
-    applyZoom(nextZoom, true, true);
-  }
-
-  function resetZoom() {
-    applyZoom(1.0, true, true);
-  }
-
-  // Ensure zoom is applied immediately
-  const initialZoom = getCurrentZoom();
-  if (initialZoom !== 1.0) {
-    applyZoom(initialZoom, false, false);
-  }
-
-  window.addEventListener(
-    "wheel",
-    (e) => {
-      if (e.ctrlKey) {
-        e.preventDefault();
-        const now = Date.now();
-        if (now - lastWheelTime < 45) return;
-        lastWheelTime = now;
-        stepZoom(e.deltaY < 0 ? 1 : -1);
-      }
-    },
-    { passive: false },
-  );
-
-  window.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey) {
-      if (e.key === "=" || e.key === "+" || e.code === "NumpadAdd") {
-        e.preventDefault();
-        stepZoom(1);
-      } else if (
-        e.key === "-" ||
-        e.key === "_" ||
-        e.code === "NumpadSubtract"
-      ) {
-        e.preventDefault();
-        stepZoom(-1);
-      } else if (e.key === "0" || e.code === "Numpad0") {
-        e.preventDefault();
-        resetZoom();
-      }
-    }
-  });
-
-  window.addEventListener("storage", (e) => {
-    if (e.key === STORAGE_KEY) {
-      const val = parseFloat(e.newValue);
-      if (!isNaN(val)) {
-        applyZoom(val, false, true);
-      } else {
-        applyZoom(1.0, false, true);
-      }
-    }
-  });
+  } catch (e) {}
 })();
 
 (function hardenExternalLinks() {
@@ -765,47 +637,416 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 })();
 
+(function enforceProtectedAccess() {
+  function isAuthenticated() {
+    try {
+      return Boolean(
+        localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_user"),
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isProtectedPath(path) {
+    const clean = String(path || "").split("?")[0].split("#")[0].toLowerCase();
+    return (
+      clean.endsWith("paper.html") ||
+      clean.endsWith("articles.html") ||
+      clean.endsWith("video-viewer.html") ||
+      clean.endsWith("settings.html")
+    );
+  }
+
+  const isSub =
+    window.location.pathname.includes("/1stYearSub/") ||
+    window.location.pathname.includes("/2ndYearSub/");
+  const loginBase = isSub ? "../login.html" : "login.html";
+  const welcomeBase = isSub ? "../welcome.html" : "welcome.html";
+  const lowerPath = window.location.pathname.toLowerCase();
+
+  if (
+    !isAuthenticated() &&
+    localStorage.getItem("btechx_guest") !== "1" &&
+    localStorage.getItem("btechx_onboarded") !== "1" &&
+    !lowerPath.endsWith("welcome.html") &&
+    !lowerPath.endsWith("login.html") &&
+    !lowerPath.endsWith("terms.html") &&
+    !lowerPath.endsWith("privacy.html")
+  ) {
+    window.location.replace(welcomeBase);
+    return;
+  }
+
+  if (isProtectedPath(window.location.pathname) && !isAuthenticated()) {
+    const currentFile =
+      window.location.pathname.split("/").pop() + window.location.search;
+    window.location.replace(
+      `${loginBase}?next=${encodeURIComponent(currentFile || "index.html")}`,
+    );
+    return;
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (isAuthenticated()) return;
+      const link =
+        e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!link) return;
+      const href = link.getAttribute("href") || "";
+      if (isProtectedPath(href)) {
+        e.preventDefault();
+        const target = href.replace(/^\.\.\//, "");
+        window.location.href = `${loginBase}?next=${encodeURIComponent(target)}`;
+      }
+    },
+    true,
+  );
+})();
+
 (function injectAuthNavLink() {
+  function getAuthUser() {
+    try {
+      const token = localStorage.getItem("btechx_access_token");
+      const rawUser = localStorage.getItem("btechx_user");
+      if (token && rawUser) {
+        return JSON.parse(rawUser);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function hideProtectedLinksIfGuest(isLoggedIn) {
+    if (isLoggedIn) return;
+    document
+      .querySelectorAll('a[href*="paper.html"], a[href*="articles.html"]')
+      .forEach((el) => {
+        const li = el.closest("li");
+        if (li) {
+          li.style.display = "none";
+        } else {
+          el.style.display = "none";
+        }
+      });
+  }
+
+  function ensureFootprintDefs() {
+    if (document.getElementById("btechxFootprintDefs")) return;
+    const defsSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    defsSvg.id = "btechxFootprintDefs";
+    defsSvg.setAttribute("width", "0");
+    defsSvg.setAttribute("height", "0");
+    defsSvg.setAttribute("aria-hidden", "true");
+    defsSvg.style.cssText =
+      "position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none;";
+    defsSvg.innerHTML = `
+      <defs>
+        <filter id="paint-texture" x="-15%" y="-15%" width="130%" height="130%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="4" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.2" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+          <feMerge>
+            <feMergeNode in="displaced" />
+          </feMerge>
+        </filter>
+        <g id="foot-paint-shape" class="paint-base">
+          <ellipse cx="32" cy="26" rx="13" ry="16" transform="rotate(-6 32 26)" />
+          <ellipse cx="56" cy="22" rx="7.5" ry="10.5" transform="rotate(2 56 22)" />
+          <ellipse cx="74" cy="28" rx="6.5" ry="9" transform="rotate(8 74 28)" />
+          <ellipse cx="88" cy="40" rx="5.5" ry="7.8" transform="rotate(14 88 40)" />
+          <ellipse cx="97" cy="56" rx="4.8" ry="6.8" transform="rotate(20 97 56)" />
+          <path d="M 34,48 C 54,44 88,54 91,82 C 93,104 75,120 67,138 C 60,154 66,178 64,193 C 62,211 38,214 34,196 C 30,178 36,160 35,142 C 34,120 18,104 17,80 C 16,60 22,50 34,48 Z" />
+          <circle cx="14" cy="44" r="1.8" opacity="0.7" />
+          <circle cx="99" cy="74" r="2.2" opacity="0.65" />
+          <circle cx="26" cy="186" r="1.6" opacity="0.6" />
+          <circle cx="71" cy="166" r="1.5" opacity="0.55" />
+          <circle cx="48" cy="41" r="1.4" opacity="0.75" />
+        </g>
+        <path id="spiral" d="M 0,0 C 1,-1 2.5,-0.5 2.5,1 C 2.5,3 0,4 -2,3 C -4,2 -4.5,-1 -3,-3 C -1.5,-5 2.5,-5.5 4.5,-3.5 C 6.5,-1.5 6,3 3.5,5" class="art-stroke" stroke-width="1.2" />
+        <g id="kalash">
+          <path d="M 0,-7 C -2,-11 -5,-12 -7,-10 C -5,-8 -3,-6 0,-5 Z" class="art-stroke" stroke-width="1.2"/>
+          <path d="M 0,-7 C 2,-11 5,-12 7,-10 C 5,-8 3,-6 0,-5 Z" class="art-stroke" stroke-width="1.2"/>
+          <ellipse cx="0" cy="-9" rx="2.5" ry="3.5" class="art-stroke" stroke-width="1.2"/>
+          <path d="M -4,-5 L 4,-5 L 3,-2 C 8,0 8,6 4,9 L -4,9 C -8,6 -8,0 -3,-2 Z" class="art-stroke" stroke-width="1.3"/>
+          <line x1="-5" y1="10" x2="5" y2="10" class="art-stroke" stroke-width="1.4"/>
+        </g>
+      </defs>
+    `;
+    document.body.appendChild(defsSvg);
+  }
+
+  function createFlipAvatarHTML(initial) {
+    return `
+      <span class="avatar-flip-scene" aria-hidden="true">
+        <span class="avatar-flip-card">
+          <span class="avatar-flip-face avatar-flip-front">${initial}</span>
+          <span class="avatar-flip-face avatar-flip-back">
+            <span class="padchinha-mini">
+              <svg class="footprint-svg" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg">
+                <g transform="translate(120, 0) scale(-1, 1)"><use href="#foot-paint-shape" /></g>
+                <use href="#spiral" transform="translate(88, 26) scale(1.1)" />
+                <use href="#spiral" transform="translate(64, 22) scale(0.75)" />
+                <use href="#spiral" transform="translate(46, 28) scale(0.65)" />
+                <use href="#spiral" transform="translate(32, 40) scale(0.55)" />
+                <use href="#spiral" transform="translate(23, 56) scale(0.45)" />
+                <path d="M 38,68 C 46,70 53,64 55,56 C 57,67 48,77 38,68 Z" class="art-stroke" stroke-width="1.4" />
+                <use href="#spiral" transform="translate(78, 72) scale(1.7)" />
+                <g transform="translate(48, 102) rotate(-32)">
+                  <path d="M -13,0 C -8,-8 8,-8 13,0" class="art-stroke" stroke-width="1.6"/>
+                  <line x1="-13" y1="0" x2="13" y2="0" class="art-stroke" stroke-width="1.1"/>
+                  <line x1="0" y1="7" x2="0" y2="-13" class="art-stroke" stroke-width="1.3"/>
+                  <polygon points="0,-16 -2.5,-11 2.5,-11" class="art-fill"/>
+                </g>
+                <use href="#kalash" transform="translate(76, 108) scale(0.95)" />
+                <path d="M 55,130 L 57,144 C 58,148 64,148 64,143 L 62,130" class="art-stroke" stroke-width="1.5"/>
+                <g transform="translate(76, 142)">
+                  <polygon points="0,-7 -7,6 7,6" class="art-stroke" stroke-width="1.3"/>
+                  <polygon points="0,-3 -3,3 3,3" class="art-stroke" stroke-width="1"/>
+                </g>
+                <g transform="translate(72, 182) rotate(10)">
+                  <path d="M -13,0 C -7,-7 4,-6 10,0 C 4,6 -7,7 -13,0 Z" class="art-stroke" stroke-width="1.4"/>
+                  <polygon points="9,0 15,-5 13,0 15,5" class="art-stroke" stroke-width="1.2"/>
+                  <circle cx="-8" cy="-1.2" r="1.1" class="art-fill"/>
+                  <path d="M -3,-4 C -1,0 -1,0 -3,4 M 2,-4 C 4,0 4,0 2,4" class="art-stroke" stroke-width="1"/>
+                </g>
+              </svg>
+              <svg class="footprint-svg" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg">
+                <use href="#foot-paint-shape" />
+                <use href="#spiral" transform="translate(32, 26) scale(1.1)" />
+                <use href="#spiral" transform="translate(56, 22) scale(0.75)" />
+                <use href="#spiral" transform="translate(74, 28) scale(0.65)" />
+                <use href="#spiral" transform="translate(88, 40) scale(0.55)" />
+                <use href="#spiral" transform="translate(97, 56) scale(0.45)" />
+                <g transform="translate(40, 68)" class="art-stroke" stroke-width="1.7">
+                  <path d="M -7,0 H 7 M 0,-7 V 7" />
+                  <path d="M 0,-7 H 7 M 7,0 V 7 M 0,7 H -7 M -7,0 V -7" />
+                </g>
+                <use href="#kalash" transform="translate(72, 74) scale(0.95)" />
+                <g transform="translate(38, 102) rotate(-10)">
+                  <path d="M 0,-11 C 6,-11 9,-4 7,3 C 5,9 2,13 0,15 C -2,13 -7,7 -7,1 C -8,-5 -5,-11 0,-11 Z" class="art-stroke" stroke-width="1.3"/>
+                  <path d="M -5,-5 C -1,-7 3,-7 6,-4 M -6,0 C -1,-2 3,-2 6,1" class="art-stroke" stroke-width="1"/>
+                </g>
+                <g transform="translate(69, 106) rotate(8)">
+                  <line x1="-4" y1="-12" x2="-4" y2="14" class="art-stroke" stroke-width="1.5"/>
+                  <path d="M -4,-11 L 11,-2 L 3,-2 L 11,6 L -4,2 Z" class="art-stroke" stroke-width="1.3"/>
+                </g>
+                <g transform="translate(44, 140) rotate(8)">
+                  <line x1="0" y1="-11" x2="0" y2="14" class="art-stroke" stroke-width="1.5"/>
+                  <path d="M -6,-8 C -7,-1 -3,2 0,2 C 3,2 7,-1 6,-8" class="art-stroke" stroke-width="1.4"/>
+                  <polygon points="0,-14 -1.8,-9 1.8,-9" class="art-fill"/>
+                </g>
+                <g transform="translate(62, 142)">
+                  <circle cx="0" cy="0" r="4.5" class="art-stroke" stroke-width="1.3"/>
+                  <g class="art-stroke" stroke-width="1.2">
+                    <line x1="0" y1="-6.5" x2="0" y2="-9" />
+                    <line x1="0" y1="6.5" x2="0" y2="9" />
+                    <line x1="-6.5" y1="0" x2="-9" y2="0" />
+                    <line x1="6.5" y1="0" x2="9" y2="0" />
+                    <line x1="-4.6" y1="-4.6" x2="-6.5" y2="-6.5" />
+                    <line x1="4.6" y1="-4.6" x2="6.5" y2="-6.5" />
+                    <line x1="-4.6" y1="4.6" x2="-6.5" y2="6.5" />
+                    <line x1="4.6" y1="4.6" x2="6.5" y2="6.5" />
+                  </g>
+                </g>
+                <g transform="translate(48, 184)">
+                  <path d="M 0,-13 C -5,-5 -5,3 0,9 C 5,3 5,-5 0,-13 Z" class="art-stroke" stroke-width="1.3"/>
+                  <path d="M -1,8 C -8,5 -11,-3 -7,-10 C -3,-4 -2,2 -1,8 Z" class="art-stroke" stroke-width="1.2"/>
+                  <path d="M 1,8 C 8,5 11,-3 7,-10 C 3,-4 2,2 1,8 Z" class="art-stroke" stroke-width="1.2"/>
+                  <path d="M -3,8 C -12,8 -15,1 -12,-5 C -8,-2 -4,4 -3,8 Z" class="art-stroke" stroke-width="1.2"/>
+                  <path d="M 3,8 C 12,8 15,1 12,-5 C 8,-2 4,4 3,8 Z" class="art-stroke" stroke-width="1.2"/>
+                  <path d="M -9,9 C -3,12 3,12 9,9" class="art-stroke" stroke-width="1.3"/>
+                </g>
+              </svg>
+            </span>
+          </span>
+        </span>
+      </span>
+    `;
+  }
+
   function initAuthLink() {
     const isSub =
       window.location.pathname.includes("/1stYearSub/") ||
       window.location.pathname.includes("/2ndYearSub/");
+    const brandContainer = document.querySelector(".navbar-brand");
+    if (brandContainer && !brandContainer.querySelector('img[src*="dlm.png"]')) {
+      const sep = document.createElement("span");
+      sep.style.cssText =
+        "height: 18px; width: 1px; background: rgba(255, 255, 255, 0.15); margin: 0 10px; align-self: center;";
+      const dlmLink = document.createElement("a");
+      dlmLink.href = "https://itsme-blush.vercel.app";
+      dlmLink.target = "_blank";
+      dlmLink.rel = "noopener noreferrer";
+      dlmLink.title = "BTechX is powered by DLM";
+      dlmLink.style.cssText = "display: flex; align-items: center;";
+      const dlmImg = document.createElement("img");
+      dlmImg.src = isSub ? "../images/dlm.png" : "images/dlm.png";
+      dlmImg.alt = "DLM Logo";
+      dlmImg.style.cssText =
+        "height: 24px; width: auto; opacity: 0.9; align-self: center; display: block;";
+      dlmLink.appendChild(dlmImg);
+      brandContainer.appendChild(sep);
+      brandContainer.appendChild(dlmLink);
+    }
     const href = isSub ? "../login.html" : "login.html";
+    const user = getAuthUser();
+    const isLoggedIn = Boolean(user);
 
-    let label = "Login";
-    try {
-      const rawUser = localStorage.getItem("btechx_user");
-      if (rawUser) {
-        const user = JSON.parse(rawUser);
-        if (user && user.name) {
-          label = user.name.trim().split(/\s+/)[0];
-        }
+    hideProtectedLinksIfGuest(isLoggedIn);
+    if (isLoggedIn) {
+      ensureFootprintDefs();
+      const storedToken = localStorage.getItem("btechx_access_token");
+      if (storedToken) {
+        fetch("/api/auth/me", {
+          headers: { Authorization: `Bearer ${storedToken}` },
+        })
+          .then((res) => {
+            if (res.status === 401) {
+              localStorage.removeItem("btechx_access_token");
+              localStorage.removeItem("btechx_user");
+              sessionStorage.removeItem("btechx_cookie_synced");
+              window.location.reload();
+            } else if (res.ok) {
+              sessionStorage.setItem("btechx_cookie_synced", "1");
+            }
+          })
+          .catch(() => {});
       }
-    } catch (e) {}
+    }
 
-    const isLoginPage = window.location.pathname.endsWith("login.html");
-
+    const settingsHref = isSub ? "../settings.html" : "settings.html";
     const navLinks = document.querySelector(".navbar-links");
-    if (navLinks && !navLinks.querySelector('a[href*="login.html"]')) {
-      const a = document.createElement("a");
-      a.href = href;
-      a.textContent = label;
-      if (isLoginPage) a.classList.add("active");
-      const appsWrapper = navLinks.querySelector(".apps-launcher-wrapper");
-      if (appsWrapper) {
-        navLinks.insertBefore(a, appsWrapper);
+    if (navLinks && !navLinks.querySelector(".nav-signin-btn, .nav-profile-wrapper")) {
+      if (isLoggedIn) {
+        const initial = (user.name || user.email || "U")
+          .trim()
+          .charAt(0)
+          .toUpperCase();
+        const wrapper = document.createElement("div");
+        wrapper.className = "nav-profile-wrapper";
+        wrapper.innerHTML = `
+          <button type="button" class="nav-profile-btn" id="navProfileBtn" title="${user.name || "Profile"}" aria-label="Profile" aria-expanded="false">${createFlipAvatarHTML(initial)}</button>
+          <div class="nav-profile-popover" id="navProfilePopover">
+            <div class="nav-profile-info">
+              <strong>${user.name || "Student"}</strong>
+              <span>${user.email || ""}</span>
+            </div>
+            <a href="${settingsHref}" class="nav-profile-link"><i class="fas fa-sliders-h"></i> Settings</a>
+            <button type="button" class="nav-profile-signout" id="navSignOutBtn">Sign Out</button>
+          </div>
+        `;
+        navLinks.appendChild(wrapper);
+
+        const pBtn = wrapper.querySelector("#navProfileBtn");
+        const pPop = wrapper.querySelector("#navProfilePopover");
+        const signOutBtn = wrapper.querySelector("#navSignOutBtn");
+
+        pBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const open = pPop.classList.toggle("open");
+          pBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!wrapper.contains(e.target)) {
+            pPop.classList.remove("open");
+            pBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+
+        signOutBtn.addEventListener("click", async () => {
+          await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+          localStorage.removeItem("btechx_access_token");
+          localStorage.removeItem("btechx_user");
+          window.location.href = href;
+        });
       } else {
-        navLinks.appendChild(a);
+        const signInBtn = document.createElement("a");
+        signInBtn.href = href;
+        signInBtn.className = "nav-signin-btn";
+        signInBtn.textContent = "Sign In";
+        navLinks.appendChild(signInBtn);
+      }
+    }
+
+    const navContainer = document.querySelector(".navbar-inner, .navbar-container");
+    const navToggleEl = document.getElementById("navToggle");
+    if (
+      navContainer &&
+      navToggleEl &&
+      !navContainer.querySelector(".mobile-nav-signin, .mobile-nav-avatar")
+    ) {
+      if (isLoggedIn) {
+        const mInitial = (user.name || user.email || "U")
+          .trim()
+          .charAt(0)
+          .toUpperCase();
+        const mAvatar = document.createElement("button");
+        mAvatar.type = "button";
+        mAvatar.className = "mobile-nav-avatar";
+        mAvatar.innerHTML = createFlipAvatarHTML(mInitial);
+        mAvatar.setAttribute("aria-label", "Account menu");
+        mAvatar.addEventListener("click", () => navToggleEl.click());
+        navContainer.insertBefore(mAvatar, navToggleEl);
+      } else {
+        const mSignIn = document.createElement("a");
+        mSignIn.href = href;
+        mSignIn.className = "mobile-nav-signin";
+        mSignIn.textContent = "Sign In";
+        navContainer.insertBefore(mSignIn, navToggleEl);
       }
     }
 
     const mobilePanel = document.querySelector(".mobile-menu-panel");
-    if (mobilePanel && !mobilePanel.querySelector('a[href*="login.html"]')) {
-      const ma = document.createElement("a");
-      ma.href = href;
-      ma.textContent = label;
-      if (isLoginPage) ma.classList.add("active");
-      mobilePanel.appendChild(ma);
+    if (mobilePanel && !mobilePanel.querySelector(".mobile-auth-section")) {
+      const termsHref = isSub ? "../terms.html" : "terms.html";
+      const privacyHref = isSub ? "../privacy.html" : "privacy.html";
+      const section = document.createElement("div");
+      section.className = "mobile-auth-section";
+
+      if (isLoggedIn) {
+        const initial = (user.name || user.email || "U")
+          .trim()
+          .charAt(0)
+          .toUpperCase();
+        section.innerHTML = `
+          <div class="mobile-auth-card">
+            <div class="mobile-auth-avatar">${createFlipAvatarHTML(initial)}</div>
+            <div class="mobile-auth-meta">
+              <strong>${user.name || "Student"}</strong>
+              <span>${user.email || ""}</span>
+            </div>
+          </div>
+          <a href="${settingsHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>
+          <button type="button" class="mobile-auth-signout" id="mobileSignOutBtn">Sign Out</button>
+          <div class="mobile-legal-links">
+            <a href="${termsHref}">Terms</a>
+            <span>&middot;</span>
+            <a href="${privacyHref}">Privacy</a>
+          </div>
+        `;
+        mobilePanel.appendChild(section);
+        const mSignOut = section.querySelector("#mobileSignOutBtn");
+        if (mSignOut) {
+          mSignOut.addEventListener("click", async () => {
+            await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+            localStorage.removeItem("btechx_access_token");
+            localStorage.removeItem("btechx_user");
+            window.location.href = href;
+          });
+        }
+      } else {
+        section.innerHTML = `
+          <a href="${href}" class="mobile-auth-cta">Sign In</a>
+          <div class="mobile-legal-links">
+            <a href="${termsHref}">Terms</a>
+            <span>&middot;</span>
+            <a href="${privacyHref}">Privacy</a>
+          </div>
+        `;
+        mobilePanel.appendChild(section);
+      }
     }
   }
 

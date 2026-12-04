@@ -1069,6 +1069,8 @@
         }
       }
     </style>
+    <style>html.btechx-light-theme{filter:invert(1) hue-rotate(180deg);background:#fff}html.btechx-light-theme img,html.btechx-light-theme video,html.btechx-light-theme iframe,html.btechx-light-theme canvas{filter:invert(1) hue-rotate(180deg)}</style>
+    <script>try{if(localStorage.getItem('btechx_light_theme')==='1')document.documentElement.classList.add('btechx-light-theme')}catch(e){}</script>
   </head>
   <body>
     <div class="viewer-layout">
@@ -1222,10 +1224,11 @@
             </div>
           </div>
 
-          <!-- Zoom Controls -->
+          <!-- Zoom Controls (Hidden for Drive Viewer) -->
           <button
             id="zoomOutBtn"
             class="viewer-icon-btn"
+            style="display: none !important"
             onclick="zoomOut()"
             title="Zoom Out (-)"
             aria-label="Zoom Out"
@@ -1235,6 +1238,7 @@
           <button
             id="zoomResetBtn"
             class="viewer-icon-btn"
+            style="display: none !important"
             onclick="resetView()"
             title="Reset (Fit Window)"
             aria-label="Reset to Fit Window"
@@ -1244,6 +1248,7 @@
           <button
             id="zoomInBtn"
             class="viewer-icon-btn"
+            style="display: none !important"
             onclick="zoomIn()"
             title="Zoom In (+)"
             aria-label="Zoom In"
@@ -1251,12 +1256,13 @@
             <i class="fas fa-search-plus"></i>
           </button>
 
-          <!-- Secondary: External & Fullscreen -->
+          <!-- Secondary: External & Fullscreen (Hidden for Drive Viewer) -->
           <a
             id="externalBtn"
             href="#"
             target="_blank"
             class="viewer-icon-btn viewer-tool-icon"
+            style="display: none !important"
             title="Open in New Tab"
             aria-label="Open in New Tab"
           >
@@ -1265,6 +1271,7 @@
           <button
             id="fullscreenBtn"
             class="viewer-icon-btn viewer-tool-icon"
+            style="display: none !important"
             onclick="toggleFullscreen()"
             title="Fullscreen"
             aria-label="Toggle Fullscreen"
@@ -1286,7 +1293,7 @@
 
       <!-- Main Content Area -->
       <main class="viewer-main" id="viewerMain">
-        <div id="loadingState" class="viewer-state matrix-loader-state">
+        <div id="loadingState" class="viewer-state matrix-loader-state" style="display: none">
           <canvas id="matrixCanvas" class="matrix-canvas"></canvas>
         </div>
 
@@ -2791,8 +2798,9 @@
         hideLoadingState();
       }
 
-      // --- CHROMATIC PIXEL MATRIX LOADER ---
+      // --- CHROMATIC PIXEL MATRIX LOADER (DISABLED) ---
       (function () {
+        return;
         const canvas = document.getElementById("matrixCanvas");
         if (!canvas) return;
 
@@ -3010,7 +3018,7 @@
       }
 
       // --- INITIALIZATION ---
-      function initViewer() {
+      async function initViewer() {
         updateModeUI();
 
         // Sync active highlight color dot in UI
@@ -3038,6 +3046,100 @@
         }
 
         cleanPdfPath = decodeURIComponent(fileParam);
+
+        async function resolveExternalPdfUrl(pathOrUrl) {
+          const clean = String(pathOrUrl || "").replace(/^(\.\.\/)+/, "").trim();
+          if (!clean || clean.startsWith("http://") || clean.startsWith("https://")) {
+            return pathOrUrl;
+          }
+          try {
+            const res = await fetch(`Data/pdf-links.json?_v=${Date.now()}`);
+            if (!res.ok) return pathOrUrl;
+            const data = await res.json();
+            const targetKey = clean.toLowerCase();
+            const allLists = [];
+            if (data.syllabus) {
+              Object.values(data.syllabus).forEach((arr) => {
+                if (Array.isArray(arr)) allLists.push(arr);
+              });
+            }
+            if (data.subjects) {
+              Object.values(data.subjects).forEach((yr) => {
+                if (yr && typeof yr === "object") {
+                  Object.values(yr).forEach((arr) => {
+                    if (Array.isArray(arr)) allLists.push(arr);
+                  });
+                }
+              });
+            }
+            for (const list of allLists) {
+              for (const item of list) {
+                if (
+                  item &&
+                  item.local_path &&
+                  item.url &&
+                  String(item.local_path).replace(/^(\.\.\/)+/, "").trim().toLowerCase() === targetKey
+                ) {
+                  return String(item.url).trim();
+                }
+              }
+            }
+          } catch (e) {}
+          return pathOrUrl;
+        }
+
+        cleanPdfPath = await resolveExternalPdfUrl(cleanPdfPath);
+
+        function extractDriveFileId(urlStr) {
+          const s = String(urlStr || "");
+          if (!s.includes("drive.google.com") && !s.includes("docs.google.com")) {
+            return null;
+          }
+          const mPath = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+          if (mPath) return mPath[1];
+          const mQuery = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+          return mQuery ? mQuery[1] : null;
+        }
+
+        const driveFileId = extractDriveFileId(cleanPdfPath);
+        if (driveFileId) {
+          const previewUrl = `https://drive.google.com/file/d/${driveFileId}/preview`;
+          const directDownloadUrl = `https://drive.google.com/uc?export=download&id=${driveFileId}`;
+          const directViewUrl = `https://drive.google.com/file/d/${driveFileId}/view`;
+
+          downloadBtn.href = directDownloadUrl;
+          downloadBtn.target = "_blank";
+          downloadBtn.rel = "noopener noreferrer";
+          downloadBtn.removeAttribute("download");
+          downloadBtn.onclick = null;
+          externalBtn.href = directViewUrl;
+
+          document.getElementById("pageNavGroup").style.display = "none";
+          highlightBtn.style.display = "none";
+          document.getElementById("modeMenuBtn").style.display = "none";
+          scrollContainer.style.display = "none";
+          bookContainer.style.display = "none";
+          singleContainer.style.display = "none";
+          hideLoadingState();
+
+          pdfFrame.src = previewUrl;
+          pdfFrame.style.display = "block";
+          return;
+        }
+
+        if (
+          !cleanPdfPath.startsWith("http://") &&
+          !cleanPdfPath.startsWith("https://")
+        ) {
+          hideLoadingState();
+          errorState.style.display = "flex";
+          downloadBtn.style.display = "none";
+          externalBtn.style.display = "none";
+          document.getElementById("pageNavGroup").style.display = "none";
+          highlightBtn.style.display = "none";
+          document.getElementById("modeMenuBtn").style.display = "none";
+          return;
+        }
 
         // Safe download button setup (never downloads HTML page)
         const downloadFileName =
@@ -3124,8 +3226,16 @@
               hideLoadingState();
               applyViewMode();
             })
-            .catch((err) => {
+            .catch(async (err) => {
               console.warn("PDF.js loading error:", err);
+              try {
+                const headRes = await fetch(cleanPdfPath, { method: "HEAD" });
+                if (!headRes.ok) {
+                  hideLoadingState();
+                  errorState.style.display = "flex";
+                  return;
+                }
+              } catch (e) {}
               fallbackToIframe(cleanPdfPath);
             });
         } else {

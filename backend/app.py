@@ -1,9 +1,13 @@
-from fastapi import FastAPI
+from urllib.parse import quote
+from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.auth import router as auth_router
+from backend.auth import _set_auth_cookie, router as auth_router, verify_access_token
 from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
+from backend.db import get_db_tables, is_db_configured
+from backend.paper_engine import router as paper_router
 
 app = FastAPI(title="BTechX API", version="1.0.0")
 
@@ -16,14 +20,123 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(paper_router)
+
+
+@app.middleware("http")
+async def no_cache_frontend_assets(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path.lower()
+    if path == "/" or path.endswith((".html", ".js", ".css", ".json")):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
 
 
 @app.get("/api/health")
 def health():
+    tables = get_db_tables() if is_db_configured() else []
     return {
         "status": "ok",
         "mode": "supabase" if is_supabase_configured() else "local-demo",
+        "db_connected": bool(tables),
+        "tables": tables,
     }
+
+
+def _serve_protected_page(
+    filename: str,
+    btechx_token: str | None,
+    btechx_session: str | None,
+    btechx_refresh: str | None,
+):
+    user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
+    if not user:
+        return RedirectResponse(
+            url=f"/login.html?next={quote(filename)}",
+            status_code=302,
+        )
+    resp = FileResponse(BASE_DIR / filename)
+    _set_auth_cookie(resp, btechx_token or "", user)
+    return resp
+
+
+@app.get("/paper.html")
+def protected_paper(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    return _serve_protected_page("paper.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/articles.html")
+def protected_articles(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    return _serve_protected_page("articles.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/video-viewer.html")
+def protected_video_viewer(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    return _serve_protected_page("video-viewer.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/settings.html")
+def protected_settings(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    return _serve_protected_page("settings.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/assets/js/articles-data.js")
+def protected_articles_data(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return FileResponse(BASE_DIR / "assets" / "js" / "articles-data.js")
+
+
+@app.get("/Data/Subjects/{file_path:path}")
+@app.get("/Data/Syllabus/{file_path:path}")
+def block_local_pdfs(file_path: str):
+    raise HTTPException(
+        status_code=404,
+        detail="Local PDF serving is disabled. Use Google Drive links.",
+    )
+
+
+@app.get("/Data/Questions/{file_path:path}")
+def protect_question_bank_files(
+    file_path: str,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    lower = file_path.lower()
+    if lower.endswith((".csv", ".xlsx", ".xls", ".json")):
+        raise HTTPException(status_code=403, detail="Access denied.")
+    user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    target = (BASE_DIR / "Data" / "Questions" / file_path).resolve()
+    questions_root = (BASE_DIR / "Data" / "Questions").resolve()
+    if questions_root not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(target)
 
 
 app.mount("/", StaticFiles(directory=str(BASE_DIR), html=True), name="frontend")
