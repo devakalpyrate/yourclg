@@ -1,7 +1,7 @@
 from urllib.parse import quote
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.auth import _set_auth_cookie, router as auth_router, verify_access_token
@@ -33,7 +33,7 @@ async def security_and_cache_middleware(request: Request, call_next):
         or raw_path.startswith("/client_secret")
         or raw_path in ("/main.py", "/requirements.txt")
     ):
-        raise HTTPException(status_code=403, detail="Access denied.")
+        return JSONResponse({"detail": "Access denied."}, status_code=403)
 
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
