@@ -512,11 +512,21 @@ def oauth_session(
             user_data["year"],
             ip,
         )
+        created_at = getattr(user_obj, "created_at", None)
+        last_sign_in = getattr(user_obj, "last_sign_in_at", None)
+        is_new_user = False
+        if created_at and last_sign_in:
+            try:
+                is_new_user = abs((last_sign_in - created_at).total_seconds()) <= 20
+            except Exception:
+                is_new_user = False
+
         return {
             "ok": True,
             "mode": "supabase",
             "user": user_data,
             "access_token": payload.access_token,
+            "is_new_user": is_new_user,
         }
     except HTTPException:
         raise

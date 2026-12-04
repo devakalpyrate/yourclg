@@ -446,6 +446,84 @@
           align-items: flex-start;
         }
       }
+
+      .terms-inline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 4px 0 16px;
+        font-size: 0.82rem;
+        color: #d4d4d8;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .terms-inline input {
+        width: 16px;
+        height: 16px;
+        accent-color: #ffffff;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .terms-inline a {
+        color: #ffffff;
+        text-decoration: underline;
+      }
+
+      .terms-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 2000;
+      }
+
+      .terms-modal-backdrop.open {
+        display: flex;
+      }
+
+      .terms-modal-card {
+        width: 100%;
+        max-width: 420px;
+        background: #0d0e13;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      .terms-modal-card h2 {
+        margin: 0 0 8px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .terms-modal-card p {
+        margin: 0 0 18px;
+        font-size: 0.88rem;
+        line-height: 1.55;
+        color: #a1a1aa;
+      }
+
+      .terms-modal-card p a {
+        color: #ffffff;
+        text-decoration: underline;
+      }
+
+      .terms-modal-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .terms-modal-actions button {
+        flex: 1;
+      }
     </style>
     <style>html.btechx-light-theme{filter:invert(1) hue-rotate(180deg);background:#fff}html.btechx-light-theme img,html.btechx-light-theme video,html.btechx-light-theme iframe,html.btechx-light-theme canvas{filter:invert(1) hue-rotate(180deg)}</style>
     <script>try{if(localStorage.getItem('btechx_light_theme')==='1')document.documentElement.classList.add('btechx-light-theme')}catch(e){}</script>
@@ -497,6 +575,11 @@
                     <option value="4">4th Year</option>
                   </select>
                 </div>
+
+                <label class="terms-inline">
+                  <input type="checkbox" id="signupTermsCheck" />
+                  <span>Are you agree to our <a href="terms.html" target="_blank">Terms &amp; Conditions</a>?</span>
+                </label>
               </div>
             </div>
 
@@ -544,7 +627,7 @@
               <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 12.3s.6 3.3 1.6 5.3l3.7-2.8z"/>
               <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
             </svg>
-            <span>Continue with Google</span>
+            <span>Sign in with Google</span>
           </button>
 
           <button type="button" class="auth-guest-btn" id="authGuestBtn">
@@ -568,6 +651,20 @@
           <a href="privacy.html">Privacy Policy</a>
         </div>
       </footer>
+    </div>
+
+    <div class="terms-modal-backdrop" id="googleTermsModal" role="dialog" aria-modal="true" aria-labelledby="googleTermsTitle">
+      <div class="terms-modal-card">
+        <h2 id="googleTermsTitle">Terms &amp; Conditions</h2>
+        <p>
+          Are you agree to our <a href="terms.html" target="_blank">Terms &amp; Conditions</a>?
+          Please review and accept to complete signing in with your Google account.
+        </p>
+        <div class="terms-modal-actions">
+          <button type="button" class="auth-guest-btn" id="googleTermsCancelBtn">Cancel</button>
+          <button type="button" class="auth-submit" id="googleTermsAgreeBtn" style="margin-top: 0">I Agree</button>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -595,6 +692,10 @@
         const logoutBtn = document.getElementById("authLogoutBtn");
         const nameInput = document.getElementById("authName");
         const passInput = document.getElementById("authPassword");
+        const signupTermsCheck = document.getElementById("signupTermsCheck");
+        const googleTermsModal = document.getElementById("googleTermsModal");
+        const googleTermsAgreeBtn = document.getElementById("googleTermsAgreeBtn");
+        const googleTermsCancelBtn = document.getElementById("googleTermsCancelBtn");
 
         if (nextTarget) {
           noticeEl.textContent =
@@ -611,6 +712,7 @@
           tabSignup.classList.toggle("active", isSignup);
           signupFields.classList.toggle("is-open", isSignup);
           nameInput.required = isSignup;
+          if (signupTermsCheck) signupTermsCheck.required = isSignup;
           passInput.autocomplete = isSignup ? "new-password" : "current-password";
 
           headingEl.style.opacity = "0.25";
@@ -683,14 +785,37 @@
               return d;
             })
             .then((data) => {
-              localStorage.removeItem("btechx_guest");
-              localStorage.setItem("btechx_onboarded", "1");
-              localStorage.setItem("btechx_access_token", data.access_token || accessToken);
-              localStorage.setItem("btechx_user", JSON.stringify(data.user || {}));
-              if (data.user && data.user.year) {
-                localStorage.setItem("selectedAcademicYear", String(data.user.year));
+              const uid = (data.user && data.user.id) || "";
+              const acceptedKey = uid ? `btechx_terms_accepted_${uid}` : "btechx_terms_accepted";
+              const finalizeGoogleLogin = () => {
+                localStorage.setItem(acceptedKey, "1");
+                localStorage.removeItem("btechx_guest");
+                localStorage.setItem("btechx_onboarded", "1");
+                localStorage.setItem("btechx_access_token", data.access_token || accessToken);
+                localStorage.setItem("btechx_user", JSON.stringify(data.user || {}));
+                if (data.user && data.user.year) {
+                  localStorage.setItem("selectedAcademicYear", String(data.user.year));
+                }
+                window.location.replace(getRedirectDestination());
+              };
+
+              if (data.is_new_user || localStorage.getItem(acceptedKey) !== "1") {
+                googleTermsModal.classList.add("open");
+                googleTermsAgreeBtn.onclick = () => {
+                  googleTermsModal.classList.remove("open");
+                  finalizeGoogleLogin();
+                };
+                googleTermsCancelBtn.onclick = async () => {
+                  googleTermsModal.classList.remove("open");
+                  await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+                  localStorage.removeItem("btechx_access_token");
+                  localStorage.removeItem("btechx_user");
+                  history.replaceState(null, "", window.location.pathname + window.location.search);
+                  showMessage("error", "Please accept the Terms & Conditions to sign in.");
+                };
+              } else {
+                finalizeGoogleLogin();
               }
-              window.location.replace(getRedirectDestination());
             })
             .catch((err) => {
               showMessage("error", err.message || "Google sign in failed.");
