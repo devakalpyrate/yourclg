@@ -7,10 +7,11 @@ import time
 from pathlib import Path
 from typing import Optional
 from collections import defaultdict
+from urllib.parse import quote
 from fastapi import APIRouter, BackgroundTasks, Cookie, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from backend.config import BASE_DIR, LOCAL_AUTH_SECRET
+from backend.config import BASE_DIR, LOCAL_AUTH_SECRET, SUPABASE_URL, is_supabase_configured
 from backend.db import record_auth_activity
 from backend.supabase_client import get_supabase_client
 
@@ -122,6 +123,11 @@ class LoginRequest(BaseModel):
 
 class ResendRequest(BaseModel):
     email: str = Field(min_length=5, max_length=120)
+
+
+class OAuthSessionRequest(BaseModel):
+    access_token: str = Field(min_length=10)
+    refresh_token: Optional[str] = ""
 
 
 def _normalize_email(email: str) -> str:
@@ -444,3 +450,75 @@ def resend_confirmation(payload: ResendRequest, request: Request):
         }
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/google")
+def google_oauth_url(request: Request, next: str = ""):
+    if not is_supabase_configured():
+        raise HTTPException(status_code=503, detail="Google login requires Supabase configuration.")
+    base_url = str(request.base_url).rstrip("/")
+    redirect_to = f"{base_url}/login.html"
+    if next:
+        redirect_to += f"?next={quote(next, safe='')}"
+    auth_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/authorize?provider=google&redirect_to={quote(redirect_to, safe='')}"
+    return {"ok": True, "url": auth_url}
+
+
+@router.post("/oauth-session")
+def oauth_session(
+    payload: OAuthSessionRequest,
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+):
+    sb = get_supabase_client()
+    if sb is None:
+        raise HTTPException(status_code=503, detail="Supabase is not configured.")
+    try:
+        res = sb.auth.get_user(payload.access_token)
+        user_obj = getattr(res, "user", None)
+        if not user_obj:
+            raise HTTPException(status_code=401, detail="Invalid Google session.")
+        meta = getattr(user_obj, "user_metadata", {}) or {}
+        email = getattr(user_obj, "email", "") or ""
+        name = (
+            meta.get("full_name")
+            or meta.get("name")
+            or (email.split("@")[0] if email else "Student")
+        )
+        user_data = {
+            "id": getattr(user_obj, "id", ""),
+            "name": name,
+            "email": email,
+            "year": int(meta.get("year") or 1),
+        }
+        _set_auth_cookie(
+            response,
+            payload.access_token,
+            user_data,
+            payload.refresh_token or None,
+        )
+        _TOKEN_CACHE[hashlib.sha256(payload.access_token.encode("utf-8")).hexdigest()] = (
+            time.time() + _TOKEN_CACHE_TTL_S,
+            user_data,
+        )
+        ip = request.client.host if request.client else ""
+        background_tasks.add_task(
+            record_auth_activity,
+            user_data["id"],
+            email,
+            "login",
+            name,
+            user_data["year"],
+            ip,
+        )
+        return {
+            "ok": True,
+            "mode": "supabase",
+            "user": user_data,
+            "access_token": payload.access_token,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail=str(exc))

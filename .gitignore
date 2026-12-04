@@ -12,6 +12,7 @@ drive-download-*.zip
 
 # Python & Local Auth Secrets
 .env
+client_secret_*.json
 __pycache__/
 *.pyc
 backend/.local_users.json
