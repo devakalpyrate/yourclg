@@ -581,21 +581,36 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 });
 
-// Apply Minimal Distraction-Free Mode & Invert Light Theme globally if enabled
+function getBTechXActiveUid() {
+  try {
+    const token = localStorage.getItem("btechx_access_token");
+    const raw = localStorage.getItem("btechx_user");
+    if (token && raw) {
+      const u = JSON.parse(raw);
+      return u && u.id ? String(u.id) : "";
+    }
+  } catch (e) {}
+  return "";
+}
+
+// Apply Minimal Distraction-Free Mode & Invert Light Theme globally (strictly per-user)
 (function applyGlobalUiPrefs() {
   try {
-    if (localStorage.getItem("btechx_minimal_mode") === "1") {
-      document.documentElement.classList.add("btechx-minimal");
-    }
-    if (localStorage.getItem("btechx_light_theme") === "1") {
-      document.documentElement.classList.add("btechx-light-theme");
+    const uid = getBTechXActiveUid();
+    if (uid) {
+      if (localStorage.getItem(`btechx_minimal_mode_${uid}`) === "1") {
+        document.documentElement.classList.add("btechx-minimal");
+      }
+      if (localStorage.getItem(`btechx_light_theme_${uid}`) === "1") {
+        document.documentElement.classList.add("btechx-light-theme");
+      }
     }
     if (!window.__btechxScrollbarInit && !document.querySelector('script[src*="scrollbar.js"]')) {
       const isSub =
         window.location.pathname.includes("/1stYearSub/") ||
         window.location.pathname.includes("/2ndYearSub/");
       const s = document.createElement("script");
-      s.src = (isSub ? "../assets/js/scrollbar.js?v=20.7" : "assets/js/scrollbar.js?v=20.7");
+      s.src = (isSub ? "../assets/js/scrollbar.js?v=21.0" : "assets/js/scrollbar.js?v=21.0");
       document.head.appendChild(s);
     }
   } catch (e) {}

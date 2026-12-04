@@ -379,8 +379,18 @@
     <script src="assets/js/version-check.js?v=19.3"></script>
     <script>
       (function () {
-        const MINIMAL_MODE_KEY = "btechx_minimal_mode";
-        const THEME_MODE_KEY = "btechx_light_theme";
+        function getUid() {
+          try {
+            const raw = localStorage.getItem("btechx_user");
+            const u = raw ? JSON.parse(raw) : null;
+            return u && u.id ? String(u.id) : "";
+          } catch (e) {
+            return "";
+          }
+        }
+        const uid = getUid();
+        const MINIMAL_MODE_KEY = uid ? `btechx_minimal_mode_${uid}` : "btechx_minimal_mode_guest";
+        const THEME_MODE_KEY = uid ? `btechx_light_theme_${uid}` : "btechx_light_theme_guest";
 
         const themeBtn = document.getElementById("invertThemeToggle");
         const minimalBtn = document.getElementById("minimalModeToggle");

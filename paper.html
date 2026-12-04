@@ -2120,8 +2120,17 @@
       let currentZoom = 1.0;
       let hasGeneratedPapers = false;
 
+      function getPaperCacheKey() {
+        try {
+          const raw = localStorage.getItem("btechx_user");
+          const u = raw ? JSON.parse(raw) : null;
+          if (u && u.id) return `btechx_paper_cache_v1_${u.id}`;
+        } catch (e) {}
+        return "btechx_paper_cache_v1_guest";
+      }
+
       const ROMAN_NUMERALS = ["", "I", "II", "III", "IV", "V"];
-      const PAPER_CACHE_KEY = "btechx_paper_cache_v1";
+      const PAPER_CACHE_KEY = getPaperCacheKey();
       const PAPER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
       const PAPER_CACHE_MAX_ENTRIES = 12;
 
