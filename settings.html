@@ -233,6 +233,74 @@
         line-height: 1.55;
       }
 
+      .pw-form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 440px;
+        margin-top: 14px;
+      }
+
+      .pw-field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #d4d4d8;
+      }
+
+      .pw-field input {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.92rem;
+        outline: none;
+        transition: border-color 0.2s ease;
+      }
+
+      .pw-field input:focus {
+        border-color: rgba(255, 255, 255, 0.6);
+      }
+
+      .pw-submit-btn {
+        align-self: flex-start;
+        padding: 11px 22px;
+        border: 0;
+        border-radius: 11px;
+        background: #ffffff;
+        color: #09090b;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+      }
+
+      .pw-submit-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .pw-msg {
+        font-size: 0.84rem;
+        line-height: 1.45;
+        display: none;
+      }
+
+      .pw-msg.error {
+        display: block;
+        color: #fca5a5;
+      }
+
+      .pw-msg.success {
+        display: block;
+        color: #86efac;
+      }
+
       @media (max-width: 720px) {
         .settings-shell {
           padding: 90px 16px 56px;
@@ -373,6 +441,39 @@
           These study &amp; reader preferences are stored locally in your browser and stay saved even if you sign out and sign back in later.
         </div>
       </section>
+
+      <section
+        class="settings-section"
+        id="changePasswordSection"
+        aria-labelledby="passwordHeading"
+        style="display: none; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.1)"
+      >
+        <h2 class="settings-section-title" id="passwordHeading">
+          Account Security &mdash; Change Password
+        </h2>
+        <p class="settings-section-desc">
+          Update the password for your BTechX email account.
+        </p>
+
+        <form class="pw-form" id="changePasswordForm">
+          <div class="pw-field">
+            <label for="currentPw">Current Password</label>
+            <input type="password" id="currentPw" required minlength="6" autocomplete="current-password" />
+          </div>
+          <div class="pw-field">
+            <label for="newPw">New Password</label>
+            <input type="password" id="newPw" required minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="pw-field">
+            <label for="confirmPw">Confirm New Password</label>
+            <input type="password" id="confirmPw" required minlength="6" autocomplete="new-password" />
+          </div>
+          <button type="submit" class="pw-submit-btn" id="pwSubmitBtn">
+            Update Password
+          </button>
+          <div class="pw-msg" id="pwMsg" aria-live="polite"></div>
+        </form>
+      </section>
     </main>
 
     <script src="assets/js/nav.js?v=19.3"></script>
@@ -442,6 +543,70 @@
 
         syncThemeUI();
         syncMinimalModeUI();
+
+        // Show Change Password ONLY for email/Create-Account logins (hide for Google logins)
+        const pwSection = document.getElementById("changePasswordSection");
+        const pwForm = document.getElementById("changePasswordForm");
+        const pwSubmitBtn = document.getElementById("pwSubmitBtn");
+        const pwMsg = document.getElementById("pwMsg");
+
+        function applyProviderVisibility(userObj) {
+          if (!pwSection) return;
+          const provider = userObj && userObj.provider ? String(userObj.provider).toLowerCase() : "email";
+          pwSection.style.display = provider === "google" ? "none" : "block";
+        }
+
+        try {
+          const cachedUser = JSON.parse(localStorage.getItem("btechx_user") || "null");
+          if (cachedUser) applyProviderVisibility(cachedUser);
+        } catch (e) {}
+
+        fetch("/api/auth/me")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && data.user) {
+              localStorage.setItem("btechx_user", JSON.stringify(data.user));
+              applyProviderVisibility(data.user);
+            }
+          })
+          .catch(() => {});
+
+        if (pwForm) {
+          pwForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            pwMsg.className = "pw-msg";
+            pwMsg.textContent = "";
+
+            const current_password = document.getElementById("currentPw").value;
+            const new_password = document.getElementById("newPw").value;
+            const confirm_password = document.getElementById("confirmPw").value;
+
+            if (new_password !== confirm_password) {
+              pwMsg.className = "pw-msg error";
+              pwMsg.textContent = "New password and confirmation do not match.";
+              return;
+            }
+
+            pwSubmitBtn.disabled = true;
+            try {
+              const res = await fetch("/api/auth/change-password", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ current_password, new_password }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.detail || "Could not update password.");
+              pwMsg.className = "pw-msg success";
+              pwMsg.textContent = data.message || "Password updated successfully.";
+              pwForm.reset();
+            } catch (err) {
+              pwMsg.className = "pw-msg error";
+              pwMsg.textContent = err.message || "Could not update password.";
+            } finally {
+              pwSubmitBtn.disabled = false;
+            }
+          });
+        }
       })();
     </script>
   </body>

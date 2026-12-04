@@ -7,11 +7,13 @@ import time
 from pathlib import Path
 from typing import Optional
 from collections import defaultdict
+import urllib.request
+import urllib.error
 from urllib.parse import quote
 from fastapi import APIRouter, BackgroundTasks, Cookie, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from backend.config import BASE_DIR, LOCAL_AUTH_SECRET, SUPABASE_URL, is_supabase_configured
+from backend.config import BASE_DIR, LOCAL_AUTH_SECRET, SUPABASE_ANON_KEY, SUPABASE_URL, is_supabase_configured
 from backend.db import record_auth_activity
 from backend.supabase_client import get_supabase_client
 
@@ -50,6 +52,7 @@ def verify_access_token(
                 "name": session_payload.get("name", ""),
                 "email": session_payload.get("email", ""),
                 "year": session_payload.get("year", 1),
+                "provider": session_payload.get("provider", "email"),
                 "sid": session_payload.get("sid", ""),
             }
 
@@ -67,11 +70,13 @@ def verify_access_token(
                 user_obj = getattr(res, "user", None)
                 if user_obj:
                     meta = getattr(user_obj, "user_metadata", {}) or {}
+                    app_meta = getattr(user_obj, "app_metadata", {}) or {}
                     user_dict = {
                         "id": getattr(user_obj, "id", ""),
-                        "name": meta.get("name", ""),
+                        "name": meta.get("name", "") or meta.get("full_name", ""),
                         "email": getattr(user_obj, "email", ""),
                         "year": meta.get("year", 1),
+                        "provider": app_meta.get("provider", "email"),
                     }
                     if len(_TOKEN_CACHE) > 500:
                         _TOKEN_CACHE.clear()
@@ -128,6 +133,11 @@ class ResendRequest(BaseModel):
 class OAuthSessionRequest(BaseModel):
     access_token: str = Field(min_length=10)
     refresh_token: Optional[str] = ""
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
 
 
 def _normalize_email(email: str) -> str:
@@ -275,6 +285,7 @@ def signup(
                 "name": name,
                 "email": email,
                 "year": payload.year,
+                "provider": "email",
             }
             ip = request.client.host if request.client else ""
             background_tasks.add_task(
@@ -352,6 +363,7 @@ def login(
                 "name": meta.get("name", email.split("@")[0]),
                 "email": getattr(user_obj, "email", email),
                 "year": meta.get("year", 1),
+                "provider": "email",
             }
             token = getattr(session_obj, "access_token", "")
             refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
@@ -491,6 +503,7 @@ def oauth_session(
             "name": name,
             "email": email,
             "year": int(meta.get("year") or 1),
+            "provider": "google",
         }
         _set_auth_cookie(
             response,
@@ -532,3 +545,76 @@ def oauth_session(
         raise
     except Exception as exc:
         raise HTTPException(status_code=401, detail=str(exc))
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    btechx_token: Optional[str] = Cookie(default=None),
+    btechx_session: Optional[str] = Cookie(default=None),
+    btechx_refresh: Optional[str] = Cookie(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    _check_rate_limit(request, "change_password", limit=6, window_s=60)
+    token = _extract_token(authorization, btechx_token)
+    user = verify_access_token(token, btechx_session, btechx_refresh)
+    if not user or not user.get("email"):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    if user.get("provider") == "google":
+        raise HTTPException(
+            status_code=400,
+            detail="Password change is not applicable for Google Sign-In accounts.",
+        )
+
+    if payload.current_password == payload.new_password:
+        raise HTTPException(
+            status_code=400,
+            detail="New password must be different from your current password.",
+        )
+
+    email = user["email"]
+    sb = get_supabase_client()
+    if sb is not None:
+        try:
+            res = sb.auth.sign_in_with_password(
+                {"email": email, "password": payload.current_password}
+            )
+            session_obj = getattr(res, "session", None)
+            fresh_token = getattr(session_obj, "access_token", "") if session_obj else ""
+            if not fresh_token:
+                raise HTTPException(status_code=401, detail="Current password is incorrect.")
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(status_code=401, detail="Current password is incorrect.")
+
+        try:
+            req = urllib.request.Request(
+                f"{SUPABASE_URL.rstrip('/')}/auth/v1/user",
+                data=json.dumps({"password": payload.new_password}).encode("utf-8"),
+                method="PUT",
+                headers={
+                    "Content-Type": "application/json",
+                    "apikey": SUPABASE_ANON_KEY,
+                    "Authorization": f"Bearer {fresh_token}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status not in (200, 204):
+                    raise HTTPException(status_code=400, detail="Could not update password.")
+            return {"ok": True, "message": "Password updated successfully."}
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+            raise HTTPException(status_code=400, detail=err_body or "Could not update password.")
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    users = _load_local_users()
+    record = users.get(email)
+    if not record or not _verify_password(payload.current_password, record.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+    record["password_hash"] = _hash_password(payload.new_password)
+    _save_local_users(users)
+    return {"ok": True, "message": "Password updated successfully."}
