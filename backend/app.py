@@ -24,10 +24,22 @@ app.include_router(paper_router)
 
 
 @app.middleware("http")
-async def no_cache_frontend_assets(request: Request, call_next):
+async def security_and_cache_middleware(request: Request, call_next):
+    raw_path = request.url.path.lower()
+    segments = [s for s in raw_path.split("/") if s]
+    if (
+        any(s.startswith(".") for s in segments)
+        or (segments and segments[0] == "backend")
+        or raw_path.startswith("/client_secret")
+        or raw_path in ("/main.py", "/requirements.txt")
+    ):
+        raise HTTPException(status_code=403, detail="Access denied.")
+
     response = await call_next(request)
-    path = request.url.path.lower()
-    if path == "/" or path.endswith((".html", ".js", ".css", ".json")):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if raw_path == "/" or raw_path.endswith((".html", ".js", ".css", ".json")):
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -39,9 +51,7 @@ def health():
     tables = get_db_tables() if is_db_configured() else []
     return {
         "status": "ok",
-        "mode": "supabase" if is_supabase_configured() else "local-demo",
         "db_connected": bool(tables),
-        "tables": tables,
     }
 
 

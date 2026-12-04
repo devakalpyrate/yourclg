@@ -865,6 +865,15 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
   }
 
+  function escapeHTML(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function initAuthLink() {
     const isSub =
       window.location.pathname.includes("/1stYearSub/") ||
@@ -925,12 +934,14 @@ document.addEventListener("DOMContentLoaded", () => {
           .toUpperCase();
         const wrapper = document.createElement("div");
         wrapper.className = "nav-profile-wrapper";
+        const safeName = escapeHTML(user.name || "Student");
+        const safeEmail = escapeHTML(user.email || "");
         wrapper.innerHTML = `
-          <button type="button" class="nav-profile-btn" id="navProfileBtn" title="${user.name || "Profile"}" aria-label="Profile" aria-expanded="false">${createFlipAvatarHTML(initial)}</button>
+          <button type="button" class="nav-profile-btn" id="navProfileBtn" title="${safeName}" aria-label="Profile" aria-expanded="false">${createFlipAvatarHTML(initial)}</button>
           <div class="nav-profile-popover" id="navProfilePopover">
             <div class="nav-profile-info">
-              <strong>${user.name || "Student"}</strong>
-              <span>${user.email || ""}</span>
+              <strong>${safeName}</strong>
+              <span>${safeEmail}</span>
             </div>
             <a href="${settingsHref}" class="nav-profile-link"><i class="fas fa-sliders-h"></i> Settings</a>
             <button type="button" class="nav-profile-signout" id="navSignOutBtn">Sign Out</button>
@@ -1014,8 +1025,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="mobile-auth-card">
             <div class="mobile-auth-avatar">${createFlipAvatarHTML(initial)}</div>
             <div class="mobile-auth-meta">
-              <strong>${user.name || "Student"}</strong>
-              <span>${user.email || ""}</span>
+              <strong>${escapeHTML(user.name || "Student")}</strong>
+              <span>${escapeHTML(user.email || "")}</span>
             </div>
           </div>
           <a href="${settingsHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>

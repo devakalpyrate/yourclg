@@ -740,6 +740,15 @@
           msgEl.textContent = text;
         }
 
+        function escapeHTML(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
         function showProfile(user) {
           headingEl.textContent = "Your Account";
           subtitleEl.textContent = "You are currently signed in to BTechX.";
@@ -747,14 +756,20 @@
           noticeEl.classList.remove("is-visible");
           profileBox.classList.add("is-visible");
           profileMeta.innerHTML = `
-            <div><strong>Name:</strong> ${user.name || "Student"}</div>
-            <div><strong>Email:</strong> ${user.email || ""}</div>
-            <div><strong>Academic Year:</strong> Year ${user.year || 1}</div>
+            <div><strong>Name:</strong> ${escapeHTML(user.name || "Student")}</div>
+            <div><strong>Email:</strong> ${escapeHTML(user.email || "")}</div>
+            <div><strong>Academic Year:</strong> Year ${parseInt(user.year, 10) || 1}</div>
           `;
         }
 
         function getRedirectDestination() {
-          if (nextTarget && /^[a-zA-Z0-9_.\-/?=&]+$/.test(nextTarget)) {
+          if (
+            nextTarget &&
+            !nextTarget.startsWith("/") &&
+            !nextTarget.includes("//") &&
+            !nextTarget.includes("\\") &&
+            /^[a-zA-Z0-9_.\-/?=&]+$/.test(nextTarget)
+          ) {
             return nextTarget;
           }
           return "index.html";
