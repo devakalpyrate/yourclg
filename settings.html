@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Settings | BTechX</title>
-    <meta name="description" content="Study & Reader Preferences for BTechX." />
+    <meta
+      name="description"
+      content="Manage your BTechX account, appearance, study preferences, and security."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,33 +18,37 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
     />
-    <link rel="stylesheet" href="styles.css?v=19.3" />
+    <link rel="stylesheet" href="styles.css?v=21.2" />
     <link rel="icon" type="image/png" href="logo.png?v=7" />
     <style>
       .settings-shell {
-        max-width: 820px;
+        max-width: 1080px;
         margin: 0 auto;
-        padding: 108px 20px 72px;
+        padding: 104px 20px 80px;
       }
 
       .settings-header {
-        margin-bottom: 32px;
-        padding-bottom: 20px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+        padding-bottom: 22px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       }
 
       .settings-kicker {
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.12em;
         color: #71717a;
         margin-bottom: 8px;
       }
 
       .settings-header h1 {
-        margin: 0 0 8px;
-        font-size: clamp(1.8rem, 4vw, 2.5rem);
+        margin: 0 0 6px;
+        font-size: clamp(1.75rem, 3.6vw, 2.35rem);
         font-weight: 800;
         letter-spacing: -0.03em;
         color: #ffffff;
@@ -49,129 +56,279 @@
 
       .settings-header p {
         margin: 0;
-        font-size: 0.94rem;
+        font-size: 0.92rem;
         color: #a1a1aa;
-        line-height: 1.6;
+        line-height: 1.55;
       }
 
-      .settings-section {
-        margin-bottom: 34px;
+      .settings-user-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 0.82rem;
+        color: #e4e4e7;
+        white-space: nowrap;
       }
 
-      .settings-section-title {
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #ffffff;
-        margin: 0 0 6px;
+      .settings-user-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4ade80;
       }
 
-      .settings-section-desc {
-        margin: 0 0 18px;
-        font-size: 0.86rem;
-        color: #a1a1aa;
-      }
-
-      .viewer-mode-grid {
+      /* Two-column layout: left compact boxes + right active panel */
+      .settings-layout {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
       }
 
-      .mode-option {
-        position: relative;
+      .settings-nav-boxes {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-        padding: 18px 16px;
+        gap: 10px;
+      }
+
+      .settings-nav-box {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 13px 14px;
         border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.03);
-        color: #e4e4e7;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.025);
+        color: #d4d4d8;
         cursor: pointer;
         text-align: left;
         font-family: inherit;
-        transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+        transition:
+          border-color 0.2s ease,
+          background 0.2s ease,
+          transform 0.16s ease;
       }
 
-      .mode-option:hover {
-        border-color: rgba(255, 255, 255, 0.34);
-        background: rgba(255, 255, 255, 0.06);
+      .settings-nav-box:hover {
+        border-color: rgba(255, 255, 255, 0.26);
+        background: rgba(255, 255, 255, 0.055);
+        transform: translateY(-1px);
       }
 
-      .mode-option.active {
-        border-color: #ffffff;
-        background: rgba(255, 255, 255, 0.1);
+      .settings-nav-box.active {
+        border-color: rgba(255, 255, 255, 0.72);
+        background: rgba(255, 255, 255, 0.09);
         color: #ffffff;
       }
 
-      .mode-option-top {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+      .settings-nav-box.danger-box {
+        border-color: rgba(248, 113, 113, 0.22);
+        background: rgba(248, 113, 113, 0.04);
       }
 
-      .mode-option-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+      .settings-nav-box.danger-box:hover {
+        border-color: rgba(248, 113, 113, 0.45);
+        background: rgba(248, 113, 113, 0.08);
+      }
+
+      .settings-nav-box.danger-box.active {
+        border-color: #f87171;
+        background: rgba(248, 113, 113, 0.12);
+      }
+
+      .nav-box-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(255, 255, 255, 0.05);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.9rem;
+        font-size: 0.92rem;
+        flex-shrink: 0;
+        color: #e4e4e7;
       }
 
-      .mode-option.active .mode-option-icon {
+      .settings-nav-box.active .nav-box-icon {
         background: #ffffff;
         color: #09090b;
         border-color: #ffffff;
       }
 
-      .mode-check {
-        font-size: 0.85rem;
-        opacity: 0;
+      .settings-nav-box.danger-box .nav-box-icon {
+        border-color: rgba(248, 113, 113, 0.3);
+        background: rgba(248, 113, 113, 0.1);
+        color: #fca5a5;
+      }
+
+      .settings-nav-box.danger-box.active .nav-box-icon {
+        background: #ef4444;
         color: #ffffff;
-        transition: opacity 0.2s ease;
+        border-color: #ef4444;
       }
 
-      .mode-option.active .mode-check {
-        opacity: 1;
+      .nav-box-text {
+        min-width: 0;
+        flex: 1;
       }
 
-      .mode-option strong {
-        font-size: 0.95rem;
-        font-weight: 700;
+      .nav-box-text strong {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.25;
       }
 
-      .mode-option span {
-        font-size: 0.8rem;
+      .nav-box-text span {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.75rem;
         color: #a1a1aa;
-        line-height: 1.45;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
+      .nav-box-chevron {
+        font-size: 0.74rem;
+        color: #71717a;
+        opacity: 0;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+
+      .settings-nav-box.active .nav-box-chevron {
+        opacity: 1;
+        color: #ffffff;
+      }
+
+      /* Right Content Card */
+      .settings-content-panel {
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        background: rgba(255, 255, 255, 0.025);
+        padding: 28px 28px 30px;
+        min-height: 360px;
+      }
+
+      .settings-panel {
+        display: none;
+        animation: panelFade 0.2s ease;
+      }
+
+      .settings-panel.active {
+        display: block;
+      }
+
+      @keyframes panelFade {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .panel-header {
+        padding-bottom: 18px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      }
+
+      .panel-header h2 {
+        margin: 0 0 6px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .panel-header p {
+        margin: 0;
+        font-size: 0.86rem;
+        color: #a1a1aa;
+        line-height: 1.55;
+      }
+
+      /* Account info grid */
+      .account-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .account-stat-card {
+        padding: 15px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .account-stat-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #71717a;
+        margin-bottom: 6px;
+      }
+
+      .account-stat-value {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #ffffff;
+        word-break: break-word;
+      }
+
+      .provider-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+
+      .provider-badge.google {
+        border-color: rgba(96, 165, 250, 0.35);
+        background: rgba(59, 130, 246, 0.12);
+        color: #93c5fd;
+      }
+
+      /* Toggle Rows */
       .pref-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 18px;
-        padding: 18px 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.09);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        padding: 16px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .pref-row:last-of-type {
+        border-bottom: none;
       }
 
       .pref-info strong {
         display: block;
-        font-size: 0.96rem;
+        font-size: 0.95rem;
         color: #ffffff;
         margin-bottom: 4px;
       }
 
       .pref-info span {
         display: block;
-        font-size: 0.84rem;
+        font-size: 0.83rem;
         color: #a1a1aa;
         line-height: 1.5;
       }
@@ -210,9 +367,41 @@
         background: #09090b;
       }
 
+      /* Study Year Selector */
+      .year-selector-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .year-chip {
+        padding: 12px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        color: #d4d4d8;
+        font-family: inherit;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        transition: border-color 0.18s ease, background 0.18s ease;
+      }
+
+      .year-chip:hover {
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+
+      .year-chip.active {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
       .settings-status {
-        margin-top: 18px;
-        font-size: 0.84rem;
+        margin-top: 16px;
+        font-size: 0.83rem;
         color: #86efac;
         min-height: 20px;
         opacity: 0;
@@ -224,21 +413,22 @@
       }
 
       .settings-note {
-        margin-top: 24px;
-        padding: 14px 16px;
+        margin-top: 18px;
+        padding: 13px 15px;
         border-left: 2px solid rgba(255, 255, 255, 0.35);
         background: rgba(255, 255, 255, 0.03);
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         color: #a1a1aa;
         line-height: 1.55;
+        border-radius: 0 10px 10px 0;
       }
 
+      /* Password Form & Google Notice */
       .pw-form {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 15px;
         max-width: 440px;
-        margin-top: 14px;
       }
 
       .pw-field label {
@@ -249,9 +439,17 @@
         color: #d4d4d8;
       }
 
-      .pw-field input {
+      .pw-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .pw-field input,
+      .danger-field input,
+      .danger-field select {
         width: 100%;
-        padding: 11px 14px;
+        padding: 11px 40px 11px 14px;
         border-radius: 11px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(255, 255, 255, 0.03);
@@ -262,8 +460,35 @@
         transition: border-color 0.2s ease;
       }
 
-      .pw-field input:focus {
+      .danger-field input,
+      .danger-field select {
+        padding-right: 14px;
+      }
+
+      .danger-field select option {
+        background: #121216;
+        color: #ffffff;
+      }
+
+      .pw-field input:focus,
+      .danger-field input:focus,
+      .danger-field select:focus {
         border-color: rgba(255, 255, 255, 0.6);
+      }
+
+      .pw-eye-btn {
+        position: absolute;
+        right: 10px;
+        background: transparent;
+        border: 0;
+        color: #a1a1aa;
+        cursor: pointer;
+        padding: 4px 6px;
+        font-size: 0.88rem;
+      }
+
+      .pw-eye-btn:hover {
+        color: #ffffff;
       }
 
       .pw-submit-btn {
@@ -285,31 +510,157 @@
         cursor: not-allowed;
       }
 
-      .pw-msg {
+      .pw-msg,
+      .danger-msg {
         font-size: 0.84rem;
         line-height: 1.45;
         display: none;
       }
 
-      .pw-msg.error {
+      .pw-msg.error,
+      .danger-msg.error {
         display: block;
         color: #fca5a5;
       }
 
-      .pw-msg.success {
+      .pw-msg.success,
+      .danger-msg.success {
         display: block;
         color: #86efac;
       }
 
-      @media (max-width: 720px) {
+      .google-pw-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 14px;
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        background: rgba(59, 130, 246, 0.08);
+      }
+
+      .google-pw-notice-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: rgba(59, 130, 246, 0.16);
+        color: #93c5fd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+      }
+
+      .google-pw-notice h3 {
+        margin: 0 0 6px;
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .google-pw-notice p {
+        margin: 0;
+        font-size: 0.86rem;
+        color: #d4d4d8;
+        line-height: 1.55;
+      }
+
+      /* Danger Zone */
+      .danger-warning-box {
+        padding: 16px 18px;
+        border-radius: 13px;
+        border: 1px solid rgba(248, 113, 113, 0.28);
+        background: rgba(248, 113, 113, 0.07);
+        margin-bottom: 18px;
+      }
+
+      .danger-warning-box strong {
+        display: block;
+        color: #fca5a5;
+        font-size: 0.92rem;
+        margin-bottom: 6px;
+      }
+
+      .danger-warning-box p {
+        margin: 0;
+        font-size: 0.83rem;
+        color: #d4d4d8;
+        line-height: 1.55;
+      }
+
+      .danger-form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 440px;
+      }
+
+      .danger-field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #d4d4d8;
+      }
+
+      .danger-delete-btn {
+        align-self: flex-start;
+        padding: 11px 22px;
+        border: 1px solid rgba(248, 113, 113, 0.45);
+        border-radius: 11px;
+        background: #dc2626;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, opacity 0.2s ease;
+      }
+
+      .danger-delete-btn:hover {
+        background: #b91c1c;
+      }
+
+      .danger-delete-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      @media (max-width: 820px) {
         .settings-shell {
-          padding: 90px 16px 56px;
+          padding: 90px 16px 64px;
         }
-        .viewer-mode-grid {
+        .settings-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .settings-layout {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        .settings-nav-boxes {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .nav-box-chevron {
+          display: none;
+        }
+        .account-grid {
           grid-template-columns: 1fr;
         }
-        .pref-row {
-          align-items: flex-start;
+        .year-selector-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 480px) {
+        .settings-nav-boxes {
+          grid-template-columns: 1fr;
+        }
+        .settings-content-panel {
+          padding: 20px 16px 24px;
         }
       }
     </style>
@@ -385,126 +736,379 @@
 
     <main class="settings-shell">
       <header class="settings-header">
-        <div class="settings-kicker">Student Preferences</div>
-        <h1>Study Settings</h1>
-        <p>
-          Keep your study workspace clean and distraction-free.
-        </p>
+        <div>
+          <div class="settings-kicker">Workspace &amp; Account</div>
+          <h1>Settings</h1>
+          <p>
+            Manage your profile, theme, study workspace, password, and account data.
+          </p>
+        </div>
+        <div class="settings-user-pill" id="headerUserPill">
+          <span class="settings-user-dot"></span>
+          <span id="headerUserLabel">Loading account...</span>
+        </div>
       </header>
 
-      <section class="settings-section" aria-labelledby="themeHeading">
-        <h2 class="settings-section-title" id="themeHeading">
-          Appearance &amp; Theme
-        </h2>
-        <div class="pref-row">
-          <div class="pref-info">
-            <strong>Invert Theme (Light Mode)</strong>
-            <span>
-              Inverts the monochrome dark interface into a clean light paper-style view across all pages. Turn off to restore default dark mode.
-            </span>
-          </div>
+      <div class="settings-layout">
+        <!-- Left Section: Compact Clickable Boxes -->
+        <aside class="settings-nav-boxes" aria-label="Settings Sections">
           <button
             type="button"
-            class="switch-btn"
-            id="invertThemeToggle"
-            role="switch"
-            aria-checked="false"
-            aria-label="Toggle Invert Light Theme"
-          ></button>
-        </div>
-      </section>
-
-      <section class="settings-section" aria-labelledby="minimalHeading">
-        <h2 class="settings-section-title" id="minimalHeading">
-          Focus &amp; Distraction-Free Mode
-        </h2>
-        <div class="pref-row">
-          <div class="pref-info">
-            <strong>Minimal Mode</strong>
-            <span>
-              Disables decorative glows, pulsing dots, and flipping avatar animations across BTechX for distraction-free exam prep.
+            class="settings-nav-box active"
+            data-tab="account"
+          >
+            <span class="nav-box-icon"><i class="fas fa-user"></i></span>
+            <span class="nav-box-text">
+              <strong>Account</strong>
+              <span>Profile &amp; login method</span>
             </span>
-          </div>
-          <button
-            type="button"
-            class="switch-btn"
-            id="minimalModeToggle"
-            role="switch"
-            aria-checked="false"
-            aria-label="Toggle Minimal Distraction-Free Mode"
-          ></button>
-        </div>
-
-        <div class="settings-status" id="settingsStatus" aria-live="polite"></div>
-
-        <div class="settings-note">
-          These study &amp; reader preferences are stored locally in your browser and stay saved even if you sign out and sign back in later.
-        </div>
-      </section>
-
-      <section
-        class="settings-section"
-        id="changePasswordSection"
-        aria-labelledby="passwordHeading"
-        style="display: none; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.1)"
-      >
-        <h2 class="settings-section-title" id="passwordHeading">
-          Account Security &mdash; Change Password
-        </h2>
-        <p class="settings-section-desc">
-          Update the password for your BTechX email account.
-        </p>
-
-        <form class="pw-form" id="changePasswordForm">
-          <div class="pw-field">
-            <label for="currentPw">Current Password</label>
-            <input type="password" id="currentPw" required minlength="6" autocomplete="current-password" />
-          </div>
-          <div class="pw-field">
-            <label for="newPw">New Password</label>
-            <input type="password" id="newPw" required minlength="6" autocomplete="new-password" />
-          </div>
-          <div class="pw-field">
-            <label for="confirmPw">Confirm New Password</label>
-            <input type="password" id="confirmPw" required minlength="6" autocomplete="new-password" />
-          </div>
-          <button type="submit" class="pw-submit-btn" id="pwSubmitBtn">
-            Update Password
+            <i class="fas fa-chevron-right nav-box-chevron"></i>
           </button>
-          <div class="pw-msg" id="pwMsg" aria-live="polite"></div>
-        </form>
-      </section>
+
+          <button
+            type="button"
+            class="settings-nav-box"
+            data-tab="appearance"
+          >
+            <span class="nav-box-icon"><i class="fas fa-palette"></i></span>
+            <span class="nav-box-text">
+              <strong>Appearance &amp; Theme</strong>
+              <span>Light mode &amp; minimal view</span>
+            </span>
+            <i class="fas fa-chevron-right nav-box-chevron"></i>
+          </button>
+
+          <button
+            type="button"
+            class="settings-nav-box"
+            data-tab="study"
+          >
+            <span class="nav-box-icon"><i class="fas fa-graduation-cap"></i></span>
+            <span class="nav-box-text">
+              <strong>Study Preferences</strong>
+              <span>Default year &amp; reader</span>
+            </span>
+            <i class="fas fa-chevron-right nav-box-chevron"></i>
+          </button>
+
+          <button
+            type="button"
+            class="settings-nav-box"
+            data-tab="password"
+          >
+            <span class="nav-box-icon"><i class="fas fa-key"></i></span>
+            <span class="nav-box-text">
+              <strong>Change Password</strong>
+              <span id="pwBoxSubtext">Security &amp; credentials</span>
+            </span>
+            <i class="fas fa-chevron-right nav-box-chevron"></i>
+          </button>
+
+          <button
+            type="button"
+            class="settings-nav-box danger-box"
+            data-tab="danger"
+          >
+            <span class="nav-box-icon"><i class="fas fa-trash-alt"></i></span>
+            <span class="nav-box-text">
+              <strong>Delete Account</strong>
+              <span>Archive &amp; deactivate</span>
+            </span>
+            <i class="fas fa-chevron-right nav-box-chevron"></i>
+          </button>
+        </aside>
+
+        <!-- Right Section: Active Panel -->
+        <section class="settings-content-panel">
+          <!-- 1. Account Panel -->
+          <div class="settings-panel active" id="panel-account">
+            <div class="panel-header">
+              <h2>Account &amp; Profile</h2>
+              <p>Your active BTechX identity and authentication status.</p>
+            </div>
+
+            <div class="account-grid">
+              <div class="account-stat-card">
+                <div class="account-stat-label">Full Name</div>
+                <div class="account-stat-value" id="accName">—</div>
+              </div>
+              <div class="account-stat-card">
+                <div class="account-stat-label">Email Address</div>
+                <div class="account-stat-value" id="accEmail">—</div>
+              </div>
+              <div class="account-stat-card">
+                <div class="account-stat-label">Sign-In Method</div>
+                <div class="account-stat-value" id="accProviderBadge">—</div>
+              </div>
+              <div class="account-stat-card">
+                <div class="account-stat-label">Password Status</div>
+                <div class="account-stat-value" id="accPasswordStatus">—</div>
+              </div>
+            </div>
+
+            <div class="settings-note">
+              Your study data and bookmarks stay isolated to your account so nothing ever mixes across users.
+            </div>
+          </div>
+
+          <!-- 2. Appearance & Theme Panel -->
+          <div class="settings-panel" id="panel-appearance">
+            <div class="panel-header">
+              <h2>Appearance &amp; Theme</h2>
+              <p>Customize how BTechX looks across all pages on this device.</p>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-info">
+                <strong>Invert Theme (Light Mode)</strong>
+                <span>
+                  Switches the monochrome dark interface into a clean light paper-style view across all pages.
+                </span>
+              </div>
+              <button
+                type="button"
+                class="switch-btn"
+                id="invertThemeToggle"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle Invert Light Theme"
+              ></button>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-info">
+                <strong>Minimal Mode (Distraction-Free)</strong>
+                <span>
+                  Disables decorative glows, pulsing dots, and flipping avatar animations for focused exam prep.
+                </span>
+              </div>
+              <button
+                type="button"
+                class="switch-btn"
+                id="minimalModeToggle"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle Minimal Distraction-Free Mode"
+              ></button>
+            </div>
+
+            <div class="settings-status" id="appearanceStatus" aria-live="polite"></div>
+          </div>
+
+          <!-- 3. Study Preferences Panel -->
+          <div class="settings-panel" id="panel-study">
+            <div class="panel-header">
+              <h2>Study Preferences</h2>
+              <p>Set your default B.Tech academic year for quick subject access.</p>
+            </div>
+
+            <div class="pref-info" style="margin-bottom: 8px">
+              <strong>Default Academic Year</strong>
+              <span>
+                Used to highlight your relevant subjects and notes automatically.
+              </span>
+            </div>
+
+            <div class="year-selector-grid" id="yearSelectorGrid">
+              <button type="button" class="year-chip" data-year="1">1st Year</button>
+              <button type="button" class="year-chip" data-year="2">2nd Year</button>
+              <button type="button" class="year-chip" data-year="3">3rd Year</button>
+              <button type="button" class="year-chip" data-year="4">4th Year</button>
+            </div>
+
+            <div class="settings-status" id="studyStatus" aria-live="polite"></div>
+
+            <div class="settings-note">
+              Preferences are saved locally in your browser and persist across sign-outs.
+            </div>
+          </div>
+
+          <!-- 4. Change Password Panel -->
+          <div class="settings-panel" id="panel-password">
+            <div class="panel-header">
+              <h2>Change Password</h2>
+              <p id="passwordPanelDesc">
+                Manage your account password and sign-in security.
+              </p>
+            </div>
+
+            <!-- Shown ONLY for Email / Create-Account users -->
+            <form class="pw-form" id="changePasswordForm" style="display: none">
+              <div class="pw-field">
+                <label for="currentPw">Current Password</label>
+                <div class="pw-input-wrap">
+                  <input
+                    type="password"
+                    id="currentPw"
+                    required
+                    minlength="6"
+                    autocomplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    class="pw-eye-btn"
+                    data-toggle-pw="currentPw"
+                    aria-label="Show or hide current password"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="pw-field">
+                <label for="newPw">New Password</label>
+                <div class="pw-input-wrap">
+                  <input
+                    type="password"
+                    id="newPw"
+                    required
+                    minlength="6"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="pw-eye-btn"
+                    data-toggle-pw="newPw"
+                    aria-label="Show or hide new password"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="pw-field">
+                <label for="confirmPw">Confirm New Password</label>
+                <div class="pw-input-wrap">
+                  <input
+                    type="password"
+                    id="confirmPw"
+                    required
+                    minlength="6"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="pw-eye-btn"
+                    data-toggle-pw="confirmPw"
+                    aria-label="Show or hide confirm password"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="pw-submit-btn" id="pwSubmitBtn">
+                Update Password
+              </button>
+              <div class="pw-msg" id="pwMsg" aria-live="polite"></div>
+            </form>
+
+            <!-- Shown for Google Login users (no password inputs) -->
+            <div class="google-pw-notice" id="googlePwNotice" style="display: none">
+              <div class="google-pw-notice-icon">
+                <i class="fab fa-google"></i>
+              </div>
+              <div>
+                <h3>Google Login &mdash; No Password Needed</h3>
+                <p>
+                  You are logged in through Google, so you are not eligible to change a password here and don&rsquo;t need one. Your account security is managed directly by Google.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Delete Account Panel -->
+          <div class="settings-panel" id="panel-danger">
+            <div class="panel-header">
+              <h2>Delete Account</h2>
+              <p>Deactivate your active BTechX account and archive your data.</p>
+            </div>
+
+            <div class="danger-warning-box">
+              <strong>What happens when you delete your account?</strong>
+              <p>
+                Your active profile will be removed and you will be signed out immediately. For emergency recovery (such as accidental deletion), a secure snapshot of your account is archived in our <strong>Deleted Users</strong> table.
+              </p>
+            </div>
+
+            <form class="danger-form" id="deleteAccountForm">
+              <div class="danger-field">
+                <label for="deleteReason">Reason for leaving (optional)</label>
+                <select id="deleteReason">
+                  <option value="">Select a reason (optional)</option>
+                  <option value="Graduated / Completed B.Tech">Graduated / Completed B.Tech</option>
+                  <option value="Switching to another email">Switching to another email</option>
+                  <option value="Privacy concerns">Privacy concerns</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="danger-field">
+                <label for="deleteConfirmInput">
+                  Type <strong>DELETE</strong> to confirm
+                </label>
+                <input
+                  type="text"
+                  id="deleteConfirmInput"
+                  placeholder="Type DELETE"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+              <button type="submit" class="danger-delete-btn" id="deleteAccountBtn">
+                Delete My Account
+              </button>
+              <div class="danger-msg" id="dangerMsg" aria-live="polite"></div>
+            </form>
+          </div>
+        </section>
+      </div>
     </main>
 
-    <script src="assets/js/nav.js?v=19.3"></script>
-    <script src="assets/js/version-check.js?v=19.3"></script>
+    <script src="assets/js/nav.js?v=21.2"></script>
+    <script src="assets/js/version-check.js?v=21.2"></script>
     <script>
       (function () {
-        function getUid() {
+        function getCachedUser() {
           try {
-            const raw = localStorage.getItem("btechx_user");
-            const u = raw ? JSON.parse(raw) : null;
-            return u && u.id ? String(u.id) : "";
+            return JSON.parse(localStorage.getItem("btechx_user") || "null");
           } catch (e) {
-            return "";
+            return null;
           }
         }
-        const uid = getUid();
+
+        const cached = getCachedUser();
+        const uid = cached && cached.id ? String(cached.id) : "";
         const MINIMAL_MODE_KEY = uid ? `btechx_minimal_mode_${uid}` : "btechx_minimal_mode_guest";
         const THEME_MODE_KEY = uid ? `btechx_light_theme_${uid}` : "btechx_light_theme_guest";
+        const YEAR_PREF_KEY = uid ? `btechx_study_year_${uid}` : "btechx_study_year_guest";
 
+        // 1. Left-side box tab switching
+        const navBoxes = document.querySelectorAll(".settings-nav-box[data-tab]");
+        const panels = document.querySelectorAll(".settings-panel");
+
+        function activateTab(tabName) {
+          navBoxes.forEach((b) => {
+            b.classList.toggle("active", b.dataset.tab === tabName);
+          });
+          panels.forEach((p) => {
+            p.classList.toggle("active", p.id === `panel-${tabName}`);
+          });
+        }
+
+        navBoxes.forEach((box) => {
+          box.addEventListener("click", () => {
+            activateTab(box.dataset.tab);
+          });
+        });
+
+        // 2. Theme & Minimal Mode toggles
         const themeBtn = document.getElementById("invertThemeToggle");
         const minimalBtn = document.getElementById("minimalModeToggle");
-        const statusEl = document.getElementById("settingsStatus");
-        let statusTimer = null;
+        const appearanceStatus = document.getElementById("appearanceStatus");
+        let appTimer = null;
 
-        function showSaved(msg) {
-          statusEl.textContent = msg;
-          statusEl.classList.add("visible");
-          if (statusTimer) clearTimeout(statusTimer);
-          statusTimer = setTimeout(() => {
-            statusEl.classList.remove("visible");
-          }, 2200);
+        function showStatus(el, msg, timerRef) {
+          el.textContent = msg;
+          el.classList.add("visible");
+          if (timerRef) clearTimeout(timerRef);
+          return setTimeout(() => el.classList.remove("visible"), 2200);
         }
 
         function syncThemeUI() {
@@ -523,10 +1127,10 @@
           const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
           localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
           syncThemeUI();
-          showSaved(
-            next
-              ? "Invert Theme (Light Mode) enabled across all pages."
-              : "Default Monochrome Dark theme restored.",
+          appTimer = showStatus(
+            appearanceStatus,
+            next ? "Light Mode enabled across all pages." : "Default Dark Mode restored.",
+            appTimer,
           );
         });
 
@@ -534,42 +1138,117 @@
           const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
           localStorage.setItem(MINIMAL_MODE_KEY, next ? "1" : "0");
           syncMinimalModeUI();
-          showSaved(
-            next
-              ? "Minimal Mode enabled: distraction-free workspace active."
-              : "Minimal Mode disabled: standard animations restored.",
+          appTimer = showStatus(
+            appearanceStatus,
+            next ? "Minimal Mode enabled: distraction-free view active." : "Minimal Mode disabled.",
+            appTimer,
           );
         });
 
         syncThemeUI();
         syncMinimalModeUI();
 
-        // Show Change Password ONLY for email/Create-Account logins (hide for Google logins)
-        const pwSection = document.getElementById("changePasswordSection");
-        const pwForm = document.getElementById("changePasswordForm");
-        const pwSubmitBtn = document.getElementById("pwSubmitBtn");
-        const pwMsg = document.getElementById("pwMsg");
+        // 3. Study Preferences (Default Year)
+        const yearChips = document.querySelectorAll(".year-chip[data-year]");
+        const studyStatus = document.getElementById("studyStatus");
+        let studyTimer = null;
 
-        function applyProviderVisibility(userObj) {
-          if (!pwSection) return;
-          const provider = userObj && userObj.provider ? String(userObj.provider).toLowerCase() : "email";
-          pwSection.style.display = provider === "google" ? "none" : "block";
+        function syncYearUI(defaultYear) {
+          const saved = localStorage.getItem(YEAR_PREF_KEY) || String(defaultYear || "1");
+          yearChips.forEach((chip) => {
+            chip.classList.toggle("active", chip.dataset.year === saved);
+          });
         }
 
-        try {
-          const cachedUser = JSON.parse(localStorage.getItem("btechx_user") || "null");
-          if (cachedUser) applyProviderVisibility(cachedUser);
-        } catch (e) {}
+        yearChips.forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const yr = chip.dataset.year;
+            localStorage.setItem(YEAR_PREF_KEY, yr);
+            syncYearUI(yr);
+            studyTimer = showStatus(
+              studyStatus,
+              `Default study year updated to Year ${yr}.`,
+              studyTimer,
+            );
+          });
+        });
+
+        // 4. Password eye toggles
+        document.querySelectorAll(".pw-eye-btn[data-toggle-pw]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const input = document.getElementById(btn.dataset.togglePw);
+            if (!input) return;
+            const isPw = input.type === "password";
+            input.type = isPw ? "text" : "password";
+            const icon = btn.querySelector("i");
+            if (icon) {
+              icon.className = isPw ? "fas fa-eye-slash" : "fas fa-eye";
+            }
+          });
+        });
+
+        // 5. Populate Account & Provider Visibility (Google vs Email)
+        const pwForm = document.getElementById("changePasswordForm");
+        const googlePwNotice = document.getElementById("googlePwNotice");
+        const pwBoxSubtext = document.getElementById("pwBoxSubtext");
+        const passwordPanelDesc = document.getElementById("passwordPanelDesc");
+
+        function applyUserToUI(userObj) {
+          if (!userObj) return;
+          const provider = String(userObj.provider || "email").toLowerCase();
+          const isGoogle = provider === "google";
+          const pwStatusText = userObj.password_status || (isGoogle ? "Google Login" : "Password Set");
+
+          document.getElementById("headerUserLabel").textContent =
+            userObj.name || userObj.email || "Student";
+          document.getElementById("accName").textContent = userObj.name || "Student";
+          document.getElementById("accEmail").textContent = userObj.email || "—";
+
+          const badgeEl = document.getElementById("accProviderBadge");
+          badgeEl.innerHTML = isGoogle
+            ? '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>'
+            : '<span class="provider-badge"><i class="fas fa-envelope"></i> Email &amp; Password</span>';
+
+          document.getElementById("accPasswordStatus").textContent = isGoogle
+            ? "Google Login (No password required)"
+            : pwStatusText;
+
+          if (isGoogle) {
+            pwForm.style.display = "none";
+            googlePwNotice.style.display = "flex";
+            pwBoxSubtext.textContent = "Google Login active";
+            passwordPanelDesc.textContent =
+              "Password changes are disabled for Google Sign-In accounts.";
+          } else {
+            googlePwNotice.style.display = "none";
+            pwForm.style.display = "flex";
+            pwBoxSubtext.textContent = "Update account password";
+            passwordPanelDesc.textContent =
+              "Update the password for your BTechX email account.";
+          }
+
+          syncYearUI(userObj.year || 1);
+        }
+
+        if (cached) {
+          applyUserToUI(cached);
+        } else {
+          syncYearUI(1);
+        }
 
         fetch("/api/auth/me")
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
             if (data && data.user) {
               localStorage.setItem("btechx_user", JSON.stringify(data.user));
-              applyProviderVisibility(data.user);
+              applyUserToUI(data.user);
             }
           })
           .catch(() => {});
+
+        // 6. Change Password Submit (Email accounts only)
+        const pwSubmitBtn = document.getElementById("pwSubmitBtn");
+        const pwMsg = document.getElementById("pwMsg");
 
         if (pwForm) {
           pwForm.addEventListener("submit", async (e) => {
@@ -604,6 +1283,52 @@
               pwMsg.textContent = err.message || "Could not update password.";
             } finally {
               pwSubmitBtn.disabled = false;
+            }
+          });
+        }
+
+        // 7. Delete Account Submit (Archives to deleted_users & signs out)
+        const deleteForm = document.getElementById("deleteAccountForm");
+        const deleteBtn = document.getElementById("deleteAccountBtn");
+        const dangerMsg = document.getElementById("dangerMsg");
+
+        if (deleteForm) {
+          deleteForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            dangerMsg.className = "danger-msg";
+            dangerMsg.textContent = "";
+
+            const confirm_text = document.getElementById("deleteConfirmInput").value.trim();
+            const reason = document.getElementById("deleteReason").value.trim();
+
+            if (confirm_text.toUpperCase() !== "DELETE") {
+              dangerMsg.className = "danger-msg error";
+              dangerMsg.textContent = "Please type DELETE in capital letters to confirm.";
+              return;
+            }
+
+            deleteBtn.disabled = true;
+            try {
+              const res = await fetch("/api/auth/delete-account", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ confirm_text, reason }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.detail || "Could not delete account.");
+
+              localStorage.removeItem("btechx_user");
+              localStorage.removeItem("btechx_token");
+              dangerMsg.className = "danger-msg success";
+              dangerMsg.textContent =
+                data.message || "Account deleted and archived safely. Redirecting...";
+              setTimeout(() => {
+                window.location.href = "login.html";
+              }, 1100);
+            } catch (err) {
+              dangerMsg.className = "danger-msg error";
+              dangerMsg.textContent = err.message || "Could not delete account.";
+              deleteBtn.disabled = false;
             }
           });
         }

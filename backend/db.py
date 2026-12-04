@@ -1,3 +1,4 @@
+import json
 import os
 from contextlib import contextmanager
 from typing import Optional
@@ -8,6 +9,41 @@ from psycopg2.pool import ThreadedConnectionPool
 from backend.config import SUPABASE_URL, is_supabase_configured
 
 _POOL: Optional[ThreadedConnectionPool] = None
+_SCHEMA_VERIFIED = False
+
+
+def _ensure_extended_schema(cur) -> None:
+    global _SCHEMA_VERIFIED
+    if _SCHEMA_VERIFIED:
+        return
+    cur.execute(
+        """
+        ALTER TABLE public.profiles
+            ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'email',
+            ADD COLUMN IF NOT EXISTS password_status TEXT NOT NULL DEFAULT 'Password Set';
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS public.deleted_users (
+            id BIGSERIAL PRIMARY KEY,
+            original_user_id TEXT NOT NULL,
+            name TEXT NOT NULL DEFAULT '',
+            email TEXT NOT NULL,
+            year SMALLINT NOT NULL DEFAULT 1,
+            role TEXT NOT NULL DEFAULT 'student',
+            auth_provider TEXT NOT NULL DEFAULT 'email',
+            password_status TEXT NOT NULL DEFAULT '',
+            reason TEXT NOT NULL DEFAULT '',
+            user_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users(email);
+        CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users(original_user_id);
+        ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
+        """
+    )
+    _SCHEMA_VERIFIED = True
 
 
 def _get_db_host() -> str:
@@ -73,25 +109,31 @@ def record_auth_activity(
     name: str = "",
     year: int = 1,
     ip_address: str = "",
+    provider: str = "email",
 ) -> None:
     if not is_db_configured():
         return
+    norm_provider = "google" if str(provider).lower() == "google" else "email"
+    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
     try:
         with get_db_conn() as conn:
             if conn is None:
                 return
             with conn.cursor() as cur:
+                _ensure_extended_schema(cur)
                 if user_id:
                     cur.execute(
                         """
-                        INSERT INTO public.profiles (id, name, email, year)
-                        VALUES (%s::uuid, %s, %s, %s)
+                        INSERT INTO public.profiles (id, name, email, year, auth_provider, password_status)
+                        VALUES (%s::uuid, %s, %s, %s, %s, %s)
                         ON CONFLICT (id) DO UPDATE
                           SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                               year = EXCLUDED.year,
+                              auth_provider = EXCLUDED.auth_provider,
+                              password_status = EXCLUDED.password_status,
                               updated_at = NOW();
                         """,
-                        (user_id, name, email, year),
+                        (user_id, name, email, year, norm_provider, pw_status),
                     )
                     cur.execute(
                         """
@@ -112,24 +154,35 @@ def record_auth_activity(
         pass
 
 
-def ensure_user_profile(user_id: str, name: str, email: str, year: int = 1) -> None:
+def ensure_user_profile(
+    user_id: str,
+    name: str,
+    email: str,
+    year: int = 1,
+    provider: str = "email",
+) -> None:
     if not is_db_configured() or not user_id:
         return
+    norm_provider = "google" if str(provider).lower() == "google" else "email"
+    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
     try:
         with get_db_conn() as conn:
             if conn is None:
                 return
             with conn.cursor() as cur:
+                _ensure_extended_schema(cur)
                 cur.execute(
                     """
-                    INSERT INTO public.profiles (id, name, email, year)
-                    VALUES (%s::uuid, %s, %s, %s)
+                    INSERT INTO public.profiles (id, name, email, year, auth_provider, password_status)
+                    VALUES (%s::uuid, %s, %s, %s, %s, %s)
                     ON CONFLICT (id) DO UPDATE
                       SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                           year = EXCLUDED.year,
+                          auth_provider = EXCLUDED.auth_provider,
+                          password_status = EXCLUDED.password_status,
                           updated_at = NOW();
                     """,
-                    (user_id, name, email, year),
+                    (user_id, name, email, year, norm_provider, pw_status),
                 )
                 cur.execute(
                     """
@@ -141,6 +194,82 @@ def ensure_user_profile(user_id: str, name: str, email: str, year: int = 1) -> N
                 )
     except Exception:
         pass
+
+
+def archive_deleted_user(
+    user_id: str,
+    email: str,
+    name: str = "",
+    year: int = 1,
+    provider: str = "email",
+    reason: str = "",
+    snapshot: Optional[dict] = None,
+) -> bool:
+    """Archive user data to public.deleted_users for emergency recovery, then remove active rows."""
+    if not is_db_configured():
+        return False
+    norm_provider = "google" if str(provider).lower() == "google" else "email"
+    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    full_snapshot = dict(snapshot or {})
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return False
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _ensure_extended_schema(cur)
+                role = "student"
+                if user_id:
+                    try:
+                        cur.execute("SELECT * FROM public.profiles WHERE id = %s::uuid;", (user_id,))
+                        prof = cur.fetchone()
+                        if prof:
+                            role = prof.get("role") or role
+                            name = name or prof.get("name", "")
+                            year = int(prof.get("year") or year)
+                            full_snapshot["profile"] = {k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v for k, v in dict(prof).items()}
+                        cur.execute("SELECT * FROM public.user_preferences WHERE user_id = %s::uuid;", (user_id,))
+                        prefs = cur.fetchone()
+                        if prefs:
+                            full_snapshot["preferences"] = {k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v for k, v in dict(prefs).items()}
+                        cur.execute("SELECT * FROM public.user_bookmarks WHERE user_id = %s::uuid;", (user_id,))
+                        bms = cur.fetchall()
+                        if bms:
+                            full_snapshot["bookmarks"] = [
+                                {k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v for k, v in dict(row).items()}
+                                for row in bms
+                            ]
+                    except Exception:
+                        pass
+
+                cur.execute(
+                    """
+                    INSERT INTO public.deleted_users
+                        (original_user_id, name, email, year, role, auth_provider, password_status, reason, user_snapshot)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb);
+                    """,
+                    (
+                        str(user_id or ""),
+                        name,
+                        email,
+                        int(year or 1),
+                        role,
+                        norm_provider,
+                        pw_status,
+                        reason,
+                        json.dumps(full_snapshot),
+                    ),
+                )
+
+                if user_id:
+                    try:
+                        cur.execute("DELETE FROM public.user_bookmarks WHERE user_id = %s::uuid;", (user_id,))
+                        cur.execute("DELETE FROM public.user_preferences WHERE user_id = %s::uuid;", (user_id,))
+                        cur.execute("DELETE FROM public.profiles WHERE id = %s::uuid;", (user_id,))
+                    except Exception:
+                        pass
+        return True
+    except Exception:
+        return False
 
 
 def log_auth_event(

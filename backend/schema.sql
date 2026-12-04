@@ -7,9 +7,27 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     email TEXT NOT NULL UNIQUE,
     year SMALLINT NOT NULL DEFAULT 1 CHECK (year BETWEEN 1 AND 4),
     role TEXT NOT NULL DEFAULT 'student',
+    auth_provider TEXT NOT NULL DEFAULT 'email',
+    password_status TEXT NOT NULL DEFAULT 'Password Set',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS public.deleted_users (
+    id BIGSERIAL PRIMARY KEY,
+    original_user_id TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL,
+    year SMALLINT NOT NULL DEFAULT 1,
+    role TEXT NOT NULL DEFAULT 'student',
+    auth_provider TEXT NOT NULL DEFAULT 'email',
+    password_status TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL DEFAULT '',
+    user_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+    deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users(email);
+CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users(original_user_id);
 
 CREATE TABLE IF NOT EXISTS public.user_preferences (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -84,6 +102,7 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_bookmarks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.auth_activity_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
 
 -- Profiles policies
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;

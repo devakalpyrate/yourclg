@@ -13,12 +13,20 @@ from urllib.parse import quote
 from fastapi import APIRouter, BackgroundTasks, Cookie, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from backend.config import BASE_DIR, LOCAL_AUTH_SECRET, SUPABASE_ANON_KEY, SUPABASE_URL, is_supabase_configured
-from backend.db import record_auth_activity
+from backend.config import (
+    BASE_DIR,
+    LOCAL_AUTH_SECRET,
+    SUPABASE_ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_URL,
+    is_supabase_configured,
+)
+from backend.db import archive_deleted_user, record_auth_activity
 from backend.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 LOCAL_USERS_FILE = BASE_DIR / "backend" / ".local_users.json"
+LOCAL_DELETED_USERS_FILE = BASE_DIR / "backend" / ".deleted_users.json"
 TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
 _RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
 _TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
@@ -47,12 +55,14 @@ def verify_access_token(
     if session_cookie:
         session_payload = _verify_local_token(session_cookie)
         if session_payload:
+            provider = str(session_payload.get("provider", "email")).lower()
             return {
                 "id": session_payload.get("id", ""),
                 "name": session_payload.get("name", ""),
                 "email": session_payload.get("email", ""),
                 "year": session_payload.get("year", 1),
-                "provider": session_payload.get("provider", "email"),
+                "provider": provider,
+                "password_status": "Google Login" if provider == "google" else "Password Set",
                 "sid": session_payload.get("sid", ""),
             }
 
@@ -71,12 +81,14 @@ def verify_access_token(
                 if user_obj:
                     meta = getattr(user_obj, "user_metadata", {}) or {}
                     app_meta = getattr(user_obj, "app_metadata", {}) or {}
+                    provider = str(app_meta.get("provider", "email")).lower()
                     user_dict = {
                         "id": getattr(user_obj, "id", ""),
                         "name": meta.get("name", "") or meta.get("full_name", ""),
                         "email": getattr(user_obj, "email", ""),
                         "year": meta.get("year", 1),
-                        "provider": app_meta.get("provider", "email"),
+                        "provider": provider,
+                        "password_status": "Google Login" if provider == "google" else "Password Set",
                     }
                     if len(_TOKEN_CACHE) > 500:
                         _TOKEN_CACHE.clear()
@@ -140,6 +152,11 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=6, max_length=128)
 
 
+class DeleteAccountRequest(BaseModel):
+    confirm_text: str = Field(default="", max_length=20)
+    reason: str = Field(default="", max_length=300)
+
+
 def _normalize_email(email: str) -> str:
     clean = email.strip().lower()
     if "@" not in clean or "." not in clean.split("@")[-1]:
@@ -158,6 +175,19 @@ def _load_local_users() -> dict:
 
 def _save_local_users(users: dict) -> None:
     LOCAL_USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
+
+
+def _append_local_deleted_user(entry: dict) -> None:
+    existing = []
+    if LOCAL_DELETED_USERS_FILE.exists():
+        try:
+            existing = json.loads(LOCAL_DELETED_USERS_FILE.read_text(encoding="utf-8"))
+            if not isinstance(existing, list):
+                existing = []
+        except Exception:
+            existing = []
+    existing.append(entry)
+    LOCAL_DELETED_USERS_FILE.write_text(json.dumps(existing, indent=2), encoding="utf-8")
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -286,6 +316,7 @@ def signup(
                 "email": email,
                 "year": payload.year,
                 "provider": "email",
+                "password_status": "Password Set",
             }
             ip = request.client.host if request.client else ""
             background_tasks.add_task(
@@ -296,6 +327,7 @@ def signup(
                 name,
                 payload.year,
                 ip,
+                "email",
             )
             token = getattr(session_obj, "access_token", "") if session_obj else ""
             refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
@@ -364,6 +396,7 @@ def login(
                 "email": getattr(user_obj, "email", email),
                 "year": meta.get("year", 1),
                 "provider": "email",
+                "password_status": "Password Set",
             }
             token = getattr(session_obj, "access_token", "")
             refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
@@ -383,6 +416,7 @@ def login(
                 user_data["name"],
                 user_data["year"],
                 ip,
+                "email",
             )
             return {
                 "ok": True,
@@ -504,6 +538,7 @@ def oauth_session(
             "email": email,
             "year": int(meta.get("year") or 1),
             "provider": "google",
+            "password_status": "Google Login",
         }
         _set_auth_cookie(
             response,
@@ -524,6 +559,7 @@ def oauth_session(
             name,
             user_data["year"],
             ip,
+            "google",
         )
         created_at = getattr(user_obj, "created_at", None)
         last_sign_in = getattr(user_obj, "last_sign_in_at", None)
@@ -618,3 +654,88 @@ def change_password(
     record["password_hash"] = _hash_password(payload.new_password)
     _save_local_users(users)
     return {"ok": True, "message": "Password updated successfully."}
+
+
+@router.post("/delete-account")
+def delete_account(
+    payload: DeleteAccountRequest,
+    request: Request,
+    response: Response,
+    btechx_token: Optional[str] = Cookie(default=None),
+    btechx_session: Optional[str] = Cookie(default=None),
+    btechx_refresh: Optional[str] = Cookie(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    _check_rate_limit(request, "delete_account", limit=5, window_s=60)
+    token = _extract_token(authorization, btechx_token)
+    user = verify_access_token(token, btechx_session, btechx_refresh)
+    if not user or not user.get("email"):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    if payload.confirm_text.strip().upper() != "DELETE":
+        raise HTTPException(status_code=400, detail="Please type DELETE to confirm account deletion.")
+
+    email = str(user.get("email", "")).strip().lower()
+    user_id = str(user.get("id", ""))
+    name = str(user.get("name", ""))
+    year = int(user.get("year") or 1)
+    provider = str(user.get("provider", "email")).lower()
+    pw_status = "Google Login" if provider == "google" else "Password Set"
+    reason = payload.reason.strip()
+
+    # 1. Archive into PostgreSQL deleted_users table (if DB configured)
+    archive_deleted_user(
+        user_id=user_id,
+        email=email,
+        name=name,
+        year=year,
+        provider=provider,
+        reason=reason,
+        snapshot={"user": user},
+    )
+
+    # 2. Archive into local deleted_users fallback and remove from active local users
+    users = _load_local_users()
+    local_record = users.pop(email, None)
+    if local_record is not None:
+        _save_local_users(users)
+    _append_local_deleted_user(
+        {
+            "original_user_id": user_id,
+            "email": email,
+            "name": name,
+            "year": year,
+            "auth_provider": provider,
+            "password_status": pw_status,
+            "reason": reason,
+            "deleted_at": int(time.time()),
+            "local_record": local_record or {},
+        }
+    )
+
+    # 3. Best-effort removal from Supabase Auth active users if service role key is set
+    if SUPABASE_SERVICE_ROLE_KEY and SUPABASE_URL and user_id:
+        try:
+            req = urllib.request.Request(
+                f"{SUPABASE_URL.rstrip('/')}/auth/v1/admin/users/{quote(user_id, safe='')}",
+                method="DELETE",
+                headers={
+                    "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                    "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8):
+                pass
+        except Exception:
+            pass
+
+    # 4. Invalidate token cache and clear session cookies
+    if token:
+        _TOKEN_CACHE.pop(hashlib.sha256(token.encode("utf-8")).hexdigest(), None)
+    response.delete_cookie(key="btechx_token", path="/")
+    response.delete_cookie(key="btechx_session", path="/")
+    response.delete_cookie(key="btechx_refresh", path="/")
+    return {
+        "ok": True,
+        "message": "Your account has been removed from active access and safely archived in Deleted Users.",
+    }
