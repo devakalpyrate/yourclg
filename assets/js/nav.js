@@ -750,7 +750,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <feMergeNode in="displaced" />
           </feMerge>
         </filter>
-        <g id="foot-paint-shape" class="paint-base">
+        <g id="foot-paint-shape" class="paint-base" fill="#ffffff" style="fill: #ffffff;">
           <ellipse cx="32" cy="26" rx="13" ry="16" transform="rotate(-6 32 26)" />
           <ellipse cx="56" cy="22" rx="7.5" ry="10.5" transform="rotate(2 56 22)" />
           <ellipse cx="74" cy="28" rx="6.5" ry="9" transform="rotate(8 74 28)" />

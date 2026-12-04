@@ -2855,7 +2855,6 @@ html.btx-skip #btx-intro {
 .padchinha-mini .footprint-svg {
   width: 44%;
   height: auto;
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.45));
 }
 
 .padchinha-mini .paint-base {
@@ -3161,7 +3160,6 @@ html.btechx-light-theme {
 html.btechx-light-theme img,
 html.btechx-light-theme video,
 html.btechx-light-theme iframe,
-html.btechx-light-theme canvas,
-html.btechx-light-theme .padchinha-mini {
+html.btechx-light-theme canvas {
   filter: invert(1) hue-rotate(180deg);
 }
