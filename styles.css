@@ -3175,6 +3175,23 @@ html.btx-skip #btx-intro {
   }
 }
 
+.navbar-links a[href*="paper.html"],
+.navbar-links a[href*="articles.html"],
+.mobile-menu-panel a[href*="paper.html"],
+.mobile-menu-panel a[href*="articles.html"] {
+  display: none !important;
+}
+
+html.btechx-authed .navbar-links a[href*="paper.html"],
+html.btechx-authed .navbar-links a[href*="articles.html"] {
+  display: inline-block !important;
+}
+
+html.btechx-authed .mobile-menu-panel a[href*="paper.html"],
+html.btechx-authed .mobile-menu-panel a[href*="articles.html"] {
+  display: flex !important;
+}
+
 /* Minimal Distraction-Free Mode */
 html.btechx-minimal #btx-intro {
   display: none !important;

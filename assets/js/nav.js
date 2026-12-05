@@ -641,6 +641,10 @@ function getBTechXActiveUid() {
     document.querySelectorAll('a[target="_blank"]').forEach(applyRelTokens);
   }
 
+  if (getAuthUser()) {
+    document.documentElement.classList.add("btechx-authed");
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", scanLinks);
   } else {
@@ -742,15 +746,16 @@ function getBTechXActiveUid() {
   }
 
   function hideProtectedLinksIfGuest(isLoggedIn) {
+    document.documentElement.classList.toggle("btechx-authed", Boolean(isLoggedIn));
     if (isLoggedIn) return;
     document
       .querySelectorAll('a[href*="paper.html"], a[href*="articles.html"]')
       .forEach((el) => {
         const li = el.closest("li");
         if (li) {
-          li.style.display = "none";
+          li.remove();
         } else {
-          el.style.display = "none";
+          el.remove();
         }
       });
   }
@@ -1097,6 +1102,10 @@ function getBTechXActiveUid() {
         mobilePanel.appendChild(section);
       }
     }
+  }
+
+  if (getAuthUser()) {
+    document.documentElement.classList.add("btechx-authed");
   }
 
   if (document.readyState === "loading") {
