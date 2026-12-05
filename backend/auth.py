@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import smtplib
 import ssl
@@ -15,14 +16,17 @@ from typing import Optional
 from collections import defaultdict
 import urllib.request
 import urllib.error
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from fastapi import APIRouter, BackgroundTasks, Cookie, Header, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from backend.config import (
     BASE_DIR,
     GMAIL_APP_PASSWORD,
     GMAIL_USER,
+    GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET,
     LOCAL_AUTH_SECRET,
     SUPABASE_ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY,
@@ -757,16 +761,182 @@ def logout(response: Response):
     return {"ok": True}
 
 
+def _get_public_base_url(request: Request) -> str:
+    xf_host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
+    xf_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip()
+    if xf_host:
+        proto = xf_proto or ("https" if os.getenv("VERCEL") else request.url.scheme)
+        return f"{proto}://{xf_host}".rstrip("/")
+    return str(request.base_url).rstrip("/")
+
+
+def _sanitize_next_target(raw_next: str) -> str:
+    n = (raw_next or "").strip()
+    if n and not n.startswith("/") and "//" not in n and "\\" not in n and re.fullmatch(r"[a-zA-Z0-9_.\-/?=&]+", n):
+        return n
+    return ""
+
+
 @router.get("/google")
-def google_oauth_url(request: Request, next: str = ""):
+def google_oauth_url(request: Request, response: Response, next: str = ""):
+    if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
+        base_url = _get_public_base_url(request)
+        redirect_uri = f"{base_url}/api/auth/google/callback"
+        safe_next = _sanitize_next_target(next)
+        nonce = secrets.token_hex(10)
+        state_token = _create_local_token({"oauth_nonce": nonce, "next": safe_next}, ttl_seconds=600)
+        is_https = bool(os.getenv("VERCEL")) or base_url.startswith("https://")
+        response.set_cookie(
+            key="btechx_oauth_state",
+            value=nonce,
+            httponly=True,
+            secure=is_https,
+            samesite="lax",
+            max_age=600,
+            path="/",
+        )
+        params = urlencode(
+            {
+                "client_id": GOOGLE_CLIENT_ID,
+                "redirect_uri": redirect_uri,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "state": state_token,
+                "prompt": "select_account",
+                "access_type": "online",
+            }
+        )
+        return {"ok": True, "url": f"https://accounts.google.com/o/oauth2/v2/auth?{params}"}
+
     if not is_supabase_configured():
-        raise HTTPException(status_code=503, detail="Google login requires Supabase configuration.")
-    base_url = str(request.base_url).rstrip("/")
+        raise HTTPException(status_code=503, detail="Google login is not configured.")
+    base_url = _get_public_base_url(request)
     redirect_to = f"{base_url}/login.html"
     if next:
         redirect_to += f"?next={quote(next, safe='')}"
     auth_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/authorize?provider=google&redirect_to={quote(redirect_to, safe='')}"
     return {"ok": True, "url": auth_url}
+
+
+@router.get("/google/callback")
+def google_oauth_callback(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+    btechx_oauth_state: Optional[str] = Cookie(default=None),
+):
+    if error or not code or not state or not btechx_oauth_state:
+        resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
+
+    state_payload = _verify_local_token(state)
+    if not state_payload or not hmac.compare_digest(
+        str(state_payload.get("oauth_nonce", "")), str(btechx_oauth_state)
+    ):
+        resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
+
+    safe_next = _sanitize_next_target(str(state_payload.get("next", "")))
+    base_url = _get_public_base_url(request)
+    redirect_uri = f"{base_url}/api/auth/google/callback"
+
+    try:
+        token_req = urllib.request.Request(
+            "https://oauth2.googleapis.com/token",
+            data=urlencode(
+                {
+                    "code": code,
+                    "client_id": GOOGLE_CLIENT_ID,
+                    "client_secret": GOOGLE_CLIENT_SECRET,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
+                }
+            ).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(token_req, timeout=8) as token_resp:
+            token_data = json.loads(token_resp.read().decode("utf-8"))
+        google_access = token_data.get("access_token", "")
+        if not google_access:
+            raise ValueError("Missing access token")
+
+        info_req = urllib.request.Request(
+            "https://openidconnect.googleapis.com/v1/userinfo",
+            headers={"Authorization": f"Bearer {google_access}"},
+        )
+        with urllib.request.urlopen(info_req, timeout=8) as info_resp:
+            g_user = json.loads(info_resp.read().decode("utf-8"))
+    except Exception:
+        resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
+
+    email = str(g_user.get("email", "")).strip().lower()
+    if not email:
+        resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
+
+    prof_info = get_profile_auth_info(email)
+    has_profile = bool(prof_info and prof_info.get("id"))
+    uid = prof_info["id"] if has_profile else str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+    name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
+    terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
+    year_val = 1
+
+    users = _load_local_users()
+    local_rec = users.get(email)
+    if local_rec and not prof_info:
+        terms_accepted = bool(local_rec.get("terms_accepted", False))
+        uid = local_rec.get("id") or uid
+        year_val = int(local_rec.get("year") or 1)
+    elif not prof_info and not local_rec:
+        users[email] = {
+            "id": uid,
+            "name": name,
+            "email": email,
+            "year": year_val,
+            "provider": "google",
+            "terms_accepted": False,
+        }
+        try:
+            _save_local_users(users)
+        except Exception:
+            pass
+
+    user_data = {
+        "id": uid,
+        "name": name,
+        "email": email,
+        "year": year_val,
+        "provider": "google",
+        "login_method": "google",
+        "terms_accepted": terms_accepted,
+    }
+    session_token = _create_local_token(user_data)
+    target_url = "/login.html?google_done=1"
+    if safe_next:
+        target_url += f"&next={quote(safe_next, safe='')}"
+
+    resp = RedirectResponse(url=target_url, status_code=302)
+    resp.delete_cookie(key="btechx_oauth_state", path="/")
+    _set_auth_cookie(resp, session_token, user_data)
+    _TOKEN_CACHE[hashlib.sha256(session_token.encode("utf-8")).hexdigest()] = (
+        time.time() + _TOKEN_CACHE_TTL_S,
+        user_data,
+    )
+
+    ip = request.client.host if request.client else ""
+    if has_profile:
+        background_tasks.add_task(record_auth_activity, uid, email, "login", name, year_val, ip, "google")
+    else:
+        background_tasks.add_task(_ensure_supabase_and_record, uid, email, name, year_val, ip, "google")
+    return resp
 
 
 @router.post("/oauth-session")

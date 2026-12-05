@@ -420,8 +420,36 @@
           modal.showModal();
         }
 
-        /* Google OAuth callback (#access_token=...&refresh_token=...) */
+        /* Direct Google OAuth (?google_done=1) OR legacy hash callback (#access_token=...) */
         function handleOAuthCallback() {
+          const searchParams = new URLSearchParams(window.location.search);
+          if (searchParams.get("google_error") === "1") {
+            searchParams.delete("google_error");
+            const cleanQ = searchParams.toString();
+            history.replaceState(null, "", window.location.pathname + (cleanQ ? `?${cleanQ}` : ""));
+            showMessage("error", "Google sign in was cancelled or failed. Please try again.");
+            return false;
+          }
+
+          if (searchParams.get("google_done") === "1") {
+            searchParams.delete("google_done");
+            const cleanQ = searchParams.toString();
+            history.replaceState(null, "", window.location.pathname + (cleanQ ? `?${cleanQ}` : ""));
+            showMessage("success", "Finishing Google sign in…");
+            api("/api/auth/me", undefined, "Google sign in failed. Try again.")
+              .then((data) =>
+                completeWithTermsCheck(
+                  {
+                    user: data.user,
+                    terms_accepted: Boolean(data.user && data.user.terms_accepted),
+                  },
+                  "",
+                ),
+              )
+              .catch((err) => showMessage("error", err.message));
+            return true;
+          }
+
           const hash = new URLSearchParams(window.location.hash.slice(1));
           const accessToken = hash.get("access_token");
           if (!accessToken) return false;
