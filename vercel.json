@@ -24,9 +24,36 @@
     }
   ],
   "routes": [
+    { "src": "/api/(.*)", "dest": "api/index.py" },
+    { "src": "/paper\\.html", "dest": "api/index.py" },
+    { "src": "/articles\\.html", "dest": "api/index.py" },
+    { "src": "/video-viewer\\.html", "dest": "api/index.py" },
+    { "src": "/settings\\.html", "dest": "api/index.py" },
+    { "src": "/assets/js/articles-data\\.js", "dest": "api/index.py" },
+    { "src": "/Data/Questions/(.*)", "dest": "api/index.py" },
+    { "src": "/Data/Subjects/(.*)", "dest": "api/index.py" },
+    { "src": "/Data/Syllabus/(.*)", "dest": "api/index.py" },
+    { "src": "/backend/(.*)", "dest": "api/index.py" },
+    { "src": "/\\.(.*)", "dest": "api/index.py" },
+    { "src": "/client_secret(.*)", "dest": "api/index.py" },
+    { "src": "/(main\\.py|requirements\\.txt|vercel\\.json|server\\.js|start-server\\.bat)", "dest": "api/index.py" },
     {
-      "src": "/(.*)",
-      "dest": "api/index.py"
-    }
+      "src": "/version\\.json",
+      "headers": {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "CDN-Cache-Control": "no-store",
+        "Vercel-CDN-Cache-Control": "no-store"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(.*\\.(?:html|css|js))",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "continue": true
+    },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "api/index.py" }
   ]
 }

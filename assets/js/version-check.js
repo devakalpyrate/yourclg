@@ -8,9 +8,9 @@
   )
     return;
 
-  const APP_VERSION = 22.9;
+  const APP_VERSION = 23.0;
   const isViewer = window.location.pathname.includes("viewer.html");
-  const CHECK_INTERVAL_MS = 60 * 1000; // Check every 60 seconds
+  const CHECK_INTERVAL_MS = 20 * 1000; // Check every 20 seconds for fast push rollout
 
   function getVersionUrl() {
     const isSub =
@@ -111,8 +111,8 @@
 
   // 1. Immediately check if an update is pending from an exited viewer session
   if (!checkPendingUpdate()) {
-    // 2. Initial gentle check after page load
-    setTimeout(fetchLatestVersion, 3500);
+    // 2. Fast initial check after page load
+    setTimeout(fetchLatestVersion, 600);
   }
 
   // 3. Periodic background check

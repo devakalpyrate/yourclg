@@ -1089,4 +1089,35 @@ function getBTechXActiveUid() {
   } else {
     initAuthLink();
   }
+
+  // Fast navigation: prefetch public internal .html pages on hover/touch
+  const _prefetched = new Set();
+  function prefetchPage(link) {
+    if (!link || !link.href) return;
+    try {
+      const url = new URL(link.href, window.location.origin);
+      if (url.origin !== window.location.origin) return;
+      const p = url.pathname.toLowerCase();
+      if (!p.endsWith(".html") && p !== "/") return;
+      if (/(paper|articles|settings|video-viewer)\.html$/.test(p)) return;
+      if (url.pathname === window.location.pathname) return;
+      if (_prefetched.has(url.href)) return;
+      _prefetched.add(url.href);
+      const pf = document.createElement("link");
+      pf.rel = "prefetch";
+      pf.href = url.href;
+      document.head.appendChild(pf);
+    } catch (e) {}
+  }
+
+  ["pointerenter", "touchstart"].forEach((evt) => {
+    document.addEventListener(
+      evt,
+      (e) => {
+        const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (a) prefetchPage(a);
+      },
+      { passive: true, capture: true },
+    );
+  });
 })();
