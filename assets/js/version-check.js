@@ -8,7 +8,7 @@
   )
     return;
 
-  const APP_VERSION = 23.0;
+  const APP_VERSION = 23.1;
   const isViewer = window.location.pathname.includes("viewer.html");
   const CHECK_INTERVAL_MS = 20 * 1000; // Check every 20 seconds for fast push rollout
 

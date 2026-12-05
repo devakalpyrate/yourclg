@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import secrets
+import time
 from contextlib import contextmanager
 from typing import Optional
 import psycopg2
@@ -14,6 +15,8 @@ from backend.config import LOCAL_AUTH_SECRET, SUPABASE_URL, is_supabase_configur
 
 _POOL: Optional[ThreadedConnectionPool] = None
 _SCHEMA_VERIFIED = False
+_PREFS_CACHE: dict[str, tuple[float, dict]] = {}
+_PREFS_CACHE_TTL_S = 60.0
 
 
 def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:
@@ -476,16 +479,23 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
                     """,
                     (user_id, clean_prefs["selected_year"], theme_str, encrypted),
                 )
+        if len(_PREFS_CACHE) > 500:
+            _PREFS_CACHE.clear()
+        _PREFS_CACHE[user_id] = (time.time() + _PREFS_CACHE_TTL_S, clean_prefs)
         return True
     except Exception:
         return False
 
 
 def get_user_preferences(user_id: str) -> dict:
-    """Fetch and decrypt user settings from public.user_preferences."""
+    """Fetch and decrypt user settings from public.user_preferences (cached 60s)."""
     default_prefs = {"light_theme": False, "minimal_mode": False, "selected_year": 1}
     if not is_db_configured() or not user_id:
         return default_prefs
+    now = time.time()
+    cached = _PREFS_CACHE.get(user_id)
+    if cached and now < cached[0]:
+        return dict(cached[1])
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -506,16 +516,21 @@ def get_user_preferences(user_id: str) -> dict:
                     return default_prefs
                 dec = decrypt_payload(row.get("encrypted_prefs") or "")
                 if dec:
-                    return {
+                    result = {
                         "light_theme": bool(dec.get("light_theme", False)),
                         "minimal_mode": bool(dec.get("minimal_mode", False)),
                         "selected_year": int(dec.get("selected_year") or row.get("selected_year") or 1),
                     }
-                return {
-                    "light_theme": row.get("theme") == "light",
-                    "minimal_mode": False,
-                    "selected_year": int(row.get("selected_year") or 1),
-                }
+                else:
+                    result = {
+                        "light_theme": row.get("theme") == "light",
+                        "minimal_mode": False,
+                        "selected_year": int(row.get("selected_year") or 1),
+                    }
+                if len(_PREFS_CACHE) > 500:
+                    _PREFS_CACHE.clear()
+                _PREFS_CACHE[user_id] = (now + _PREFS_CACHE_TTL_S, result)
+                return dict(result)
     except Exception:
         return default_prefs
 

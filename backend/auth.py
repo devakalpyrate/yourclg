@@ -470,14 +470,21 @@ def _verify_otp_challenge_token(challenge_cookie: Optional[str], email: str, cod
     return hmac.compare_digest(str(payload.get("otp_hash", "")), expected)
 
 
-def _ensure_supabase_auth_user(email: str, name: str, year_val: int) -> str:
-    """Ensure user exists in Supabase auth.users when using Gmail SMTP OTP, returning their UUID."""
+def _ensure_supabase_and_record(
+    uid: str,
+    email: str,
+    name: str,
+    year_val: int,
+    ip: str,
+    provider: str,
+) -> None:
     if SUPABASE_SERVICE_ROLE_KEY and SUPABASE_URL:
         try:
             req = urllib.request.Request(
                 f"{SUPABASE_URL.rstrip('/')}/auth/v1/admin/users",
                 data=json.dumps(
                     {
+                        "id": uid,
                         "email": email,
                         "email_confirm": True,
                         "user_metadata": {"name": name, "year": year_val},
@@ -490,13 +497,11 @@ def _ensure_supabase_auth_user(email: str, name: str, year_val: int) -> str:
                     "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
                 },
             )
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                created = json.loads(resp.read().decode("utf-8"))
-                if created.get("id"):
-                    return str(created["id"])
+            with urllib.request.urlopen(req, timeout=6):
+                pass
         except Exception:
             pass
-    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+    record_auth_activity(uid, email, "login", name, year_val, ip, provider)
 
 
 @router.post("/otp/send")
@@ -585,11 +590,10 @@ def verify_email_otp(
     response.delete_cookie(key="btechx_otp_challenge", path="/")
 
     prof_info = get_profile_auth_info(email)
-    uid = prof_info["id"] if prof_info and prof_info.get("id") else ""
+    has_profile = bool(prof_info and prof_info.get("id"))
+    uid = prof_info["id"] if has_profile else str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
     name = email.split("@")[0] if email else "Student"
     year_val = int(payload.year or 1)
-    if not uid:
-        uid = _ensure_supabase_auth_user(email, name, year_val)
 
     terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
     origin_provider = (
@@ -636,16 +640,27 @@ def verify_email_otp(
     token = _create_local_token(user_data)
     _set_auth_cookie(response, token, user_data)
     ip = request.client.host if request.client else ""
-    background_tasks.add_task(
-        record_auth_activity,
-        uid,
-        email,
-        "login",
-        name,
-        year_val,
-        ip,
-        origin_provider,
-    )
+    if has_profile:
+        background_tasks.add_task(
+            record_auth_activity,
+            uid,
+            email,
+            "login",
+            name,
+            year_val,
+            ip,
+            origin_provider,
+        )
+    else:
+        background_tasks.add_task(
+            _ensure_supabase_and_record,
+            uid,
+            email,
+            name,
+            year_val,
+            ip,
+            origin_provider,
+        )
     return {
         "ok": True,
         "mode": "smtp" if (GMAIL_USER and GMAIL_APP_PASSWORD) else "local-demo",

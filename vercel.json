@@ -47,6 +47,13 @@
       "continue": true
     },
     {
+      "src": "/(.*\\.(?:png|jpg|jpeg|webp|svg|ico|woff2))",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
+    },
+    {
       "src": "/(.*\\.(?:html|css|js))",
       "headers": {
         "Cache-Control": "public, max-age=0, must-revalidate"
