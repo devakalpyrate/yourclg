@@ -21,7 +21,7 @@ from backend.config import (
     SUPABASE_URL,
     is_supabase_configured,
 )
-from backend.db import archive_deleted_user, record_auth_activity
+from backend.db import archive_deleted_user, get_profile_auth_info, record_auth_activity
 from backend.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -56,13 +56,16 @@ def verify_access_token(
         session_payload = _verify_local_token(session_cookie)
         if session_payload:
             provider = str(session_payload.get("provider", "email")).lower()
+            can_change = bool(session_payload.get("can_change_password", provider != "google"))
             return {
                 "id": session_payload.get("id", ""),
                 "name": session_payload.get("name", ""),
                 "email": session_payload.get("email", ""),
                 "year": session_payload.get("year", 1),
                 "provider": provider,
-                "password_status": "Google Login" if provider == "google" else "Password Set",
+                "login_method": session_payload.get("login_method", provider),
+                "can_change_password": can_change,
+                "password_status": "Password Set" if can_change else "Google Login",
                 "sid": session_payload.get("sid", ""),
             }
 
@@ -82,13 +85,21 @@ def verify_access_token(
                     meta = getattr(user_obj, "user_metadata", {}) or {}
                     app_meta = getattr(user_obj, "app_metadata", {}) or {}
                     provider = str(app_meta.get("provider", "email")).lower()
+                    uid = getattr(user_obj, "id", "")
+                    email_val = getattr(user_obj, "email", "")
+                    origin_provider, pw_status = _resolve_account_auth_origin(
+                        email_val, uid, default_provider=provider, app_meta=app_meta
+                    )
+                    can_change = origin_provider == "email"
                     user_dict = {
-                        "id": getattr(user_obj, "id", ""),
+                        "id": uid,
                         "name": meta.get("name", "") or meta.get("full_name", ""),
-                        "email": getattr(user_obj, "email", ""),
+                        "email": email_val,
                         "year": meta.get("year", 1),
-                        "provider": provider,
-                        "password_status": "Google Login" if provider == "google" else "Password Set",
+                        "provider": origin_provider,
+                        "login_method": provider,
+                        "can_change_password": can_change,
+                        "password_status": pw_status,
                     }
                     if len(_TOKEN_CACHE) > 500:
                         _TOKEN_CACHE.clear()
@@ -175,6 +186,39 @@ def _load_local_users() -> dict:
 
 def _save_local_users(users: dict) -> None:
     LOCAL_USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
+
+
+def _resolve_account_auth_origin(
+    email: str = "",
+    user_id: str = "",
+    default_provider: str = "email",
+    app_meta: Optional[dict] = None,
+) -> tuple[str, str]:
+    """Determine original signup method ('email' vs 'google'). Email-created accounts keep password access even on Google login."""
+    clean_email = email.strip().lower() if email else ""
+    prof = get_profile_auth_info(clean_email, user_id)
+    if prof:
+        if prof.get("auth_provider") == "email" or prof.get("password_status") == "Password Set":
+            return "email", "Password Set"
+
+    if clean_email:
+        local_rec = _load_local_users().get(clean_email)
+        if local_rec:
+            if local_rec.get("password_hash") or local_rec.get("provider") == "email":
+                return "email", "Password Set"
+            if local_rec.get("provider") == "google":
+                return "google", "Google Login"
+
+    if app_meta:
+        providers = [str(p).lower() for p in (app_meta.get("providers") or [])]
+        if "email" in providers or str(app_meta.get("provider", "")).lower() == "email":
+            return "email", "Password Set"
+
+    if prof and str(prof.get("auth_provider", "")).lower() == "google":
+        return "google", "Google Login"
+
+    norm_default = "google" if str(default_provider).lower() == "google" else "email"
+    return norm_default, ("Google Login" if norm_default == "google" else "Password Set")
 
 
 def _append_local_deleted_user(entry: dict) -> None:
@@ -382,6 +426,14 @@ def login(
 ):
     _check_rate_limit(request, "login")
     email = _normalize_email(payload.email)
+
+    origin_provider, _ = _resolve_account_auth_origin(email, default_provider="email")
+    if origin_provider == "google":
+        raise HTTPException(
+            status_code=403,
+            detail="This account was created with Google Sign-In. Please log in with Google instead of a password.",
+        )
+
     sb = get_supabase_client()
 
     if sb is not None:
@@ -396,6 +448,8 @@ def login(
                 "email": getattr(user_obj, "email", email),
                 "year": meta.get("year", 1),
                 "provider": "email",
+                "login_method": "email",
+                "can_change_password": True,
                 "password_status": "Password Set",
             }
             token = getattr(session_obj, "access_token", "")
@@ -439,6 +493,10 @@ def login(
         "name": record["name"],
         "email": record["email"],
         "year": record.get("year", 1),
+        "provider": "email",
+        "login_method": "email",
+        "can_change_password": True,
+        "password_status": "Password Set",
     }
     token = _create_local_token(user_data)
     _set_auth_cookie(response, token)
@@ -526,19 +584,27 @@ def oauth_session(
         if not user_obj:
             raise HTTPException(status_code=401, detail="Invalid Google session.")
         meta = getattr(user_obj, "user_metadata", {}) or {}
+        app_meta = getattr(user_obj, "app_metadata", {}) or {}
         email = getattr(user_obj, "email", "") or ""
+        uid = getattr(user_obj, "id", "")
+        origin_provider, pw_status = _resolve_account_auth_origin(
+            email, uid, default_provider="google", app_meta=app_meta
+        )
+        can_change_pw = origin_provider == "email"
         name = (
             meta.get("full_name")
             or meta.get("name")
             or (email.split("@")[0] if email else "Student")
         )
         user_data = {
-            "id": getattr(user_obj, "id", ""),
+            "id": uid,
             "name": name,
             "email": email,
             "year": int(meta.get("year") or 1),
-            "provider": "google",
-            "password_status": "Google Login",
+            "provider": origin_provider,
+            "login_method": "google",
+            "can_change_password": can_change_pw,
+            "password_status": pw_status,
         }
         _set_auth_cookie(
             response,
@@ -559,7 +625,7 @@ def oauth_session(
             name,
             user_data["year"],
             ip,
-            "google",
+            origin_provider,
         )
         created_at = getattr(user_obj, "created_at", None)
         last_sign_in = getattr(user_obj, "last_sign_in_at", None)
@@ -598,7 +664,7 @@ def change_password(
     if not user or not user.get("email"):
         raise HTTPException(status_code=401, detail="Authentication required.")
 
-    if user.get("provider") == "google":
+    if not user.get("can_change_password", user.get("provider") != "google"):
         raise HTTPException(
             status_code=400,
             detail="Password change is not applicable for Google Sign-In accounts.",

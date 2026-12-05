@@ -1216,8 +1216,13 @@
         function applyUserToUI(userObj) {
           if (!userObj) return;
           const provider = String(userObj.provider || "email").toLowerCase();
-          const isGoogle = provider === "google";
-          const pwStatusText = userObj.password_status || (isGoogle ? "Google Login" : "Password Set");
+          const loginMethod = String(userObj.login_method || provider).toLowerCase();
+          const canChangePw =
+            userObj.can_change_password !== undefined
+              ? Boolean(userObj.can_change_password)
+              : provider !== "google";
+          const isGoogleOnly = !canChangePw;
+          const pwStatusText = userObj.password_status || (isGoogleOnly ? "Google Login" : "Password Set");
 
           document.getElementById("headerUserLabel").textContent =
             userObj.name || userObj.email || "Student";
@@ -1225,15 +1230,22 @@
           document.getElementById("accEmail").textContent = userObj.email || "—";
 
           const badgeEl = document.getElementById("accProviderBadge");
-          badgeEl.innerHTML = isGoogle
-            ? '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>'
-            : '<span class="provider-badge"><i class="fas fa-envelope"></i> Email &amp; Password</span>';
+          if (isGoogleOnly) {
+            badgeEl.innerHTML =
+              '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>';
+          } else if (loginMethod === "google") {
+            badgeEl.innerHTML =
+              '<span class="provider-badge google"><i class="fab fa-google"></i> Google + Password</span>';
+          } else {
+            badgeEl.innerHTML =
+              '<span class="provider-badge"><i class="fas fa-envelope"></i> Email &amp; Password</span>';
+          }
 
-          document.getElementById("accPasswordStatus").textContent = isGoogle
+          document.getElementById("accPasswordStatus").textContent = isGoogleOnly
             ? "Google Login (No password required)"
             : pwStatusText;
 
-          if (isGoogle) {
+          if (isGoogleOnly) {
             pwForm.style.display = "none";
             googlePwNotice.style.display = "flex";
             pwBoxSubtext.textContent = "Google Login active";

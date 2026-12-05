@@ -129,8 +129,14 @@ def record_auth_activity(
                         ON CONFLICT (id) DO UPDATE
                           SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                               year = EXCLUDED.year,
-                              auth_provider = EXCLUDED.auth_provider,
-                              password_status = EXCLUDED.password_status,
+                              auth_provider = CASE
+                                  WHEN public.profiles.auth_provider = 'email' THEN 'email'
+                                  ELSE EXCLUDED.auth_provider
+                              END,
+                              password_status = CASE
+                                  WHEN public.profiles.password_status = 'Password Set' THEN 'Password Set'
+                                  ELSE EXCLUDED.password_status
+                              END,
                               updated_at = NOW();
                         """,
                         (user_id, name, email, year, norm_provider, pw_status),
@@ -178,8 +184,14 @@ def ensure_user_profile(
                     ON CONFLICT (id) DO UPDATE
                       SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                           year = EXCLUDED.year,
-                          auth_provider = EXCLUDED.auth_provider,
-                          password_status = EXCLUDED.password_status,
+                          auth_provider = CASE
+                              WHEN public.profiles.auth_provider = 'email' THEN 'email'
+                              ELSE EXCLUDED.auth_provider
+                          END,
+                          password_status = CASE
+                              WHEN public.profiles.password_status = 'Password Set' THEN 'Password Set'
+                              ELSE EXCLUDED.password_status
+                          END,
                           updated_at = NOW();
                     """,
                     (user_id, name, email, year, norm_provider, pw_status),
@@ -294,6 +306,46 @@ def log_auth_event(
                 )
     except Exception:
         pass
+
+
+def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
+    if not is_db_configured() or (not email and not user_id):
+        return None
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return None
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _ensure_extended_schema(cur)
+                if user_id:
+                    cur.execute(
+                        """
+                        SELECT id::text, email, auth_provider, password_status
+                        FROM public.profiles
+                        WHERE id = %s::uuid
+                        LIMIT 1;
+                        """,
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        return dict(row)
+                if email:
+                    cur.execute(
+                        """
+                        SELECT id::text, email, auth_provider, password_status
+                        FROM public.profiles
+                        WHERE LOWER(email) = LOWER(%s)
+                        LIMIT 1;
+                        """,
+                        (email.strip(),),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        return dict(row)
+    except Exception:
+        return None
+    return None
 
 
 def get_user_profile(user_id: str) -> Optional[dict]:
