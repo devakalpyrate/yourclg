@@ -477,8 +477,7 @@
               })
               .then((data) => {
                 if (data && data.user) {
-                  store("btechx_guest", null);
-                  store("btechx_user", JSON.stringify(data.user));
+                  saveSession(data, data.access_token || "cookie");
                   showProfile(data.user);
                 }
               })

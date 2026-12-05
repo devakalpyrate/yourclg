@@ -734,7 +734,7 @@ function getBTechXActiveUid() {
     try {
       const token = localStorage.getItem("btechx_access_token");
       const rawUser = localStorage.getItem("btechx_user");
-      if (token && rawUser) {
+      if (rawUser && (token || localStorage.getItem("btechx_guest") !== "1")) {
         return JSON.parse(rawUser);
       }
     } catch (e) {}
@@ -925,7 +925,7 @@ function getBTechXActiveUid() {
     const user = getAuthUser();
     const isLoggedIn = Boolean(user);
 
-    if (!isLoggedIn && !sessionStorage.getItem("btechx_me_checked")) {
+    if (!isLoggedIn && !(localStorage.getItem("btechx_guest") === "1" && sessionStorage.getItem("btechx_me_checked"))) {
       sessionStorage.setItem("btechx_me_checked", "1");
       fetch("/api/auth/me")
         .then((res) => (res.ok ? res.json() : null))
