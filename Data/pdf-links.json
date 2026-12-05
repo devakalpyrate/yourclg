@@ -109,7 +109,9 @@
         "local_path": "",
         "url": ""
       }
-    ]
+    ],
+    "3rd_year": [],
+    "4th_year": []
   },
   "subjects": {
     "1st_year": {
@@ -581,6 +583,78 @@
           "local_path": "",
           "url": ""
         }
+      ],
+      "ds": [
+        {
+          "id": "ds_u1",
+          "name": "DS - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_qna1",
+          "name": "DS - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_u2",
+          "name": "DS - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_qna2",
+          "name": "DS - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_u3",
+          "name": "DS - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_qna3",
+          "name": "DS - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_u4",
+          "name": "DS - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_qna4",
+          "name": "DS - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_u5",
+          "name": "DS - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "ds_qna5",
+          "name": "DS - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        }
       ]
     },
     "2nd_year": {
@@ -1042,6 +1116,322 @@
           "type": "qna",
           "local_path": "Data/Subjects/2nd year/UHV/qna5.pdf",
           "url": "https://drive.google.com/file/d/1QpvRgcLnako73yeGp5RMfZ-rILKN__SP/view?usp=sharing"
+        }
+      ],
+      "computer_organization": [
+        {
+          "id": "co_model_paper",
+          "name": "CO - Generate Model Paper (CS243)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u1",
+          "name": "CO - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna1",
+          "name": "CO - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u2",
+          "name": "CO - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna2",
+          "name": "CO - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u3",
+          "name": "CO - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna3",
+          "name": "CO - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u4",
+          "name": "CO - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna4",
+          "name": "CO - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u5",
+          "name": "CO - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna5",
+          "name": "CO - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        }
+      ],
+      "design_analysis_of_algorithm": [
+        {
+          "id": "daa_model_paper",
+          "name": "DAA - Generate Model Paper (CS241)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_u1",
+          "name": "DAA - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_qna1",
+          "name": "DAA - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_u2",
+          "name": "DAA - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_qna2",
+          "name": "DAA - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_u3",
+          "name": "DAA - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_qna3",
+          "name": "DAA - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_u4",
+          "name": "DAA - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_qna4",
+          "name": "DAA - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_u5",
+          "name": "DAA - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "daa_qna5",
+          "name": "DAA - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        }
+      ],
+      "object_oriented_programming_using_java": [
+        {
+          "id": "java_model_paper",
+          "name": "JAVA - Generate Model Paper (CS211)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_u1",
+          "name": "JAVA - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_qna1",
+          "name": "JAVA - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_u2",
+          "name": "JAVA - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_qna2",
+          "name": "JAVA - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_u3",
+          "name": "JAVA - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_qna3",
+          "name": "JAVA - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_u4",
+          "name": "JAVA - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_qna4",
+          "name": "JAVA - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_u5",
+          "name": "JAVA - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "java_qna5",
+          "name": "JAVA - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        }
+      ],
+      "green_chemistry": [
+        {
+          "id": "green_chemistry_model_paper",
+          "name": "GREEN CHEMISTRY - Generate Model Paper (CY201)",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_u1",
+          "name": "GREEN CHEMISTRY - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_qna1",
+          "name": "GREEN CHEMISTRY - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_u2",
+          "name": "GREEN CHEMISTRY - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_qna2",
+          "name": "GREEN CHEMISTRY - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_u3",
+          "name": "GREEN CHEMISTRY - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_qna3",
+          "name": "GREEN CHEMISTRY - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_u4",
+          "name": "GREEN CHEMISTRY - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_qna4",
+          "name": "GREEN CHEMISTRY - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_u5",
+          "name": "GREEN CHEMISTRY - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "green_chemistry_qna5",
+          "name": "GREEN CHEMISTRY - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
         }
       ]
     }
