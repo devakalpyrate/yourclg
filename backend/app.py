@@ -50,6 +50,8 @@ async def security_and_cache_middleware(request: Request, call_next):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if raw_path == "/" or raw_path.endswith((".html", ".js", ".css", ".json")):
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["CDN-Cache-Control"] = "no-store"
+        response.headers["Vercel-CDN-Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
     return response

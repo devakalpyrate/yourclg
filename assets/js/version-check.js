@@ -8,7 +8,7 @@
   )
     return;
 
-  const APP_VERSION = 17.2;
+  const APP_VERSION = 22.9;
   const isViewer = window.location.pathname.includes("viewer.html");
   const CHECK_INTERVAL_MS = 60 * 1000; // Check every 60 seconds
 
