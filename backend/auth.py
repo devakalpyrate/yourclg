@@ -634,9 +634,25 @@ def _send_otp_gmail(to_email: str, code: str) -> None:
     msg.attach(MIMEText(html_body, "html"))
 
     context = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=12) as server:
-        server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
-        server.sendmail(GMAIL_USER, to_email, msg.as_string())
+    last_err: Optional[Exception] = None
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=10) as server:
+            server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+            server.sendmail(GMAIL_USER, to_email, msg.as_string())
+        return
+    except Exception as exc:
+        last_err = exc
+
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as server:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+            server.sendmail(GMAIL_USER, to_email, msg.as_string())
+        return
+    except Exception as exc:
+        raise exc from last_err
 
 
 def _create_otp_challenge_token(email: str, code: str) -> str:
@@ -694,30 +710,29 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
         code = f"{secrets.randbelow(1000000):06d}"
         try:
             _send_otp_gmail(email, code)
-        except Exception:
-            raise HTTPException(
-                status_code=500,
-                detail="Could not send verification email right now. Please try again.",
+            _LOCAL_OTPS[email] = (code, time.time() + 600)
+            is_https = bool(os.getenv("VERCEL"))
+            response.set_cookie(
+                key="btechx_otp_challenge",
+                value=_create_otp_challenge_token(email, code),
+                httponly=True,
+                secure=is_https,
+                samesite="lax",
+                max_age=600,
+                path="/",
             )
-        _LOCAL_OTPS[email] = (code, time.time() + 600)
-        is_https = bool(os.getenv("VERCEL"))
-        response.set_cookie(
-            key="btechx_otp_challenge",
-            value=_create_otp_challenge_token(email, code),
-            httponly=True,
-            secure=is_https,
-            samesite="lax",
-            max_age=600,
-            path="/",
-        )
-        return {
-            "ok": True,
-            "mode": "smtp",
-            "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
-        }
+            return {
+                "ok": True,
+                "mode": "smtp",
+                "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
+            }
+        except Exception:
+            # Fall back to Supabase HTTPS OTP if outbound SMTP ports (465/587) are blocked on this network
+            pass
 
     sb = get_supabase_client()
     if sb is not None:
+        response.delete_cookie(key="btechx_otp_challenge", path="/")
         try:
             sb.auth.sign_in_with_otp(
                 {"email": email, "options": {"should_create_user": True}}
@@ -725,7 +740,7 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
             return {
                 "ok": True,
                 "mode": "supabase",
-                "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
+                "message": f"Verification code / login link sent to {email}. Please check your inbox or spam folder.",
             }
         except Exception as exc:
             raise HTTPException(
@@ -757,7 +772,7 @@ def verify_email_otp(
     if not code:
         raise HTTPException(status_code=400, detail="Please enter the verification code.")
 
-    if GMAIL_USER and GMAIL_APP_PASSWORD:
+    if GMAIL_USER and GMAIL_APP_PASSWORD and (btechx_otp_challenge or email in _LOCAL_OTPS):
         entry = _LOCAL_OTPS.get(email)
         mem_ok = bool(entry and time.time() <= entry[1] and hmac.compare_digest(entry[0], code))
         cookie_ok = _verify_otp_challenge_token(btechx_otp_challenge, email, code)
