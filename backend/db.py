@@ -348,6 +348,32 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
     return None
 
 
+def is_account_deleted_without_active_profile(email: str) -> bool:
+    """Return True if email exists in deleted_users and has no active profile (not yet re-created)."""
+    if not is_db_configured() or not email:
+        return False
+    clean_email = email.strip().lower()
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                _ensure_extended_schema(cur)
+                cur.execute(
+                    "SELECT 1 FROM public.profiles WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
+                    (clean_email,),
+                )
+                if cur.fetchone():
+                    return False
+                cur.execute(
+                    "SELECT 1 FROM public.deleted_users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
+                    (clean_email,),
+                )
+                return bool(cur.fetchone())
+    except Exception:
+        return False
+
+
 def get_user_profile(user_id: str) -> Optional[dict]:
     if not is_db_configured() or not user_id:
         return None

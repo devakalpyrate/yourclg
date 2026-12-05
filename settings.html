@@ -21,10 +21,22 @@
     <link rel="stylesheet" href="styles.css?v=21.2" />
     <link rel="icon" type="image/png" href="logo.png?v=7" />
     <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+
       .settings-shell {
         max-width: 1080px;
+        height: 100vh;
+        height: 100dvh;
         margin: 0 auto;
-        padding: 76px 20px 56px;
+        padding: 74px 20px 18px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-sizing: border-box;
       }
 
       .settings-header {
@@ -32,9 +44,10 @@
         align-items: flex-end;
         justify-content: space-between;
         gap: 16px;
-        margin-bottom: 20px;
-        padding-bottom: 16px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
       }
 
       .settings-kicker {
@@ -83,16 +96,24 @@
 
       /* Two-column layout: left compact boxes + right active panel */
       .settings-layout {
+        flex: 1;
+        min-height: 0;
         display: grid;
         grid-template-columns: 280px minmax(0, 1fr);
-        gap: 24px;
-        align-items: start;
+        gap: 20px;
+        align-items: stretch;
       }
 
       .settings-nav-boxes {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .settings-nav-boxes::-webkit-scrollbar {
+        display: none;
       }
 
       .settings-nav-box {
@@ -212,8 +233,11 @@
         border-radius: 18px;
         border: 1px solid rgba(255, 255, 255, 0.11);
         background: rgba(255, 255, 255, 0.025);
-        padding: 28px 28px 30px;
-        min-height: 360px;
+        padding: 24px 26px 26px;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        box-sizing: border-box;
       }
 
       .settings-panel {
@@ -629,22 +653,32 @@
 
       @media (max-width: 820px) {
         .settings-shell {
-          padding: 70px 16px 48px;
+          padding: 62px 14px 12px;
         }
         .settings-header {
-          flex-direction: column;
-          align-items: flex-start;
+          flex-direction: row;
+          align-items: center;
+          margin-bottom: 10px;
+          padding-bottom: 10px;
+        }
+        .settings-header p {
+          display: none;
         }
         .settings-layout {
-          grid-template-columns: 1fr;
-          gap: 16px;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 0;
+          gap: 10px;
         }
         .settings-nav-boxes {
           display: flex;
           flex-direction: row;
+          flex-shrink: 0;
           overflow-x: auto;
-          gap: 10px;
-          padding-bottom: 6px;
+          overflow-y: hidden;
+          gap: 8px;
+          padding-bottom: 4px;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
         }
@@ -654,8 +688,13 @@
         .settings-nav-box {
           flex: 0 0 auto;
           width: auto;
-          min-width: 152px;
-          padding: 10px 12px;
+          min-width: 148px;
+          padding: 9px 12px;
+        }
+        .settings-content-panel {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
         }
         .nav-box-chevron {
           display: none;

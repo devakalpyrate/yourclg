@@ -22,7 +22,12 @@ from backend.config import (
     SUPABASE_URL,
     is_supabase_configured,
 )
-from backend.db import archive_deleted_user, get_profile_auth_info, record_auth_activity
+from backend.db import (
+    archive_deleted_user,
+    get_profile_auth_info,
+    is_account_deleted_without_active_profile,
+    record_auth_activity,
+)
 from backend.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -198,13 +203,33 @@ def _save_local_users(users: dict) -> None:
     LOCAL_USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
 
 
+def _is_account_deleted(email: str) -> bool:
+    clean_email = email.strip().lower() if email else ""
+    if not clean_email:
+        return False
+    if clean_email in _load_local_users():
+        return False
+    if is_account_deleted_without_active_profile(clean_email):
+        return True
+    if LOCAL_DELETED_USERS_FILE.exists():
+        try:
+            entries = json.loads(LOCAL_DELETED_USERS_FILE.read_text(encoding="utf-8"))
+            if isinstance(entries, list) and any(
+                str(e.get("email", "")).strip().lower() == clean_email for e in entries
+            ):
+                return not bool(get_profile_auth_info(clean_email))
+        except Exception:
+            pass
+    return False
+
+
 def _resolve_account_auth_origin(
     email: str = "",
     user_id: str = "",
     default_provider: str = "email",
     app_meta: Optional[dict] = None,
 ) -> tuple[str, str]:
-    """Determine original signup method ('email' vs 'google'). Email-created accounts keep password access even on Google login."""
+    """Determine original signup method ('email' vs 'google'). Deleted accounts start completely fresh."""
     clean_email = email.strip().lower() if email else ""
     prof = get_profile_auth_info(clean_email, user_id)
     if prof:
@@ -218,6 +243,11 @@ def _resolve_account_auth_origin(
                 return "email", "Password Set"
             if local_rec.get("provider") == "google":
                 return "google", "Google Login"
+
+    # If the old account was deleted and has no active profile yet, treat this re-entry as a brand-new user
+    if clean_email and not prof and _is_account_deleted(clean_email):
+        norm_default = "google" if str(default_provider).lower() == "google" else "email"
+        return norm_default, ("Google Login" if norm_default == "google" else "Password Set")
 
     if app_meta:
         providers = [str(p).lower() for p in (app_meta.get("providers") or [])]
@@ -461,6 +491,12 @@ def login(
 ):
     _check_rate_limit(request, "login")
     email = _normalize_email(payload.email)
+
+    if _is_account_deleted(email):
+        raise HTTPException(
+            status_code=403,
+            detail="This account was deleted. Please create a new account or sign in with Google to start fresh.",
+        )
 
     origin_provider, _ = _resolve_account_auth_origin(email, default_provider="email")
     if origin_provider == "google":
