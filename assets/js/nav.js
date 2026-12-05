@@ -641,10 +641,6 @@ function getBTechXActiveUid() {
     document.querySelectorAll('a[target="_blank"]').forEach(applyRelTokens);
   }
 
-  if (getAuthUser()) {
-    document.documentElement.classList.add("btechx-authed");
-  }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", scanLinks);
   } else {
