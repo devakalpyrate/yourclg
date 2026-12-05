@@ -440,7 +440,7 @@ def mark_terms_accepted(
 
 
 def save_user_preferences(user_id: str, prefs: dict) -> bool:
-    """Persist encrypted user settings (theme, minimal_mode, selected_year) in public.user_preferences."""
+    """Persist encrypted user settings in a single SQL query (skipping if unchanged)."""
     if not is_db_configured() or not user_id:
         return False
     clean_prefs = {
@@ -458,19 +458,23 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
                 _ensure_extended_schema(cur)
                 cur.execute(
                     """
-                    INSERT INTO public.user_preferences (user_id, selected_year, theme, encrypted_prefs, updated_at)
-                    VALUES (%s::uuid, %s, %s, %s, NOW())
-                    ON CONFLICT (user_id) DO UPDATE
-                      SET selected_year = EXCLUDED.selected_year,
-                          theme = EXCLUDED.theme,
-                          encrypted_prefs = EXCLUDED.encrypted_prefs,
-                          updated_at = NOW();
+                    WITH pref_upsert AS (
+                        INSERT INTO public.user_preferences (user_id, selected_year, theme, encrypted_prefs, updated_at)
+                        VALUES (%s::uuid, %s, %s, %s, NOW())
+                        ON CONFLICT (user_id) DO UPDATE
+                          SET selected_year = EXCLUDED.selected_year,
+                              theme = EXCLUDED.theme,
+                              encrypted_prefs = EXCLUDED.encrypted_prefs,
+                              updated_at = NOW()
+                        RETURNING user_id, selected_year
+                    )
+                    UPDATE public.profiles p
+                    SET year = pref_upsert.selected_year,
+                        updated_at = NOW()
+                    FROM pref_upsert
+                    WHERE p.id = pref_upsert.user_id;
                     """,
                     (user_id, clean_prefs["selected_year"], theme_str, encrypted),
-                )
-                cur.execute(
-                    "UPDATE public.profiles SET year = %s, updated_at = NOW() WHERE id = %s::uuid;",
-                    (clean_prefs["selected_year"], user_id),
                 )
         return True
     except Exception:

@@ -949,14 +949,7 @@
           <div class="settings-panel" id="panel-danger">
             <div class="panel-header">
               <h2>Delete Account</h2>
-              <p>Deactivate your active BTechX account and archive your data.</p>
-            </div>
-
-            <div class="danger-warning-box">
-              <strong>What happens when you delete your account?</strong>
-              <p>
-                Your active profile will be removed and you will be signed out immediately. For emergency recovery (such as accidental deletion), a secure snapshot of your account is archived in our <strong>Deleted Users</strong> table.
-              </p>
+              <p>Deactivate your active BTechX account.</p>
             </div>
 
             <form class="danger-form" id="deleteAccountForm">
@@ -1054,13 +1047,44 @@
           document.documentElement.classList.toggle("btechx-minimal", enabled);
         }
 
-        function savePrefsToServer(partial) {
+        let pendingPrefs = {};
+        let prefsDebounceTimer = null;
+        let lastSyncedPrefs = {
+          light_theme: localStorage.getItem(THEME_MODE_KEY) === "1",
+          minimal_mode: localStorage.getItem(MINIMAL_MODE_KEY) === "1",
+          selected_year: Number(localStorage.getItem(YEAR_PREF_KEY) || (cached && cached.year) || 1),
+        };
+
+        function flushPrefsToServer(useKeepalive) {
+          if (prefsDebounceTimer) {
+            clearTimeout(prefsDebounceTimer);
+            prefsDebounceTimer = null;
+          }
+          const delta = {};
+          Object.keys(pendingPrefs).forEach((k) => {
+            if (pendingPrefs[k] !== lastSyncedPrefs[k]) {
+              delta[k] = pendingPrefs[k];
+            }
+          });
+          pendingPrefs = {};
+          if (!Object.keys(delta).length) return;
+
+          Object.assign(lastSyncedPrefs, delta);
           fetch("/api/auth/preferences", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(partial),
+            body: JSON.stringify(delta),
+            keepalive: Boolean(useKeepalive),
           }).catch(() => {});
         }
+
+        function savePrefsToServer(partial) {
+          Object.assign(pendingPrefs, partial);
+          if (prefsDebounceTimer) clearTimeout(prefsDebounceTimer);
+          prefsDebounceTimer = setTimeout(() => flushPrefsToServer(false), 1200);
+        }
+
+        window.addEventListener("pagehide", () => flushPrefsToServer(true));
 
         themeBtn.addEventListener("click", () => {
           const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
@@ -1127,14 +1151,17 @@
           if (prefsObj && typeof prefsObj === "object") {
             if (typeof prefsObj.light_theme === "boolean") {
               localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
+              lastSyncedPrefs.light_theme = prefsObj.light_theme;
               syncThemeUI();
             }
             if (typeof prefsObj.minimal_mode === "boolean") {
               localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
+              lastSyncedPrefs.minimal_mode = prefsObj.minimal_mode;
               syncMinimalModeUI();
             }
             if (prefsObj.selected_year) {
               localStorage.setItem(YEAR_PREF_KEY, String(prefsObj.selected_year));
+              lastSyncedPrefs.selected_year = Number(prefsObj.selected_year);
             }
           }
 

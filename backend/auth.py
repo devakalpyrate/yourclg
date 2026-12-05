@@ -712,6 +712,13 @@ def update_preferences(
         "selected_year": int(payload.selected_year) if payload.selected_year is not None else int(current.get("selected_year") or user_data.get("year") or 1),
     }
 
+    if (
+        updated["light_theme"] == bool(current.get("light_theme", False))
+        and updated["minimal_mode"] == bool(current.get("minimal_mode", False))
+        and updated["selected_year"] == int(current.get("selected_year") or user_data.get("year") or 1)
+    ):
+        return {"ok": True, "preferences": updated, "unchanged": True}
+
     save_user_preferences(uid, updated)
     if email in users:
         users[email]["preferences"] = updated
