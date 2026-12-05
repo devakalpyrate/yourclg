@@ -925,6 +925,21 @@ function getBTechXActiveUid() {
     const user = getAuthUser();
     const isLoggedIn = Boolean(user);
 
+    if (!isLoggedIn && !sessionStorage.getItem("btechx_me_checked")) {
+      sessionStorage.setItem("btechx_me_checked", "1");
+      fetch("/api/auth/me")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && data.user) {
+            localStorage.removeItem("btechx_guest");
+            localStorage.setItem("btechx_user", JSON.stringify(data.user));
+            localStorage.setItem("btechx_access_token", data.access_token || "cookie");
+            window.location.reload();
+          }
+        })
+        .catch(() => {});
+    }
+
     hideProtectedLinksIfGuest(isLoggedIn);
     if (isLoggedIn) {
       ensureFootprintDefs();

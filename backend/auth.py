@@ -35,6 +35,7 @@ from backend.config import (
 )
 from backend.db import (
     archive_deleted_user,
+    get_auth_user_id_by_email,
     get_profile_auth_info,
     get_user_preferences,
     is_account_deleted_without_active_profile,
@@ -595,7 +596,11 @@ def verify_email_otp(
 
     prof_info = get_profile_auth_info(email)
     has_profile = bool(prof_info and prof_info.get("id"))
-    uid = prof_info["id"] if has_profile else str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+    uid = (
+        prof_info["id"]
+        if has_profile
+        else (get_auth_user_id_by_email(email) or str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}")))
+    )
     name = email.split("@")[0] if email else "Student"
     year_val = int(payload.year or 1)
 
@@ -698,6 +703,7 @@ def me(
         "ok": True,
         "mode": "supabase" if get_supabase_client() is not None else "local-demo",
         "user": user_data,
+        "access_token": btechx_session or token or _create_local_token(user_data),
         "preferences": prefs,
     }
 
@@ -884,7 +890,11 @@ def google_oauth_callback(
 
     prof_info = get_profile_auth_info(email)
     has_profile = bool(prof_info and prof_info.get("id"))
-    uid = prof_info["id"] if has_profile else str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+    uid = (
+        prof_info["id"]
+        if has_profile
+        else (get_auth_user_id_by_email(email) or str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}")))
+    )
     name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
     terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
     year_val = 1

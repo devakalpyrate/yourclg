@@ -441,9 +441,10 @@
                 completeWithTermsCheck(
                   {
                     user: data.user,
+                    access_token: data.access_token || "",
                     terms_accepted: Boolean(data.user && data.user.terms_accepted),
                   },
-                  "",
+                  data.access_token || "",
                 ),
               )
               .catch((err) => showMessage("error", err.message));

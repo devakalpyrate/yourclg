@@ -368,6 +368,25 @@ def log_auth_event(
         pass
 
 
+def get_auth_user_id_by_email(email: str) -> Optional[str]:
+    """Look up existing Supabase auth.users UUID by email so profiles FK always succeeds."""
+    if not is_db_configured() or not email:
+        return None
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return None
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id::text FROM auth.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
+                    (email.strip(),),
+                )
+                row = cur.fetchone()
+                return row[0] if row else None
+    except Exception:
+        return None
+
+
 def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
     if not is_db_configured() or (not email and not user_id):
         return None
