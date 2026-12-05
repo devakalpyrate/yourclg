@@ -20,6 +20,16 @@ ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+for _vercel_host in (
+    os.getenv("VERCEL_URL", "").strip(),
+    os.getenv("VERCEL_BRANCH_URL", "").strip(),
+    os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip(),
+):
+    if _vercel_host:
+        _origin = _vercel_host if _vercel_host.startswith("http") else f"https://{_vercel_host}"
+        if _origin not in ALLOWED_ORIGINS:
+            ALLOWED_ORIGINS.append(_origin)
+
 
 def is_supabase_configured() -> bool:
     return bool(

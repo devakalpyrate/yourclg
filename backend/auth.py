@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
 from pathlib import Path
@@ -25,8 +26,17 @@ from backend.db import archive_deleted_user, get_profile_auth_info, record_auth_
 from backend.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-LOCAL_USERS_FILE = BASE_DIR / "backend" / ".local_users.json"
-LOCAL_DELETED_USERS_FILE = BASE_DIR / "backend" / ".deleted_users.json"
+_IS_VERCEL = bool(os.getenv("VERCEL"))
+LOCAL_USERS_FILE = (
+    Path("/tmp/btechx_local_users.json")
+    if _IS_VERCEL
+    else BASE_DIR / "backend" / ".local_users.json"
+)
+LOCAL_DELETED_USERS_FILE = (
+    Path("/tmp/btechx_deleted_users.json")
+    if _IS_VERCEL
+    else BASE_DIR / "backend" / ".deleted_users.json"
+)
 TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
 _RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
 _TOKEN_CACHE: dict[str, tuple[float, dict]] = {}

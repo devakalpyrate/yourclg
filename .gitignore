@@ -16,4 +16,5 @@ client_secret_*.json
 __pycache__/
 *.pyc
 backend/.local_users.json
+backend/.deleted_users.json
 

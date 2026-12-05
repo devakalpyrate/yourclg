@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+client_secret_*.json
+__pycache__/
+*.pyc
+*.pdf
+*.zip
+*.lnk
+Videos/
+Newdesine/
+drive-download-*/
+backend/.local_users.json
+backend/.deleted_users.json
+server.js
+start-server.bat
