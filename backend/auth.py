@@ -636,15 +636,19 @@ def _send_otp_gmail(to_email: str, code: str) -> None:
     context = ssl.create_default_context()
     last_err: Optional[Exception] = None
     try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=10) as server:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=5) as server:
             server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
             server.sendmail(GMAIL_USER, to_email, msg.as_string())
         return
+    except smtplib.SMTPAuthenticationError:
+        raise
     except Exception as exc:
+        if "535" in str(exc) or "BadCredentials" in str(exc):
+            raise
         last_err = exc
 
     try:
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as server:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=5) as server:
             server.ehlo()
             server.starttls(context=context)
             server.ehlo()
