@@ -40,6 +40,7 @@
   // 2. Central PDF Links Registry (Data/pdf-links.json) — Drive Links Only
   const externalPdfMap = new Map();
   const externalIdMap = new Map();
+  const syllabusMetaMap = new Map();
   const isSubfolderInit =
     window.location.pathname.includes("/1stYearSub/") ||
     window.location.pathname.includes("/2ndYearSub/");
@@ -68,7 +69,17 @@
       };
       if (data.syllabus) {
         Object.values(data.syllabus).forEach((arr) => {
-          if (Array.isArray(arr)) arr.forEach(registerItem);
+          if (Array.isArray(arr)) {
+            arr.forEach((item) => {
+              if (item && item.id) {
+                syllabusMetaMap.set(String(item.id).trim(), {
+                  url: String(item.url || "").trim(),
+                  notesPage: String(item.notes_page || "").trim(),
+                });
+              }
+              registerItem(item);
+            });
+          }
         });
       }
       if (data.subjects) {
@@ -165,6 +176,49 @@
         markEnabled(link);
       } else {
         markDisabled(link);
+      }
+    });
+
+    // Auto-unblur Syllabus rows when a syllabus Drive URL or notes_page is added in Data/pdf-links.json
+    document.querySelectorAll("tr").forEach((row) => {
+      const sylLink = row.querySelector(".syl-link[data-pdf-id]");
+      if (!sylLink) return;
+      const pdfId = (sylLink.getAttribute("data-pdf-id") || "").trim();
+      const meta = syllabusMetaMap.get(pdfId);
+      if (!meta) return;
+
+      const notesBtn = row.querySelector("a.btn-ghost");
+      if (meta.notesPage && notesBtn) {
+        notesBtn.setAttribute("href", meta.notesPage);
+        notesBtn.classList.remove("disabled", "unavailable");
+        notesBtn.removeAttribute("aria-disabled");
+        notesBtn.removeAttribute("tabindex");
+      }
+
+      if (meta.url || meta.notesPage) {
+        row.classList.remove("row-blurred");
+      }
+    });
+
+    // Auto-unblur Home page subject cards when notes_page is added in Data/pdf-links.json
+    document.querySelectorAll(".subject-card[data-syllabus-id]").forEach((card) => {
+      const sid = (card.getAttribute("data-syllabus-id") || "").trim();
+      const meta = syllabusMetaMap.get(sid);
+      if (meta && meta.notesPage) {
+        card.classList.remove("card-blurred");
+        card.setAttribute("href", meta.notesPage);
+        card.removeAttribute("aria-disabled");
+        card.removeAttribute("tabindex");
+      }
+    });
+
+    // Auto-unblur module/note blocks if any PDF link inside them is enabled
+    document.querySelectorAll(".module-block.card-blurred, .note-card.card-blurred").forEach((block) => {
+      const hasEnabledLink = Array.from(block.querySelectorAll(".download-btn, .view-btn, .qna-btn")).some(
+        (btn) => !btn.classList.contains("disabled") && !btn.classList.contains("unavailable"),
+      );
+      if (hasEnabledLink) {
+        block.classList.remove("card-blurred");
       }
     });
 

@@ -9,49 +9,57 @@
         "id": "syllabus_1st_year_math_1",
         "name": "Mathematics — I Syllabus",
         "local_path": "Data/Syllabus/1st Year/math_1.pdf",
-        "url": "https://drive.google.com/file/d/1QtUX_RfTlGLOU21x4VxpjqY3nCreYqiS/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1QtUX_RfTlGLOU21x4VxpjqY3nCreYqiS/view?usp=sharing",
+        "notes_page": "1stYearSub/math1.html"
       },
       {
         "id": "syllabus_1st_year_math_2",
         "name": "Mathematics — II Syllabus",
         "local_path": "Data/Syllabus/1st Year/math_2.pdf",
-        "url": "https://drive.google.com/file/d/1KDzj3OFiamZ-DmG5e903o3upCHtI2HSM/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1KDzj3OFiamZ-DmG5e903o3upCHtI2HSM/view?usp=sharing",
+        "notes_page": "1stYearSub/math2.html"
       },
       {
         "id": "syllabus_1st_year_physics",
         "name": "Engineering Physics Syllabus",
         "local_path": "Data/Syllabus/1st Year/physics.pdf",
-        "url": "https://drive.google.com/file/d/1IWIbGg1wH-sDsjKoTWs2AQ4crVSoVMjV/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1IWIbGg1wH-sDsjKoTWs2AQ4crVSoVMjV/view?usp=sharing",
+        "notes_page": "1stYearSub/physics.html"
       },
       {
         "id": "syllabus_1st_year_cse",
         "name": "Programming For Problem Solving Syllabus",
         "local_path": "Data/Syllabus/1st Year/cse.pdf",
-        "url": "https://drive.google.com/file/d/1qX7VyGurpRVm6rLsTwAB9YoZpfI2SvoC/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1qX7VyGurpRVm6rLsTwAB9YoZpfI2SvoC/view?usp=sharing",
+        "notes_page": "1stYearSub/cse.html"
       },
       {
         "id": "syllabus_1st_year_ds",
         "name": "Data Structures Syllabus",
         "local_path": "Data/Syllabus/1st Year/ds.pdf",
-        "url": "https://drive.google.com/file/d/1fawE64jLdmRdRE6sQpoDmLWQ8jKc4ADY/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1fawE64jLdmRdRE6sQpoDmLWQ8jKc4ADY/view?usp=sharing",
+        "notes_page": "1stYearSub/cse.html#data-structures"
       },
       {
         "id": "syllabus_1st_year_iee",
         "name": "Intro to Electronics Engineering Syllabus",
         "local_path": "Data/Syllabus/1st Year/iee.pdf",
-        "url": "https://drive.google.com/file/d/1k7VZF24AjQ4Ofjt433TovsAJJxt34EII/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1k7VZF24AjQ4Ofjt433TovsAJJxt34EII/view?usp=sharing",
+        "notes_page": "1stYearSub/iee.html"
       },
       {
         "id": "syllabus_1st_year_ime",
         "name": "Intro to Mechanical Engineering Syllabus",
         "local_path": "Data/Syllabus/1st Year/ime.pdf",
-        "url": "https://drive.google.com/file/d/1lzH4-0UOzsb7a7oRHDyf0cU2rlwq24Y_/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1lzH4-0UOzsb7a7oRHDyf0cU2rlwq24Y_/view?usp=sharing",
+        "notes_page": "1stYearSub/ime.html"
       },
       {
         "id": "syllabus_1st_year_bee",
         "name": "Basic Electrical Engineering Syllabus",
         "local_path": "Data/Syllabus/1st Year/bee.pdf",
-        "url": "https://drive.google.com/file/d/1R8bIeYqZFoUNe3Gvoi7aoZK0IrNE-fWH/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1R8bIeYqZFoUNe3Gvoi7aoZK0IrNE-fWH/view?usp=sharing",
+        "notes_page": "1stYearSub/bee.html"
       }
     ],
     "2nd_year": [
@@ -59,55 +67,64 @@
         "id": "syllabus_2nd_year_dccn",
         "name": "Data Communication and Network Syllabus",
         "local_path": "Data/Syllabus/2nd Year/dccn.pdf",
-        "url": "https://drive.google.com/file/d/1rUFHTfRx49zE0AOWJEf-F5Mj9FRbyOCC/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1rUFHTfRx49zE0AOWJEf-F5Mj9FRbyOCC/view?usp=sharing",
+        "notes_page": "2ndYearSub/dccn.html"
       },
       {
         "id": "syllabus_2nd_year_dbe",
         "name": "Database Engineering Syllabus",
         "local_path": "Data/Syllabus/2nd Year/dbe.pdf",
-        "url": "https://drive.google.com/file/d/10GRE8VwXscI4jCp_fq_-zL2Fg2lydDAV/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/10GRE8VwXscI4jCp_fq_-zL2Fg2lydDAV/view?usp=sharing",
+        "notes_page": "2ndYearSub/dbe.html"
       },
       {
         "id": "syllabus_2nd_year_dmgt",
         "name": "Discrete Mathematics and Graph Theory Syllabus",
         "local_path": "Data/Syllabus/2nd Year/dmgt.pdf",
-        "url": "https://drive.google.com/file/d/1RDoe8zYCyUlkhlJClz_Zw_o1NIhpD_OR/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1RDoe8zYCyUlkhlJClz_Zw_o1NIhpD_OR/view?usp=sharing",
+        "notes_page": "2ndYearSub/dmgt.html"
       },
       {
         "id": "syllabus_2nd_year_bevs",
         "name": "Biology and Environmental Studies Syllabus",
         "local_path": "Data/Syllabus/2nd Year/bevs.pdf",
-        "url": "https://drive.google.com/file/d/1D-7FKvUBgNVlGbErEMBXpysqv6pte8d4/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1D-7FKvUBgNVlGbErEMBXpysqv6pte8d4/view?usp=sharing",
+        "notes_page": "2ndYearSub/bevs.html"
       },
       {
         "id": "syllabus_2nd_year_uhv",
         "name": "Universal Human Values Syllabus",
         "local_path": "Data/Syllabus/2nd Year/uhv.pdf",
-        "url": "https://drive.google.com/file/d/1bYdoCYoNARTVGoHuNOBwIUyIeXt_QIkv/view?usp=sharing"
+        "url": "https://drive.google.com/file/d/1bYdoCYoNARTVGoHuNOBwIUyIeXt_QIkv/view?usp=sharing",
+        "notes_page": "2ndYearSub/uhv.html"
       },
       {
         "id": "syllabus_2nd_year_computer_organization",
         "name": "Computer Organization Syllabus",
         "local_path": "",
-        "url": ""
+        "url": "https://drive.google.com/file/d/1rv_6KG3BzFgkQ641HWscJA9TD28RopKx/view?usp=sharing",
+        "notes_page": ""
       },
       {
         "id": "syllabus_2nd_year_design_analysis_of_algorithm",
         "name": "Design & Analysis of Algorithm Syllabus",
         "local_path": "",
-        "url": ""
+        "url": "",
+        "notes_page": ""
       },
       {
         "id": "syllabus_2nd_year_object_oriented_programming_using_java",
         "name": "Object Oriented Programming using Java Syllabus",
         "local_path": "",
-        "url": ""
+        "url": "",
+        "notes_page": ""
       },
       {
         "id": "syllabus_2nd_year_green_chemistry",
         "name": "Green Chemistry Syllabus",
         "local_path": "",
-        "url": ""
+        "url": "",
+        "notes_page": ""
       }
     ],
     "3rd_year": [],
