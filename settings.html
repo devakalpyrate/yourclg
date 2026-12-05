@@ -637,12 +637,25 @@
         }
         .settings-layout {
           grid-template-columns: 1fr;
-          gap: 18px;
+          gap: 16px;
         }
         .settings-nav-boxes {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+          display: flex;
+          flex-direction: row;
+          overflow-x: auto;
           gap: 10px;
+          padding-bottom: 6px;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+        }
+        .settings-nav-boxes::-webkit-scrollbar {
+          display: none;
+        }
+        .settings-nav-box {
+          flex: 0 0 auto;
+          width: auto;
+          min-width: 152px;
+          padding: 10px 12px;
         }
         .nav-box-chevron {
           display: none;
@@ -653,14 +666,21 @@
         .year-selector-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+        .pw-field input,
+        .danger-field input,
+        .danger-field select {
+          font-size: 16px;
+        }
       }
 
       @media (max-width: 480px) {
-        .settings-nav-boxes {
-          grid-template-columns: 1fr;
-        }
         .settings-content-panel {
           padding: 20px 16px 24px;
+        }
+        .pw-submit-btn,
+        .danger-delete-btn {
+          width: 100%;
+          text-align: center;
         }
       }
     </style>

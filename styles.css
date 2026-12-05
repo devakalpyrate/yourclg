@@ -669,6 +669,7 @@ a:hover {
   transform: translateX(100%);
   transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1);
   overflow-y: auto;
+  overflow-x: hidden;
   box-sizing: border-box;
 }
 
@@ -2018,6 +2019,13 @@ a:hover {
     height: 44px;
     font-size: 13.5px;
   }
+  .page-hero {
+    padding: 78px 0 32px;
+  }
+  .page-hero-icon {
+    font-size: 2.2rem;
+    margin-bottom: 12px;
+  }
 }
 
 .subject-card-head {
@@ -3076,10 +3084,13 @@ html.btx-skip #btx-intro {
   text-overflow: ellipsis;
 }
 
-.mobile-auth-cta {
+.mobile-menu-panel .mobile-auth-cta {
   display: flex !important;
   align-items: center;
-  justify-content: center;
+  justify-content: center !important;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0 !important;
   padding: 11px 14px !important;
   border-radius: 11px !important;
   background: #ffffff !important;
@@ -3089,8 +3100,14 @@ html.btx-skip #btx-intro {
   text-align: center;
 }
 
+.mobile-menu-panel .mobile-auth-cta:hover,
+.mobile-menu-panel .mobile-legal-links a:hover {
+  transform: none !important;
+}
+
 .mobile-auth-signout {
   width: 100%;
+  box-sizing: border-box;
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -3110,8 +3127,9 @@ html.btx-skip #btx-intro {
   color: #71717a;
 }
 
-.mobile-legal-links a {
+.mobile-menu-panel .mobile-legal-links a {
   padding: 4px 6px !important;
+  margin-bottom: 0 !important;
   font-size: 0.76rem !important;
   color: #a1a1aa !important;
   background: transparent !important;
@@ -3140,6 +3158,21 @@ html.btx-skip #btx-intro {
   transform: none !important;
   background: rgba(255, 255, 255, 0.1) !important;
   border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+/* Mobile viewport overflow & touch polish */
+@media (max-width: 768px) {
+  body {
+    overflow-x: clip;
+  }
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .apps-launcher-menu,
+  .nav-profile-dropdown {
+    max-width: calc(100vw - 24px);
+  }
 }
 
 /* Minimal Distraction-Free Mode */
