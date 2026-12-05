@@ -5,8 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE-MIT)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE-APACHE)
 [![Website](https://img.shields.io/badge/Website-btechx.online-blue.svg)](https://btechx.online)
-[![Build Status](https://img.shields.io/badge/Deployment-GitHub%20Pages-success.svg)](https://github.com/devakalpyrate/yourclg)
-[![Tech Stack](https://img.shields.io/badge/Stack-HTML5%20%7C%20CSS3%20%7C%20JS-informational.svg)](#tech-stack)
+[![Vercel App](https://img.shields.io/badge/Vercel%20Preview-yourclg.vercel.app-000000.svg?logo=vercel)](https://yourclg.vercel.app/)
+[![Build Status](https://img.shields.io/badge/Branch-advanced--log-success.svg)](https://github.com/devakalpyrate/yourclg/tree/advanced-log)
+[![Tech Stack](https://img.shields.io/badge/Stack-FastAPI%20%7C%20Supabase%20%7C%20HTML5%20%7C%20CSS3%20%7C%20JS-informational.svg)](#tech-stack)
 
 ---
 
@@ -14,7 +15,28 @@
 
 **BTechX** is a state-of-the-art, open-source web application designed to simplify learning for undergraduate B.Tech engineering students. It provides instant access to organized branch-wise notes, syllabus documents, unit-wise reference PDFs, and custom developer/AI tools—all wrapped in a sleek, ultra-smooth monochrome dark interface.
 
-🌐 **Live Website**: [btechx.online](https://btechx-eight.vercel.app)
+🌐 **Live Website (`main`)**: [btechx.online](https://btechx.online)  
+🚀 **Full-Stack Deployment (`advanced-log`)**: [https://yourclg.vercel.app/](https://yourclg.vercel.app/)
+
+---
+
+## 🚀 What's New in `advanced-log`
+
+- **⚡ Python FastAPI Full-Stack Backend (`backend/`, `api/index.py`, `vercel.json`)**:
+  - Serverless-ready FastAPI backend deployed on **Vercel** (`@vercel/python`), serving protected pages, auth APIs, and the server-side Model Paper Engine.
+  - `/tmp` fallback support for read-only serverless filesystems and `.vercelignore` filtering to exclude heavy local PDFs/office files while bundling `Data/Questions/*.csv` and diagram assets.
+- **🔐 Supabase Auth, Google OAuth & Account Isolation (`login.html`, `welcome.html`, `backend/auth.py`, `backend/db.py`)**:
+  - Email + Password signup/login and Google OAuth sign-in with Terms & Conditions acceptance (`terms.html`, `privacy.html`).
+  - **Dual vs Google-Only Rules**: Accounts originally created via Email + Password can log in with both Email/Password and Google and retain password-change rights; Google-first accounts are locked to Google Sign-In (`Google Login`) and cannot log in or set a password via email/password.
+  - Strictly isolated per-user sessions, theme settings, study year preferences, and 24-hour model paper cache.
+  - Security hardening: rate limiting, XSS escaping, open-redirect validation, security headers, and `403` protection on `.env`, `backend/`, and raw `Data/Questions/*.csv`.
+- **⚙️ Production Settings Dashboard (`settings.html`)**:
+  - Responsive two-column layout with left-side clickable section boxes (horizontal scrollable strip on mobile): **Account**, **Appearance & Theme** (Invert Light Mode + Minimal Distraction-Free Mode), **Study Preferences**, **Change Password** (hidden inputs replaced with a `Google Login` notice for Google-only accounts), and **Delete Account**.
+  - **Emergency Deleted Users Archive (`public.deleted_users`)**: Deleting an account deactivates active access and signs the user out while safely archiving a JSON snapshot in PostgreSQL (`deleted_users`) for emergency recovery.
+- **📄 Central Drive PDF Registry & Auto-Unblur (`Data/pdf-links.json`, `assets/js/pdf-modal.js`)**:
+  - Single JSON registry managing all Syllabus and Subject PDFs; Syllabus rows and blurred Home page subject cards automatically unlock and become clickable as soon as their Drive `url` or `notes_page` is added.
+- **📱 Mobile & UI Refinement**:
+  - Custom zero-layout-shift overlay scrollbar across pages, mobile-polished drawer & Settings controls, and streamlined subject pages.
 
 ---
 
@@ -51,8 +73,9 @@
 ## 🛠️ Tech Stack
 
 - **Frontend**: HTML5, Vanilla CSS3 (Custom Variables, Glassmorphism, GPU Acceleration), JavaScript (ES6+).
-- **Fonts & Icons**: Google Fonts (Poppins, Inter, Dancing Script, Fira Code, Outfit), FontAwesome 6.4.0, dotLottie Web Component, KaTeX, html2pdf.js.
-- **Hosting & Deployment**: GitHub Pages with custom domain mapping (`btechx.online`).
+- **Backend & Auth**: Python 3, FastAPI, Uvicorn, Pydantic, Supabase Auth & PostgreSQL (`psycopg2`).
+- **Fonts & Icons**: Google Fonts (Poppins, Inter, Dancing Script, Fira Code, Outfit), FontAwesome 6.5.1, dotLottie Web Component, KaTeX, html2pdf.js.
+- **Hosting & Deployment**: Vercel (`https://yourclg.vercel.app/` for `advanced-log` full-stack) & `btechx.online`.
 - **Version Control**: Git & GitHub.
 
 ---
@@ -61,27 +84,34 @@
 
 ```dir
 BTechX/
+├── api/                # Vercel serverless FastAPI entrypoint (index.py)
+├── backend/            # FastAPI app, auth, PostgreSQL DB, schema.sql & paper_engine.py
 ├── 1stYearSub/         # 1st Year Subject pages (math1.html, cse.html, etc.)
 ├── 2ndYearSub/         # 2nd Year Subject pages (dmgt.html, dbe.html, dccn.html, etc.)
 ├── article/            # Article thumbnail images
-├── Data/               # Curriculum PDFs, Syllabus & Unit Notes
+├── Data/               # pdf-links.json & Question Bank CSVs/diagrams
 ├── assets/
 │   └── js/             # Client-side scripts (nav.js, pdf-modal.js, articles-data.js, version-check.js)
 ├── images/             # Image assets and previews
-├── Videos/             # Media and video preview loops
 ├── index.html          # Main Landing Homepage
-├── syllabus.html       # Syllabus directory
+├── welcome.html        # Welcome & onboarding page
+├── login.html          # Sign In / Create Account / Google OAuth page
+├── settings.html       # Account, Theme, Password & Delete Account dashboard
+├── syllabus.html       # Syllabus directory (auto-synced with pdf-links.json)
 ├── paper.html          # Model Paper generator
 ├── articles.html       # Articles & NotebookLM cards page
 ├── video-viewer.html   # YouTube-style single-page video viewer
+├── viewer.html         # Document / PDF viewer
 ├── about.html          # About & Contact page
+├── terms.html          # Terms & Conditions
+├── privacy.html        # Privacy Policy
 ├── styles.css          # Main Design System & Responsive Stylesheet
-├── sitemap.xml         # Search engine sitemap
-├── robots.txt          # Web crawler configuration
+├── main.py             # Local FastAPI/Uvicorn entry script
+├── vercel.json         # Vercel deployment & routing config
+├── .vercelignore       # Excludes local PDFs/office files from Vercel bundle
+├── requirements.txt    # Python dependencies
+├── .env.example        # Environment variables template
 ├── version.json        # Live deployment version tracker
-├── LICENSE             # Dual License (MIT OR Apache-2.0)
-├── LICENSE-MIT         # MIT License text
-├── LICENSE-APACHE      # Apache License 2.0 text
 └── README.md           # Project Documentation
 ```
 
@@ -89,19 +119,24 @@ BTechX/
 
 ## 💻 Local Setup & Development
 
-1. **Clone the Repository**:
+1. **Clone the Repository (`advanced-log`)**:
    ```bash
-   git clone https://github.com/devakalpyrate/yourclg.git
-   cd BTechX
+   git clone -b advanced-log https://github.com/devakalpyrate/yourclg.git
+   cd yourclg
    ```
 
-2. **Run Locally**:
-   Open `index.html` in any web browser, or use a local dev server:
+2. **Install Dependencies & Configure `.env`**:
    ```bash
-   # Using Python
-   python -m http.server 8000
+   pip install -r requirements.txt
+   cp .env.example .env
    ```
-   Then open `http://localhost:8000` in your browser.
+   Fill in your Supabase & auth variables inside `.env`.
+
+3. **Run Locally**:
+   ```bash
+   python main.py
+   ```
+   Then open `http://127.0.0.1:8000` in your browser.
 
 ---
 
