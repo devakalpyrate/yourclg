@@ -3118,12 +3118,14 @@ html.btx-skip #btx-intro {
   border: none !important;
 }
 
-.mobile-auth-settings {
+.mobile-menu-panel .mobile-auth-settings {
   display: flex !important;
-  align-items: center;
-  justify-content: center;
+  align-items: center !important;
+  justify-content: center !important;
   gap: 8px;
   width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0 !important;
   padding: 10px 12px !important;
   border-radius: 10px !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
@@ -3132,6 +3134,12 @@ html.btx-skip #btx-intro {
   font-size: 0.84rem !important;
   font-weight: 600 !important;
   text-decoration: none;
+}
+
+.mobile-menu-panel .mobile-auth-settings:hover {
+  transform: none !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
 }
 
 /* Minimal Distraction-Free Mode */
