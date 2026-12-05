@@ -20,7 +20,9 @@ def _ensure_extended_schema(cur) -> None:
         """
         ALTER TABLE public.profiles
             ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'email',
-            ADD COLUMN IF NOT EXISTS password_status TEXT NOT NULL DEFAULT 'Password Set';
+            ADD COLUMN IF NOT EXISTS password_status TEXT NOT NULL DEFAULT 'Password Set',
+            ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+            ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
         """
     )
     cur.execute(
@@ -110,11 +112,13 @@ def record_auth_activity(
     year: int = 1,
     ip_address: str = "",
     provider: str = "email",
+    terms_accepted: Optional[bool] = None,
 ) -> None:
     if not is_db_configured():
         return
     norm_provider = "google" if str(provider).lower() == "google" else "email"
     pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    accept_flag = bool(terms_accepted) if terms_accepted is not None else False
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -124,8 +128,12 @@ def record_auth_activity(
                 if user_id:
                     cur.execute(
                         """
-                        INSERT INTO public.profiles (id, name, email, year, auth_provider, password_status)
-                        VALUES (%s::uuid, %s, %s, %s, %s, %s)
+                        INSERT INTO public.profiles
+                            (id, name, email, year, auth_provider, password_status, terms_accepted, terms_accepted_at)
+                        VALUES (
+                            %s::uuid, %s, %s, %s, %s, %s, %s,
+                            CASE WHEN %s THEN NOW() ELSE NULL END
+                        )
                         ON CONFLICT (id) DO UPDATE
                           SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                               year = EXCLUDED.year,
@@ -137,9 +145,11 @@ def record_auth_activity(
                                   WHEN public.profiles.password_status = 'Password Set' THEN 'Password Set'
                                   ELSE EXCLUDED.password_status
                               END,
+                              terms_accepted = public.profiles.terms_accepted OR EXCLUDED.terms_accepted,
+                              terms_accepted_at = COALESCE(public.profiles.terms_accepted_at, EXCLUDED.terms_accepted_at),
                               updated_at = NOW();
                         """,
-                        (user_id, name, email, year, norm_provider, pw_status),
+                        (user_id, name, email, year, norm_provider, pw_status, accept_flag, accept_flag),
                     )
                     cur.execute(
                         """
@@ -320,7 +330,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if user_id:
                     cur.execute(
                         """
-                        SELECT id::text, email, auth_provider, password_status
+                        SELECT id::text, email, auth_provider, password_status, terms_accepted, terms_accepted_at
                         FROM public.profiles
                         WHERE id = %s::uuid
                         LIMIT 1;
@@ -333,7 +343,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if email:
                     cur.execute(
                         """
-                        SELECT id::text, email, auth_provider, password_status
+                        SELECT id::text, email, auth_provider, password_status, terms_accepted, terms_accepted_at
                         FROM public.profiles
                         WHERE LOWER(email) = LOWER(%s)
                         LIMIT 1;
@@ -346,6 +356,41 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
     except Exception:
         return None
     return None
+
+
+def mark_terms_accepted(
+    user_id: str,
+    email: str = "",
+    name: str = "",
+    year: int = 1,
+    provider: str = "google",
+) -> bool:
+    """Persist Terms & Conditions acceptance in public.profiles so the user is not prompted again."""
+    if not is_db_configured() or not user_id:
+        return False
+    norm_provider = "google" if str(provider).lower() == "google" else "email"
+    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                _ensure_extended_schema(cur)
+                cur.execute(
+                    """
+                    INSERT INTO public.profiles
+                        (id, name, email, year, auth_provider, password_status, terms_accepted, terms_accepted_at)
+                    VALUES (%s::uuid, %s, %s, %s, %s, %s, TRUE, NOW())
+                    ON CONFLICT (id) DO UPDATE
+                      SET terms_accepted = TRUE,
+                          terms_accepted_at = COALESCE(public.profiles.terms_accepted_at, NOW()),
+                          updated_at = NOW();
+                    """,
+                    (user_id, name, email, int(year or 1), norm_provider, pw_status),
+                )
+        return True
+    except Exception:
+        return False
 
 
 def is_account_deleted_without_active_profile(email: str) -> bool:

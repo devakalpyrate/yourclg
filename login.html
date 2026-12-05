@@ -814,9 +814,15 @@
                 window.location.replace(getRedirectDestination());
               };
 
-              if (data.is_new_user || localStorage.getItem(acceptedKey) !== "1") {
+              if (!data.terms_accepted) {
                 googleTermsModal.classList.add("open");
-                googleTermsAgreeBtn.onclick = () => {
+                googleTermsAgreeBtn.onclick = async () => {
+                  googleTermsAgreeBtn.disabled = true;
+                  try {
+                    await fetch("/api/auth/accept-terms", { method: "POST" });
+                    if (data.user) data.user.terms_accepted = true;
+                  } catch (e) {}
+                  googleTermsAgreeBtn.disabled = false;
                   googleTermsModal.classList.remove("open");
                   finalizeGoogleLogin();
                 };

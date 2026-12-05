@@ -26,6 +26,7 @@ from backend.db import (
     archive_deleted_user,
     get_profile_auth_info,
     is_account_deleted_without_active_profile,
+    mark_terms_accepted,
     record_auth_activity,
 )
 from backend.supabase_client import get_supabase_client
@@ -423,6 +424,7 @@ def signup(
                 "year": payload.year,
                 "provider": "email",
                 "password_status": "Password Set",
+                "terms_accepted": True,
             }
             ip = request.client.host if request.client else ""
             background_tasks.add_task(
@@ -434,6 +436,7 @@ def signup(
                 payload.year,
                 ip,
                 "email",
+                True,
             )
             token = getattr(session_obj, "access_token", "") if session_obj else ""
             refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
@@ -467,6 +470,8 @@ def signup(
         "email": email,
         "year": payload.year,
         "password_hash": _hash_password(payload.password),
+        "terms_accepted": True,
+        "terms_accepted_at": int(time.time()),
     }
     _save_local_users(users)
 
@@ -667,6 +672,8 @@ def oauth_session(
         origin_provider, pw_status = _resolve_account_auth_origin(
             email, uid, default_provider="google", app_meta=app_meta
         )
+        prof_info = get_profile_auth_info(email, uid)
+        terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
         can_change_pw = origin_provider == "email"
         name = (
             meta.get("full_name")
@@ -682,6 +689,7 @@ def oauth_session(
             "login_method": "google",
             "can_change_password": can_change_pw,
             "password_status": pw_status,
+            "terms_accepted": terms_accepted,
         }
         _set_auth_cookie(
             response,
@@ -719,6 +727,7 @@ def oauth_session(
             "user": user_data,
             "access_token": payload.access_token,
             "is_new_user": is_new_user,
+            "terms_accepted": terms_accepted,
         }
     except HTTPException:
         raise
@@ -727,6 +736,46 @@ def oauth_session(
             status_code=401,
             detail=_safe_auth_error(exc, "Invalid or expired Google session."),
         )
+
+
+@router.post("/accept-terms")
+def accept_terms(
+    request: Request,
+    response: Response,
+    btechx_token: Optional[str] = Cookie(default=None),
+    btechx_session: Optional[str] = Cookie(default=None),
+    btechx_refresh: Optional[str] = Cookie(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    _check_rate_limit(request, "accept_terms", limit=15, window_s=60)
+    token = _extract_token(authorization, btechx_token)
+    user = verify_access_token(token, btechx_session, btechx_refresh)
+    if not user or not user.get("email"):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    email = str(user.get("email", "")).strip().lower()
+    uid = str(user.get("id", ""))
+    name = str(user.get("name", ""))
+    year = int(user.get("year") or 1)
+    provider = str(user.get("provider", "google")).lower()
+
+    mark_terms_accepted(uid, email, name, year, provider)
+
+    users = _load_local_users()
+    if email in users:
+        users[email]["terms_accepted"] = True
+        users[email]["terms_accepted_at"] = int(time.time())
+        _save_local_users(users)
+
+    updated_user = dict(user)
+    updated_user["terms_accepted"] = True
+    _set_auth_cookie(response, token or "", updated_user)
+    if token:
+        _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
+            time.time() + _TOKEN_CACHE_TTL_S,
+            updated_user,
+        )
+    return {"ok": True, "terms_accepted": True}
 
 
 @router.post("/change-password")
