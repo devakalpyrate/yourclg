@@ -1,3 +1,4 @@
+import os
 from urllib.parse import quote
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,7 +10,14 @@ from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
 from backend.db import get_db_tables, is_db_configured
 from backend.paper_engine import router as paper_router
 
-app = FastAPI(title="BTechX API", version="1.0.0")
+_IS_PROD = bool(os.getenv("VERCEL"))
+app = FastAPI(
+    title="BTechX API",
+    version="1.0.0",
+    docs_url=None if _IS_PROD else "/docs",
+    redoc_url=None if _IS_PROD else "/redoc",
+    openapi_url=None if _IS_PROD else "/openapi.json",
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,9 +37,10 @@ async def security_and_cache_middleware(request: Request, call_next):
     segments = [s for s in raw_path.split("/") if s]
     if (
         any(s.startswith(".") for s in segments)
-        or (segments and segments[0] == "backend")
+        or (segments and segments[0] in ("backend", "api") and not raw_path.startswith("/api/"))
         or raw_path.startswith("/client_secret")
-        or raw_path in ("/main.py", "/requirements.txt")
+        or raw_path in ("/main.py", "/requirements.txt", "/vercel.json", "/server.js", "/start-server.bat")
+        or raw_path.endswith((".py", ".sql", ".bak", ".log", ".env"))
     ):
         return JSONResponse({"detail": "Access denied."}, status_code=403)
 

@@ -297,17 +297,37 @@ def _verify_local_token(token: str) -> Optional[dict]:
         return None
 
 
+def _safe_auth_error(exc: Exception, fallback: str) -> str:
+    """Return only safe user-facing auth messages without leaking internal URLs, keys, or traces."""
+    msg = str(exc or "").lower()
+    if "already registered" in msg or "already exists" in msg:
+        return "An account with this email already exists."
+    if "invalid login credentials" in msg or "invalid email or password" in msg:
+        return "Invalid email or password."
+    if "email not confirmed" in msg:
+        return "Please verify your email address before signing in."
+    if "password should be at least" in msg or "weak" in msg:
+        return "Password does not meet minimum security requirements (6+ characters)."
+    if "rate limit" in msg or "too many" in msg:
+        return "Too many attempts. Please wait a minute and try again."
+    if "expired" in msg or "invalid jwt" in msg or "invalid token" in msg:
+        return "Your session has expired. Please sign in again."
+    return fallback
+
+
 def _set_auth_cookie(
     response: Response,
     token: str,
     user_data: Optional[dict] = None,
     refresh_token: Optional[str] = None,
 ) -> None:
+    is_https = bool(os.getenv("VERCEL"))
     if token:
         response.set_cookie(
             key="btechx_token",
             value=token,
             httponly=True,
+            secure=is_https,
             samesite="lax",
             max_age=TOKEN_TTL_SECONDS,
             path="/",
@@ -317,6 +337,7 @@ def _set_auth_cookie(
             key="btechx_session",
             value=_create_local_token(user_data),
             httponly=True,
+            secure=is_https,
             samesite="lax",
             max_age=TOKEN_TTL_SECONDS,
             path="/",
@@ -326,6 +347,7 @@ def _set_auth_cookie(
             key="btechx_refresh",
             value=refresh_token,
             httponly=True,
+            secure=is_https,
             samesite="lax",
             max_age=TOKEN_TTL_SECONDS,
             path="/",
@@ -399,7 +421,10 @@ def signup(
                 "needs_email_verification": not bool(token),
             }
         except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+            raise HTTPException(
+                status_code=400,
+                detail=_safe_auth_error(exc, "Could not create account. Please check your details."),
+            )
 
     users = _load_local_users()
     if email in users:
@@ -491,7 +516,10 @@ def login(
         except HTTPException:
             raise
         except Exception as exc:
-            raise HTTPException(status_code=401, detail=str(exc))
+            raise HTTPException(
+                status_code=401,
+                detail=_safe_auth_error(exc, "Invalid email or password."),
+            )
 
     users = _load_local_users()
     record = users.get(email)
@@ -563,7 +591,10 @@ def resend_confirmation(payload: ResendRequest, request: Request):
             "message": "Verification email sent. Please check your inbox or spam folder.",
         }
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(
+            status_code=400,
+            detail=_safe_auth_error(exc, "Could not resend verification email."),
+        )
 
 
 @router.get("/google")
@@ -656,7 +687,10 @@ def oauth_session(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=401, detail=str(exc))
+        raise HTTPException(
+            status_code=401,
+            detail=_safe_auth_error(exc, "Invalid or expired Google session."),
+        )
 
 
 @router.post("/change-password")
@@ -717,11 +751,13 @@ def change_password(
                 if resp.status not in (200, 204):
                     raise HTTPException(status_code=400, detail="Could not update password.")
             return {"ok": True, "message": "Password updated successfully."}
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="ignore")
-            raise HTTPException(status_code=400, detail=err_body or "Could not update password.")
+        except urllib.error.HTTPError:
+            raise HTTPException(status_code=400, detail="Could not update password. Please verify your current password.")
         except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+            raise HTTPException(
+                status_code=400,
+                detail=_safe_auth_error(exc, "Could not update password."),
+            )
 
     users = _load_local_users()
     record = users.get(email)

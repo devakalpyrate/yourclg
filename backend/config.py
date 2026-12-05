@@ -1,4 +1,6 @@
+import hashlib
 import os
+import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -8,7 +10,18 @@ load_dotenv(BASE_DIR / ".env")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "").strip()
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-LOCAL_AUTH_SECRET = os.getenv("LOCAL_AUTH_SECRET", "btechx-dev-secret-key")
+
+_raw_secret = os.getenv("LOCAL_AUTH_SECRET", "").strip()
+if _raw_secret and _raw_secret != "btechx-dev-secret-key":
+    LOCAL_AUTH_SECRET = _raw_secret
+elif SUPABASE_SERVICE_ROLE_KEY:
+    LOCAL_AUTH_SECRET = hashlib.sha256(
+        f"btechx:{SUPABASE_SERVICE_ROLE_KEY}:{SUPABASE_ANON_KEY}".encode("utf-8")
+    ).hexdigest()
+elif os.getenv("VERCEL"):
+    LOCAL_AUTH_SECRET = secrets.token_hex(32)
+else:
+    LOCAL_AUTH_SECRET = "btechx-dev-secret-key"
 PORT = int(os.getenv("PORT", "8000"))
 
 ALLOWED_ORIGINS = [
