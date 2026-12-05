@@ -132,8 +132,21 @@ def _render_diagram_html(diagram_path: str) -> str:
     )
 
 
+def _resolve_csv_path(subject_key: str) -> Optional[Path]:
+    clean_key = str(subject_key or "").strip().lower()
+    if not clean_key or not re.fullmatch(r"[a-z0-9_-]+", clean_key):
+        return None
+    if clean_key in SUBJECT_CSV_MAP:
+        return SUBJECT_CSV_MAP[clean_key]
+    candidate = (BASE_DIR / "Data" / "Questions" / f"{clean_key}.csv").resolve()
+    questions_root = (BASE_DIR / "Data" / "Questions").resolve()
+    if candidate.parent == questions_root and candidate.is_file():
+        return candidate
+    return None
+
+
 def _load_questions(subject_key: str) -> List[dict]:
-    csv_path = SUBJECT_CSV_MAP.get(subject_key)
+    csv_path = _resolve_csv_path(subject_key)
     if not csv_path or not csv_path.exists():
         return []
 

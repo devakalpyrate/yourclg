@@ -3,7 +3,24 @@
   "builds": [
     {
       "src": "api/index.py",
-      "use": "@vercel/python"
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "Data/Questions/**",
+          "Data/pdf-links.json",
+          "*.html",
+          "styles.css",
+          "assets/**",
+          "1stYearSub/**",
+          "2ndYearSub/**",
+          "article/**",
+          "images/**",
+          "logo.png",
+          "version.json",
+          "robots.txt",
+          "sitemap.xml"
+        ]
+      }
     }
   ],
   "routes": [

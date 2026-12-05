@@ -6,10 +6,16 @@ __pycache__/
 *.pyc
 *.pdf
 *.zip
+*.docx
+*.pptx
+*.xlsx
+*.xls
 *.lnk
 Videos/
 Newdesine/
 drive-download-*/
+Data/Subjects/
+Data/Syllabus/
 backend/.local_users.json
 backend/.deleted_users.json
 server.js
