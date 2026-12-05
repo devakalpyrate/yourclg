@@ -828,19 +828,6 @@
 
           <button
             type="button"
-            class="settings-nav-box"
-            data-tab="password"
-          >
-            <span class="nav-box-icon"><i class="fas fa-key"></i></span>
-            <span class="nav-box-text">
-              <strong>Change Password</strong>
-              <span id="pwBoxSubtext">Security &amp; credentials</span>
-            </span>
-            <i class="fas fa-chevron-right nav-box-chevron"></i>
-          </button>
-
-          <button
-            type="button"
             class="settings-nav-box danger-box"
             data-tab="danger"
           >
@@ -876,8 +863,8 @@
                 <div class="account-stat-value" id="accProviderBadge">—</div>
               </div>
               <div class="account-stat-card">
-                <div class="account-stat-label">Password Status</div>
-                <div class="account-stat-value" id="accPasswordStatus">—</div>
+                <div class="account-stat-label">Academic Year</div>
+                <div class="account-stat-value" id="accYear">—</div>
               </div>
             </div>
 
@@ -954,102 +941,11 @@
             <div class="settings-status" id="studyStatus" aria-live="polite"></div>
 
             <div class="settings-note">
-              Preferences are saved locally in your browser and persist across sign-outs.
+              Preferences are encrypted and saved to your BTechX account so they stay synced across devices.
             </div>
           </div>
 
-          <!-- 4. Change Password Panel -->
-          <div class="settings-panel" id="panel-password">
-            <div class="panel-header">
-              <h2>Change Password</h2>
-              <p id="passwordPanelDesc">
-                Manage your account password and sign-in security.
-              </p>
-            </div>
-
-            <!-- Shown ONLY for Email / Create-Account users -->
-            <form class="pw-form" id="changePasswordForm" style="display: none">
-              <div class="pw-field">
-                <label for="currentPw">Current Password</label>
-                <div class="pw-input-wrap">
-                  <input
-                    type="password"
-                    id="currentPw"
-                    required
-                    minlength="6"
-                    autocomplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    class="pw-eye-btn"
-                    data-toggle-pw="currentPw"
-                    aria-label="Show or hide current password"
-                  >
-                    <i class="fas fa-eye"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="pw-field">
-                <label for="newPw">New Password</label>
-                <div class="pw-input-wrap">
-                  <input
-                    type="password"
-                    id="newPw"
-                    required
-                    minlength="6"
-                    autocomplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    class="pw-eye-btn"
-                    data-toggle-pw="newPw"
-                    aria-label="Show or hide new password"
-                  >
-                    <i class="fas fa-eye"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="pw-field">
-                <label for="confirmPw">Confirm New Password</label>
-                <div class="pw-input-wrap">
-                  <input
-                    type="password"
-                    id="confirmPw"
-                    required
-                    minlength="6"
-                    autocomplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    class="pw-eye-btn"
-                    data-toggle-pw="confirmPw"
-                    aria-label="Show or hide confirm password"
-                  >
-                    <i class="fas fa-eye"></i>
-                  </button>
-                </div>
-              </div>
-              <button type="submit" class="pw-submit-btn" id="pwSubmitBtn">
-                Update Password
-              </button>
-              <div class="pw-msg" id="pwMsg" aria-live="polite"></div>
-            </form>
-
-            <!-- Shown for Google Login users (no password inputs) -->
-            <div class="google-pw-notice" id="googlePwNotice" style="display: none">
-              <div class="google-pw-notice-icon">
-                <i class="fab fa-google"></i>
-              </div>
-              <div>
-                <h3>Google Login &mdash; No Password Needed</h3>
-                <p>
-                  You are logged in through Google, so you are not eligible to change a password here and don&rsquo;t need one. Your account security is managed directly by Google.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 5. Delete Account Panel -->
+          <!-- 4. Delete Account Panel -->
           <div class="settings-panel" id="panel-danger">
             <div class="panel-header">
               <h2>Delete Account</h2>
@@ -1158,13 +1054,22 @@
           document.documentElement.classList.toggle("btechx-minimal", enabled);
         }
 
+        function savePrefsToServer(partial) {
+          fetch("/api/auth/preferences", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(partial),
+          }).catch(() => {});
+        }
+
         themeBtn.addEventListener("click", () => {
           const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
           localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
           syncThemeUI();
+          savePrefsToServer({ light_theme: next });
           appTimer = showStatus(
             appearanceStatus,
-            next ? "Light Mode enabled across all pages." : "Default Dark Mode restored.",
+            next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.",
             appTimer,
           );
         });
@@ -1173,9 +1078,10 @@
           const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
           localStorage.setItem(MINIMAL_MODE_KEY, next ? "1" : "0");
           syncMinimalModeUI();
+          savePrefsToServer({ minimal_mode: next });
           appTimer = showStatus(
             appearanceStatus,
-            next ? "Minimal Mode enabled: distraction-free view active." : "Minimal Mode disabled.",
+            next ? "Minimal Mode enabled & synced." : "Minimal Mode disabled & synced.",
             appTimer,
           );
         });
@@ -1199,106 +1105,52 @@
           chip.addEventListener("click", () => {
             const yr = chip.dataset.year;
             localStorage.setItem(YEAR_PREF_KEY, yr);
+            localStorage.setItem("selectedAcademicYear", yr);
+            localStorage.setItem("btechx_selected_year", `year-${yr}`);
             syncYearUI(yr);
+            document.getElementById("accYear").textContent = `Year ${yr}`;
+            savePrefsToServer({ selected_year: Number(yr) });
             studyTimer = showStatus(
               studyStatus,
-              `Default study year updated to Year ${yr}.`,
+              `Default study year updated to Year ${yr} & synced.`,
               studyTimer,
             );
           });
         });
 
-        // 4. Password eye toggles
-        document.querySelectorAll(".pw-eye-btn[data-toggle-pw]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const input = document.getElementById(btn.dataset.togglePw);
-            if (!input) return;
-            const isPw = input.type === "password";
-            input.type = isPw ? "text" : "password";
-            const icon = btn.querySelector("i");
-            if (icon) {
-              icon.className = isPw ? "fas fa-eye-slash" : "fas fa-eye";
-            }
-          });
-        });
-
-        // 5. Populate Account & Provider Visibility (Google vs Email)
-        const pwForm = document.getElementById("changePasswordForm");
-        const googlePwNotice = document.getElementById("googlePwNotice");
-        const pwBoxSubtext = document.getElementById("pwBoxSubtext");
-        const passwordPanelDesc = document.getElementById("passwordPanelDesc");
-
-        function applyUserToUI(userObj) {
+        // 4. Populate Account UI (Passwordless: Google Login or Email OTP)
+        function applyUserToUI(userObj, prefsObj) {
           if (!userObj) return;
           const provider = String(userObj.provider || "otp").toLowerCase();
-          const loginMethod = String(userObj.login_method || provider).toLowerCase();
-          const canChangePw =
-            userObj.can_change_password !== undefined
-              ? Boolean(userObj.can_change_password)
-              : provider === "email";
-          const isPasswordless = !canChangePw;
-          const isGoogle = provider === "google" || (isPasswordless && loginMethod === "google");
-          const pwStatusText =
-            userObj.password_status ||
-            (isGoogle ? "Google Login" : isPasswordless ? "Email OTP" : "Password Set");
+          const isGoogle = provider === "google";
 
+          if (prefsObj && typeof prefsObj === "object") {
+            if (typeof prefsObj.light_theme === "boolean") {
+              localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
+              syncThemeUI();
+            }
+            if (typeof prefsObj.minimal_mode === "boolean") {
+              localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
+              syncMinimalModeUI();
+            }
+            if (prefsObj.selected_year) {
+              localStorage.setItem(YEAR_PREF_KEY, String(prefsObj.selected_year));
+            }
+          }
+
+          const activeYear = (prefsObj && prefsObj.selected_year) || userObj.year || 1;
           document.getElementById("headerUserLabel").textContent =
             userObj.name || userObj.email || "Student";
           document.getElementById("accName").textContent = userObj.name || "Student";
           document.getElementById("accEmail").textContent = userObj.email || "—";
+          document.getElementById("accYear").textContent = `Year ${activeYear}`;
 
           const badgeEl = document.getElementById("accProviderBadge");
-          if (isGoogle) {
-            badgeEl.innerHTML =
-              '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>';
-          } else if (isPasswordless) {
-            badgeEl.innerHTML =
-              '<span class="provider-badge"><i class="fas fa-envelope-open-text"></i> Email OTP</span>';
-          } else if (loginMethod === "google") {
-            badgeEl.innerHTML =
-              '<span class="provider-badge google"><i class="fab fa-google"></i> Google + Password</span>';
-          } else {
-            badgeEl.innerHTML =
-              '<span class="provider-badge"><i class="fas fa-envelope"></i> Email &amp; Password</span>';
-          }
+          badgeEl.innerHTML = isGoogle
+            ? '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>'
+            : '<span class="provider-badge"><i class="fas fa-envelope-open-text"></i> Email OTP</span>';
 
-          document.getElementById("accPasswordStatus").textContent = isPasswordless
-            ? `${pwStatusText} (No password required)`
-            : pwStatusText;
-
-          if (isPasswordless) {
-            pwForm.style.display = "none";
-            googlePwNotice.style.display = "flex";
-            const noticeTitle = googlePwNotice.querySelector("h3");
-            const noticeText = googlePwNotice.querySelector("p");
-            if (isGoogle) {
-              if (noticeTitle) noticeTitle.textContent = "Google Login — No Password Needed";
-              if (noticeText) {
-                noticeText.textContent =
-                  "You are logged in through Google, so you are not eligible to change a password here and don't need one. Your account security is managed directly by Google.";
-              }
-              pwBoxSubtext.textContent = "Google Login active";
-              passwordPanelDesc.textContent =
-                "Password changes are disabled for Google Sign-In accounts.";
-            } else {
-              if (noticeTitle) noticeTitle.textContent = "Email OTP — No Password Needed";
-              if (noticeText) {
-                noticeText.textContent =
-                  "You sign in securely using one-time email codes (OTP), so you don't need a password.";
-              }
-              pwBoxSubtext.textContent = "Email OTP active";
-              passwordPanelDesc.textContent =
-                "Passwordless OTP authentication is active on your account.";
-            }
-          } else {
-            googlePwNotice.style.display = "none";
-            pwForm.style.display = "flex";
-            pwBoxSubtext.textContent = "Update account password";
-            passwordPanelDesc.textContent =
-              "Update the password for your BTechX email account.";
-          }
-
-          syncYearUI(userObj.year || 1);
+          syncYearUI(activeYear);
         }
 
         if (cached) {
@@ -1312,53 +1164,12 @@
           .then((data) => {
             if (data && data.user) {
               localStorage.setItem("btechx_user", JSON.stringify(data.user));
-              applyUserToUI(data.user);
+              applyUserToUI(data.user, data.preferences || null);
             }
           })
           .catch(() => {});
 
-        // 6. Change Password Submit (Email accounts only)
-        const pwSubmitBtn = document.getElementById("pwSubmitBtn");
-        const pwMsg = document.getElementById("pwMsg");
-
-        if (pwForm) {
-          pwForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            pwMsg.className = "pw-msg";
-            pwMsg.textContent = "";
-
-            const current_password = document.getElementById("currentPw").value;
-            const new_password = document.getElementById("newPw").value;
-            const confirm_password = document.getElementById("confirmPw").value;
-
-            if (new_password !== confirm_password) {
-              pwMsg.className = "pw-msg error";
-              pwMsg.textContent = "New password and confirmation do not match.";
-              return;
-            }
-
-            pwSubmitBtn.disabled = true;
-            try {
-              const res = await fetch("/api/auth/change-password", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ current_password, new_password }),
-              });
-              const data = await res.json().catch(() => ({}));
-              if (!res.ok) throw new Error(data.detail || "Could not update password.");
-              pwMsg.className = "pw-msg success";
-              pwMsg.textContent = data.message || "Password updated successfully.";
-              pwForm.reset();
-            } catch (err) {
-              pwMsg.className = "pw-msg error";
-              pwMsg.textContent = err.message || "Could not update password.";
-            } finally {
-              pwSubmitBtn.disabled = false;
-            }
-          });
-        }
-
-        // 7. Delete Account Submit (Archives to deleted_users & signs out)
+        // 5. Delete Account Submit (Encrypted archive in deleted_users & signs out)
         const deleteForm = document.getElementById("deleteAccountForm");
         const deleteBtn = document.getElementById("deleteAccountBtn");
         const dangerMsg = document.getElementById("dangerMsg");

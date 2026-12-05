@@ -32,9 +32,11 @@ from backend.config import (
 from backend.db import (
     archive_deleted_user,
     get_profile_auth_info,
+    get_user_preferences,
     is_account_deleted_without_active_profile,
     mark_terms_accepted,
     record_auth_activity,
+    save_user_preferences,
 )
 from backend.supabase_client import get_supabase_client
 
@@ -165,22 +167,6 @@ def verify_access_token(
     return None
 
 
-class SignupRequest(BaseModel):
-    name: str = Field(min_length=2, max_length=80)
-    email: str = Field(min_length=5, max_length=120)
-    password: str = Field(min_length=6, max_length=128)
-    year: int = Field(default=1, ge=1, le=4)
-
-
-class LoginRequest(BaseModel):
-    email: str = Field(min_length=5, max_length=120)
-    password: str = Field(min_length=6, max_length=128)
-
-
-class ResendRequest(BaseModel):
-    email: str = Field(min_length=5, max_length=120)
-
-
 class OAuthSessionRequest(BaseModel):
     access_token: str = Field(min_length=10)
     refresh_token: Optional[str] = ""
@@ -196,9 +182,10 @@ class OtpVerifyRequest(BaseModel):
     year: int = Field(default=1, ge=1, le=4)
 
 
-class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=6, max_length=128)
-    new_password: str = Field(min_length=6, max_length=128)
+class PreferencesRequest(BaseModel):
+    light_theme: Optional[bool] = None
+    minimal_mode: Optional[bool] = None
+    selected_year: Optional[int] = Field(default=None, ge=1, le=4)
 
 
 class DeleteAccountRequest(BaseModel):
@@ -414,199 +401,6 @@ def _extract_token(
     if authorization and authorization.lower().startswith("bearer "):
         return authorization.split(" ", 1)[1].strip()
     return cookie_token
-
-
-@router.post("/signup")
-def signup(
-    payload: SignupRequest,
-    request: Request,
-    response: Response,
-    background_tasks: BackgroundTasks,
-):
-    _check_rate_limit(request, "signup")
-    email = _normalize_email(payload.email)
-    name = payload.name.strip()
-    sb = get_supabase_client()
-
-    if sb is not None:
-        try:
-            res = sb.auth.sign_up(
-                {
-                    "email": email,
-                    "password": payload.password,
-                    "options": {"data": {"name": name, "year": payload.year}},
-                }
-            )
-            user_obj = getattr(res, "user", None)
-            session_obj = getattr(res, "session", None)
-            user_data = {
-                "id": getattr(user_obj, "id", ""),
-                "name": name,
-                "email": email,
-                "year": payload.year,
-                "provider": "email",
-                "password_status": "Password Set",
-                "terms_accepted": True,
-            }
-            ip = request.client.host if request.client else ""
-            background_tasks.add_task(
-                record_auth_activity,
-                user_data["id"],
-                email,
-                "signup",
-                name,
-                payload.year,
-                ip,
-                "email",
-                True,
-            )
-            token = getattr(session_obj, "access_token", "") if session_obj else ""
-            refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
-            if token:
-                _set_auth_cookie(response, token, user_data, refresh_tok)
-                _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
-                    time.time() + _TOKEN_CACHE_TTL_S,
-                    user_data,
-                )
-            return {
-                "ok": True,
-                "mode": "supabase",
-                "user": user_data,
-                "access_token": token,
-                "needs_email_verification": not bool(token),
-            }
-        except Exception as exc:
-            raise HTTPException(
-                status_code=400,
-                detail=_safe_auth_error(exc, "Could not create account. Please check your details."),
-            )
-
-    users = _load_local_users()
-    if email in users:
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
-
-    user_id = secrets.token_hex(8)
-    users[email] = {
-        "id": user_id,
-        "name": name,
-        "email": email,
-        "year": payload.year,
-        "password_hash": _hash_password(payload.password),
-        "terms_accepted": True,
-        "terms_accepted_at": int(time.time()),
-    }
-    _save_local_users(users)
-
-    user_data = {"id": user_id, "name": name, "email": email, "year": payload.year}
-    token = _create_local_token(user_data)
-    _set_auth_cookie(response, token)
-    return {
-        "ok": True,
-        "mode": "local-demo",
-        "user": user_data,
-        "access_token": token,
-        "needs_email_verification": False,
-    }
-
-
-@router.post("/login")
-def login(
-    payload: LoginRequest,
-    request: Request,
-    response: Response,
-    background_tasks: BackgroundTasks,
-):
-    _check_rate_limit(request, "login")
-    email = _normalize_email(payload.email)
-
-    if _is_account_deleted(email):
-        raise HTTPException(
-            status_code=403,
-            detail="This account was deleted. Please create a new account or sign in with Google to start fresh.",
-        )
-
-    origin_provider, _ = _resolve_account_auth_origin(email, default_provider="email")
-    if origin_provider == "google":
-        raise HTTPException(
-            status_code=403,
-            detail="This account was created with Google Sign-In. Please log in with Google instead of a password.",
-        )
-
-    sb = get_supabase_client()
-
-    if sb is not None:
-        try:
-            res = sb.auth.sign_in_with_password({"email": email, "password": payload.password})
-            user_obj = getattr(res, "user", None)
-            session_obj = getattr(res, "session", None)
-            meta = getattr(user_obj, "user_metadata", {}) or {}
-            user_data = {
-                "id": getattr(user_obj, "id", ""),
-                "name": meta.get("name", email.split("@")[0]),
-                "email": getattr(user_obj, "email", email),
-                "year": meta.get("year", 1),
-                "provider": "email",
-                "login_method": "email",
-                "can_change_password": True,
-                "password_status": "Password Set",
-            }
-            token = getattr(session_obj, "access_token", "")
-            refresh_tok = getattr(session_obj, "refresh_token", "") if session_obj else ""
-            if not token:
-                raise HTTPException(status_code=401, detail="Invalid login session.")
-            _set_auth_cookie(response, token, user_data, refresh_tok)
-            _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
-                time.time() + _TOKEN_CACHE_TTL_S,
-                user_data,
-            )
-            ip = request.client.host if request.client else ""
-            background_tasks.add_task(
-                record_auth_activity,
-                user_data["id"],
-                user_data["email"],
-                "login",
-                user_data["name"],
-                user_data["year"],
-                ip,
-                "email",
-            )
-            return {
-                "ok": True,
-                "mode": "supabase",
-                "user": user_data,
-                "access_token": token,
-            }
-        except HTTPException:
-            raise
-        except Exception as exc:
-            raise HTTPException(
-                status_code=401,
-                detail=_safe_auth_error(exc, "Invalid email or password."),
-            )
-
-    users = _load_local_users()
-    record = users.get(email)
-    if not record or not _verify_password(payload.password, record.get("password_hash", "")):
-        raise HTTPException(status_code=401, detail="Invalid email or password.")
-
-    user_data = {
-        "id": record["id"],
-        "name": record["name"],
-        "email": record["email"],
-        "year": record.get("year", 1),
-        "provider": "email",
-        "login_method": "email",
-        "can_change_password": True,
-        "password_status": "Password Set",
-    }
-    token = _create_local_token(user_data)
-    _set_auth_cookie(response, token)
-    return {
-        "ok": True,
-        "mode": "local-demo",
-        "user": user_data,
-        "access_token": token,
-    }
 
 
 def _send_otp_gmail(to_email: str, code: str) -> None:
@@ -876,12 +670,61 @@ def me(
 
     # Sliding renewal: keep extending the 365-day Session ID on every visit
     _set_auth_cookie(response, token or "", user_data)
+    prefs = get_user_preferences(str(user_data.get("id", "")))
+    local_rec = _load_local_users().get(str(user_data.get("email", "")).strip().lower())
+    if local_rec and isinstance(local_rec.get("preferences"), dict):
+        prefs = {**prefs, **local_rec["preferences"]}
 
     return {
         "ok": True,
         "mode": "supabase" if get_supabase_client() is not None else "local-demo",
         "user": user_data,
+        "preferences": prefs,
     }
+
+
+@router.post("/preferences")
+def update_preferences(
+    payload: PreferencesRequest,
+    request: Request,
+    response: Response,
+    authorization: Optional[str] = Header(default=None),
+    btechx_token: Optional[str] = Cookie(default=None),
+    btechx_session: Optional[str] = Cookie(default=None),
+    btechx_refresh: Optional[str] = Cookie(default=None),
+):
+    _check_rate_limit(request, "preferences", limit=30, window_s=60)
+    token = _extract_token(authorization, btechx_token)
+    user_data = verify_access_token(token, btechx_session, btechx_refresh)
+    if not user_data or not user_data.get("email"):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    uid = str(user_data.get("id", ""))
+    email = str(user_data.get("email", "")).strip().lower()
+    current = get_user_preferences(uid)
+    users = _load_local_users()
+    if email in users and isinstance(users[email].get("preferences"), dict):
+        current = {**current, **users[email]["preferences"]}
+
+    updated = {
+        "light_theme": bool(payload.light_theme) if payload.light_theme is not None else bool(current.get("light_theme", False)),
+        "minimal_mode": bool(payload.minimal_mode) if payload.minimal_mode is not None else bool(current.get("minimal_mode", False)),
+        "selected_year": int(payload.selected_year) if payload.selected_year is not None else int(current.get("selected_year") or user_data.get("year") or 1),
+    }
+
+    save_user_preferences(uid, updated)
+    if email in users:
+        users[email]["preferences"] = updated
+        users[email]["year"] = updated["selected_year"]
+        try:
+            _save_local_users(users)
+        except Exception:
+            pass
+
+    refreshed_user = dict(user_data)
+    refreshed_user["year"] = updated["selected_year"]
+    _set_auth_cookie(response, token or "", refreshed_user)
+    return {"ok": True, "preferences": updated}
 
 
 @router.post("/logout")
@@ -890,26 +733,6 @@ def logout(response: Response):
     response.delete_cookie(key="btechx_session", path="/")
     response.delete_cookie(key="btechx_refresh", path="/")
     return {"ok": True}
-
-
-@router.post("/resend")
-def resend_confirmation(payload: ResendRequest, request: Request):
-    _check_rate_limit(request, "resend", limit=5, window_s=60)
-    email = _normalize_email(payload.email)
-    sb = get_supabase_client()
-    if sb is None:
-        return {"ok": True, "message": "Email verification is not required in local mode."}
-    try:
-        sb.auth.resend({"type": "signup", "email": email})
-        return {
-            "ok": True,
-            "message": "Verification email sent. Please check your inbox or spam folder.",
-        }
-    except Exception as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=_safe_auth_error(exc, "Could not resend verification email."),
-        )
 
 
 @router.get("/google")
@@ -1050,81 +873,6 @@ def accept_terms(
             updated_user,
         )
     return {"ok": True, "terms_accepted": True}
-
-
-@router.post("/change-password")
-def change_password(
-    payload: ChangePasswordRequest,
-    request: Request,
-    btechx_token: Optional[str] = Cookie(default=None),
-    btechx_session: Optional[str] = Cookie(default=None),
-    btechx_refresh: Optional[str] = Cookie(default=None),
-    authorization: Optional[str] = Header(default=None),
-):
-    _check_rate_limit(request, "change_password", limit=6, window_s=60)
-    token = _extract_token(authorization, btechx_token)
-    user = verify_access_token(token, btechx_session, btechx_refresh)
-    if not user or not user.get("email"):
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
-    if not user.get("can_change_password", user.get("provider") != "google"):
-        raise HTTPException(
-            status_code=400,
-            detail="Password change is not applicable for Google Sign-In accounts.",
-        )
-
-    if payload.current_password == payload.new_password:
-        raise HTTPException(
-            status_code=400,
-            detail="New password must be different from your current password.",
-        )
-
-    email = user["email"]
-    sb = get_supabase_client()
-    if sb is not None:
-        try:
-            res = sb.auth.sign_in_with_password(
-                {"email": email, "password": payload.current_password}
-            )
-            session_obj = getattr(res, "session", None)
-            fresh_token = getattr(session_obj, "access_token", "") if session_obj else ""
-            if not fresh_token:
-                raise HTTPException(status_code=401, detail="Current password is incorrect.")
-        except HTTPException:
-            raise
-        except Exception:
-            raise HTTPException(status_code=401, detail="Current password is incorrect.")
-
-        try:
-            req = urllib.request.Request(
-                f"{SUPABASE_URL.rstrip('/')}/auth/v1/user",
-                data=json.dumps({"password": payload.new_password}).encode("utf-8"),
-                method="PUT",
-                headers={
-                    "Content-Type": "application/json",
-                    "apikey": SUPABASE_ANON_KEY,
-                    "Authorization": f"Bearer {fresh_token}",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                if resp.status not in (200, 204):
-                    raise HTTPException(status_code=400, detail="Could not update password.")
-            return {"ok": True, "message": "Password updated successfully."}
-        except urllib.error.HTTPError:
-            raise HTTPException(status_code=400, detail="Could not update password. Please verify your current password.")
-        except Exception as exc:
-            raise HTTPException(
-                status_code=400,
-                detail=_safe_auth_error(exc, "Could not update password."),
-            )
-
-    users = _load_local_users()
-    record = users.get(email)
-    if not record or not _verify_password(payload.current_password, record.get("password_hash", "")):
-        raise HTTPException(status_code=401, detail="Current password is incorrect.")
-    record["password_hash"] = _hash_password(payload.new_password)
-    _save_local_users(users)
-    return {"ok": True, "message": "Password updated successfully."}
 
 
 @router.post("/delete-account")

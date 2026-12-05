@@ -8,7 +8,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     year SMALLINT NOT NULL DEFAULT 1 CHECK (year BETWEEN 1 AND 4),
     role TEXT NOT NULL DEFAULT 'student',
     auth_provider TEXT NOT NULL DEFAULT 'otp',
-    password_status TEXT NOT NULL DEFAULT 'Email OTP',
     terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
     terms_accepted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -22,9 +21,9 @@ CREATE TABLE IF NOT EXISTS public.deleted_users (
     email TEXT NOT NULL,
     year SMALLINT NOT NULL DEFAULT 1,
     role TEXT NOT NULL DEFAULT 'student',
-    auth_provider TEXT NOT NULL DEFAULT 'email',
-    password_status TEXT NOT NULL DEFAULT '',
+    auth_provider TEXT NOT NULL DEFAULT 'otp',
     reason TEXT NOT NULL DEFAULT '',
+    encrypted_snapshot TEXT NOT NULL DEFAULT '',
     user_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
     deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -36,6 +35,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     selected_year SMALLINT NOT NULL DEFAULT 1 CHECK (selected_year BETWEEN 1 AND 4),
     theme TEXT NOT NULL DEFAULT 'dark',
     zoom_level NUMERIC(3,2) NOT NULL DEFAULT 1.00,
+    encrypted_prefs TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

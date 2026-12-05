@@ -1,15 +1,71 @@
+import base64
+import hashlib
+import hmac
 import json
 import os
+import secrets
 from contextlib import contextmanager
 from typing import Optional
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
 
-from backend.config import SUPABASE_URL, is_supabase_configured
+from backend.config import LOCAL_AUTH_SECRET, SUPABASE_URL, is_supabase_configured
 
 _POOL: Optional[ThreadedConnectionPool] = None
 _SCHEMA_VERIFIED = False
+
+
+def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:
+    enc_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":enc:" + nonce).digest()
+    mac_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":mac:" + nonce).digest()
+    return enc_key, mac_key
+
+
+def encrypt_payload(data: dict) -> str:
+    """Encrypt a JSON-serializable dict using authenticated stream encryption."""
+    raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    nonce = secrets.token_bytes(16)
+    enc_key, mac_key = _derive_enc_keys(nonce)
+    stream = bytearray()
+    counter = 0
+    while len(stream) < len(raw):
+        stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
+        counter += 1
+    cipher = bytes(b ^ stream[i] for i, b in enumerate(raw))
+    b64_nonce = base64.urlsafe_b64encode(nonce).decode("ascii")
+    b64_cipher = base64.urlsafe_b64encode(cipher).decode("ascii")
+    tag = hmac.new(mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256).hexdigest()
+    return f"v1.{b64_nonce}.{b64_cipher}.{tag}"
+
+
+def decrypt_payload(token: str) -> Optional[dict]:
+    """Verify HMAC tag and decrypt an authenticated payload."""
+    if not token or not token.startswith("v1."):
+        return None
+    parts = token.split(".")
+    if len(parts) != 4:
+        return None
+    _, b64_nonce, b64_cipher, tag = parts
+    try:
+        nonce = base64.urlsafe_b64decode(b64_nonce.encode("ascii"))
+        cipher = base64.urlsafe_b64decode(b64_cipher.encode("ascii"))
+        enc_key, mac_key = _derive_enc_keys(nonce)
+        expected_tag = hmac.new(
+            mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected_tag, tag):
+            return None
+        stream = bytearray()
+        counter = 0
+        while len(stream) < len(cipher):
+            stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
+            counter += 1
+        raw = bytes(b ^ stream[i] for i, b in enumerate(cipher))
+        parsed = json.loads(raw.decode("utf-8"))
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
 
 
 def _ensure_extended_schema(cur) -> None:
@@ -19,10 +75,11 @@ def _ensure_extended_schema(cur) -> None:
     cur.execute(
         """
         ALTER TABLE public.profiles
-            ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'email',
-            ADD COLUMN IF NOT EXISTS password_status TEXT NOT NULL DEFAULT 'Password Set',
+            ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'otp',
             ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
             ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
+        ALTER TABLE public.user_preferences
+            ADD COLUMN IF NOT EXISTS encrypted_prefs TEXT NOT NULL DEFAULT '';
         """
     )
     cur.execute(
@@ -34,12 +91,14 @@ def _ensure_extended_schema(cur) -> None:
             email TEXT NOT NULL,
             year SMALLINT NOT NULL DEFAULT 1,
             role TEXT NOT NULL DEFAULT 'student',
-            auth_provider TEXT NOT NULL DEFAULT 'email',
-            password_status TEXT NOT NULL DEFAULT '',
+            auth_provider TEXT NOT NULL DEFAULT 'otp',
             reason TEXT NOT NULL DEFAULT '',
+            encrypted_snapshot TEXT NOT NULL DEFAULT '',
             user_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
             deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE public.deleted_users
+            ADD COLUMN IF NOT EXISTS encrypted_snapshot TEXT NOT NULL DEFAULT '';
         CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users(email);
         CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users(original_user_id);
         ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
@@ -104,13 +163,8 @@ def get_db_conn():
             pass
 
 
-def _provider_password_status(provider: str) -> tuple[str, str]:
-    p = str(provider or "otp").strip().lower()
-    if p == "google":
-        return "google", "Google Login"
-    if p == "email":
-        return "email", "Password Set"
-    return "otp", "Email OTP"
+def _norm_provider(provider: str) -> str:
+    return "google" if str(provider or "otp").strip().lower() == "google" else "otp"
 
 
 def record_auth_activity(
@@ -125,7 +179,7 @@ def record_auth_activity(
 ) -> None:
     if not is_db_configured():
         return
-    norm_provider, pw_status = _provider_password_status(provider)
+    norm_provider = _norm_provider(provider)
     accept_flag = bool(terms_accepted) if terms_accepted is not None else False
     try:
         with get_db_conn() as conn:
@@ -137,27 +191,20 @@ def record_auth_activity(
                     cur.execute(
                         """
                         INSERT INTO public.profiles
-                            (id, name, email, year, auth_provider, password_status, terms_accepted, terms_accepted_at)
+                            (id, name, email, year, auth_provider, terms_accepted, terms_accepted_at)
                         VALUES (
-                            %s::uuid, %s, %s, %s, %s, %s, %s,
+                            %s::uuid, %s, %s, %s, %s, %s,
                             CASE WHEN %s THEN NOW() ELSE NULL END
                         )
                         ON CONFLICT (id) DO UPDATE
                           SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                               year = EXCLUDED.year,
-                              auth_provider = CASE
-                                  WHEN public.profiles.auth_provider = 'email' THEN 'email'
-                                  ELSE EXCLUDED.auth_provider
-                              END,
-                              password_status = CASE
-                                  WHEN public.profiles.password_status = 'Password Set' THEN 'Password Set'
-                                  ELSE EXCLUDED.password_status
-                              END,
+                              auth_provider = EXCLUDED.auth_provider,
                               terms_accepted = public.profiles.terms_accepted OR EXCLUDED.terms_accepted,
                               terms_accepted_at = COALESCE(public.profiles.terms_accepted_at, EXCLUDED.terms_accepted_at),
                               updated_at = NOW();
                         """,
-                        (user_id, name, email, year, norm_provider, pw_status, accept_flag, accept_flag),
+                        (user_id, name, email, year, norm_provider, accept_flag, accept_flag),
                     )
                     cur.execute(
                         """
@@ -187,7 +234,7 @@ def ensure_user_profile(
 ) -> None:
     if not is_db_configured() or not user_id:
         return
-    norm_provider, pw_status = _provider_password_status(provider)
+    norm_provider = _norm_provider(provider)
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -196,22 +243,15 @@ def ensure_user_profile(
                 _ensure_extended_schema(cur)
                 cur.execute(
                     """
-                    INSERT INTO public.profiles (id, name, email, year, auth_provider, password_status)
-                    VALUES (%s::uuid, %s, %s, %s, %s, %s)
+                    INSERT INTO public.profiles (id, name, email, year, auth_provider)
+                    VALUES (%s::uuid, %s, %s, %s, %s)
                     ON CONFLICT (id) DO UPDATE
                       SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
                           year = EXCLUDED.year,
-                          auth_provider = CASE
-                              WHEN public.profiles.auth_provider = 'email' THEN 'email'
-                              ELSE EXCLUDED.auth_provider
-                          END,
-                          password_status = CASE
-                              WHEN public.profiles.password_status = 'Password Set' THEN 'Password Set'
-                              ELSE EXCLUDED.password_status
-                          END,
+                          auth_provider = EXCLUDED.auth_provider,
                           updated_at = NOW();
                     """,
-                    (user_id, name, email, year, norm_provider, pw_status),
+                    (user_id, name, email, year, norm_provider),
                 )
                 cur.execute(
                     """
@@ -234,10 +274,10 @@ def archive_deleted_user(
     reason: str = "",
     snapshot: Optional[dict] = None,
 ) -> bool:
-    """Archive user data to public.deleted_users for emergency recovery, then remove active rows."""
+    """Encrypt & archive user data to public.deleted_users for emergency recovery, then remove active rows."""
     if not is_db_configured():
         return False
-    norm_provider, pw_status = _provider_password_status(provider)
+    norm_provider = _norm_provider(provider)
     full_snapshot = dict(snapshot or {})
     try:
         with get_db_conn() as conn:
@@ -269,10 +309,11 @@ def archive_deleted_user(
                     except Exception:
                         pass
 
+                encrypted_snap = encrypt_payload(full_snapshot)
                 cur.execute(
                     """
                     INSERT INTO public.deleted_users
-                        (original_user_id, name, email, year, role, auth_provider, password_status, reason, user_snapshot)
+                        (original_user_id, name, email, year, role, auth_provider, reason, encrypted_snapshot, user_snapshot)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb);
                     """,
                     (
@@ -282,9 +323,9 @@ def archive_deleted_user(
                         int(year or 1),
                         role,
                         norm_provider,
-                        pw_status,
                         reason,
-                        json.dumps(full_snapshot),
+                        encrypted_snap,
+                        json.dumps({"encrypted": True}),
                     ),
                 )
 
@@ -336,7 +377,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if user_id:
                     cur.execute(
                         """
-                        SELECT id::text, email, auth_provider, password_status, terms_accepted, terms_accepted_at
+                        SELECT id::text, email, auth_provider, terms_accepted, terms_accepted_at
                         FROM public.profiles
                         WHERE id = %s::uuid
                         LIMIT 1;
@@ -349,7 +390,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if email:
                     cur.execute(
                         """
-                        SELECT id::text, email, auth_provider, password_status, terms_accepted, terms_accepted_at
+                        SELECT id::text, email, auth_provider, terms_accepted, terms_accepted_at
                         FROM public.profiles
                         WHERE LOWER(email) = LOWER(%s)
                         LIMIT 1;
@@ -374,7 +415,7 @@ def mark_terms_accepted(
     """Persist Terms & Conditions acceptance in public.profiles so the user is not prompted again."""
     if not is_db_configured() or not user_id:
         return False
-    norm_provider, pw_status = _provider_password_status(provider)
+    norm_provider = _norm_provider(provider)
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -384,18 +425,95 @@ def mark_terms_accepted(
                 cur.execute(
                     """
                     INSERT INTO public.profiles
-                        (id, name, email, year, auth_provider, password_status, terms_accepted, terms_accepted_at)
-                    VALUES (%s::uuid, %s, %s, %s, %s, %s, TRUE, NOW())
+                        (id, name, email, year, auth_provider, terms_accepted, terms_accepted_at)
+                    VALUES (%s::uuid, %s, %s, %s, %s, TRUE, NOW())
                     ON CONFLICT (id) DO UPDATE
                       SET terms_accepted = TRUE,
                           terms_accepted_at = COALESCE(public.profiles.terms_accepted_at, NOW()),
                           updated_at = NOW();
                     """,
-                    (user_id, name, email, int(year or 1), norm_provider, pw_status),
+                    (user_id, name, email, int(year or 1), norm_provider),
                 )
         return True
     except Exception:
         return False
+
+
+def save_user_preferences(user_id: str, prefs: dict) -> bool:
+    """Persist encrypted user settings (theme, minimal_mode, selected_year) in public.user_preferences."""
+    if not is_db_configured() or not user_id:
+        return False
+    clean_prefs = {
+        "light_theme": bool(prefs.get("light_theme", False)),
+        "minimal_mode": bool(prefs.get("minimal_mode", False)),
+        "selected_year": int(prefs.get("selected_year") or 1),
+    }
+    encrypted = encrypt_payload(clean_prefs)
+    theme_str = "light" if clean_prefs["light_theme"] else "dark"
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                _ensure_extended_schema(cur)
+                cur.execute(
+                    """
+                    INSERT INTO public.user_preferences (user_id, selected_year, theme, encrypted_prefs, updated_at)
+                    VALUES (%s::uuid, %s, %s, %s, NOW())
+                    ON CONFLICT (user_id) DO UPDATE
+                      SET selected_year = EXCLUDED.selected_year,
+                          theme = EXCLUDED.theme,
+                          encrypted_prefs = EXCLUDED.encrypted_prefs,
+                          updated_at = NOW();
+                    """,
+                    (user_id, clean_prefs["selected_year"], theme_str, encrypted),
+                )
+                cur.execute(
+                    "UPDATE public.profiles SET year = %s, updated_at = NOW() WHERE id = %s::uuid;",
+                    (clean_prefs["selected_year"], user_id),
+                )
+        return True
+    except Exception:
+        return False
+
+
+def get_user_preferences(user_id: str) -> dict:
+    """Fetch and decrypt user settings from public.user_preferences."""
+    default_prefs = {"light_theme": False, "minimal_mode": False, "selected_year": 1}
+    if not is_db_configured() or not user_id:
+        return default_prefs
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return default_prefs
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _ensure_extended_schema(cur)
+                cur.execute(
+                    """
+                    SELECT selected_year, theme, encrypted_prefs
+                    FROM public.user_preferences
+                    WHERE user_id = %s::uuid
+                    LIMIT 1;
+                    """,
+                    (user_id,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return default_prefs
+                dec = decrypt_payload(row.get("encrypted_prefs") or "")
+                if dec:
+                    return {
+                        "light_theme": bool(dec.get("light_theme", False)),
+                        "minimal_mode": bool(dec.get("minimal_mode", False)),
+                        "selected_year": int(dec.get("selected_year") or row.get("selected_year") or 1),
+                    }
+                return {
+                    "light_theme": row.get("theme") == "light",
+                    "minimal_mode": False,
+                    "selected_year": int(row.get("selected_year") or 1),
+                }
+    except Exception:
+        return default_prefs
 
 
 def is_account_deleted_without_active_profile(email: str) -> bool:
