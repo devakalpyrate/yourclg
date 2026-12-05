@@ -4,7 +4,12 @@ import hmac
 import json
 import os
 import secrets
+import smtplib
+import ssl
 import time
+import uuid
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Optional
 from collections import defaultdict
@@ -16,6 +21,8 @@ from pydantic import BaseModel, Field
 
 from backend.config import (
     BASE_DIR,
+    GMAIL_APP_PASSWORD,
+    GMAIL_USER,
     LOCAL_AUTH_SECRET,
     SUPABASE_ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY,
@@ -47,6 +54,7 @@ TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
 _RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
 _TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
 _TOKEN_CACHE_TTL_S = 60.0
+_LOCAL_OTPS: dict[str, tuple[str, float]] = {}
 
 
 def _check_rate_limit(request: Request, action: str, limit: int = 10, window_s: int = 60) -> None:
@@ -81,7 +89,11 @@ def verify_access_token(
                 "provider": provider,
                 "login_method": session_payload.get("login_method", provider),
                 "can_change_password": can_change,
-                "password_status": "Password Set" if can_change else "Google Login",
+                "password_status": session_payload.get(
+                    "password_status",
+                    "Password Set" if provider == "email" and can_change else ("Google Login" if provider == "google" else "Email OTP"),
+                ),
+                "terms_accepted": bool(session_payload.get("terms_accepted", False)),
                 "sid": session_payload.get("sid", ""),
             }
 
@@ -172,6 +184,16 @@ class ResendRequest(BaseModel):
 class OAuthSessionRequest(BaseModel):
     access_token: str = Field(min_length=10)
     refresh_token: Optional[str] = ""
+
+
+class OtpSendRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=120)
+
+
+class OtpVerifyRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=120)
+    token: str = Field(min_length=4, max_length=12)
+    year: int = Field(default=1, ge=1, le=4)
 
 
 class ChangePasswordRequest(BaseModel):
@@ -296,11 +318,11 @@ def _verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
-def _create_local_token(user_payload: dict) -> str:
+def _create_local_token(user_payload: dict, ttl_seconds: int = TOKEN_TTL_SECONDS) -> str:
     payload = dict(user_payload)
     if not payload.get("sid"):
         payload["sid"] = secrets.token_hex(12)
-    data = {**payload, "exp": int(time.time()) + TOKEN_TTL_SECONDS}
+    data = {**payload, "exp": int(time.time()) + int(ttl_seconds)}
     body = base64.urlsafe_b64encode(json.dumps(data).encode("utf-8")).decode("utf-8")
     sig = hmac.new(
         LOCAL_AUTH_SECRET.encode("utf-8"),
@@ -584,6 +606,328 @@ def login(
         "mode": "local-demo",
         "user": user_data,
         "access_token": token,
+    }
+
+
+def _send_otp_gmail(to_email: str, code: str) -> None:
+    """Send a 6-digit OTP email using Gmail SMTP."""
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"{code} is your BTechX verification code"
+    msg["From"] = f"BTechX <{GMAIL_USER}>"
+    msg["To"] = to_email
+
+    text_body = (
+        f"Your BTechX verification code is: {code}\n\n"
+        "This code expires in 10 minutes. If you did not request this, you can safely ignore this email."
+    )
+    html_body = (
+        '<div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:0 auto;padding:24px;'
+        'background:#0c0c0e;color:#ffffff;border-radius:12px;border:1px solid #27272a;">'
+        '<h2 style="margin:0 0 10px;font-size:20px;">BTechX Sign-In Code</h2>'
+        '<p style="margin:0 0 18px;color:#a1a1aa;font-size:14px;">Enter this 6-digit code to finish signing in:</p>'
+        f'<div style="font-size:30px;font-weight:800;letter-spacing:6px;padding:14px 18px;background:#18181b;'
+        f'border-radius:10px;text-align:center;color:#ffffff;">{code}</div>'
+        '<p style="margin:18px 0 0;color:#71717a;font-size:12px;">Valid for 10 minutes. Never share this code with anyone.</p>'
+        "</div>"
+    )
+    msg.attach(MIMEText(text_body, "plain"))
+    msg.attach(MIMEText(html_body, "html"))
+
+    context = ssl.create_default_context()
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=12) as server:
+        server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+        server.sendmail(GMAIL_USER, to_email, msg.as_string())
+
+
+def _create_otp_challenge_token(email: str, code: str) -> str:
+    return _create_local_token(
+        {"otp_email": email, "otp_hash": hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()},
+        ttl_seconds=600,
+    )
+
+
+def _verify_otp_challenge_token(challenge_cookie: Optional[str], email: str, code: str) -> bool:
+    if not challenge_cookie:
+        return False
+    payload = _verify_local_token(challenge_cookie)
+    if not payload or payload.get("otp_email") != email:
+        return False
+    expected = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
+    return hmac.compare_digest(str(payload.get("otp_hash", "")), expected)
+
+
+def _ensure_supabase_auth_user(email: str, name: str, year_val: int) -> str:
+    """Ensure user exists in Supabase auth.users when using Gmail SMTP OTP, returning their UUID."""
+    if SUPABASE_SERVICE_ROLE_KEY and SUPABASE_URL:
+        try:
+            req = urllib.request.Request(
+                f"{SUPABASE_URL.rstrip('/')}/auth/v1/admin/users",
+                data=json.dumps(
+                    {
+                        "email": email,
+                        "email_confirm": True,
+                        "user_metadata": {"name": name, "year": year_val},
+                    }
+                ).encode("utf-8"),
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                    "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                created = json.loads(resp.read().decode("utf-8"))
+                if created.get("id"):
+                    return str(created["id"])
+        except Exception:
+            pass
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+
+
+@router.post("/otp/send")
+def send_email_otp(payload: OtpSendRequest, request: Request, response: Response):
+    _check_rate_limit(request, "otp_send", limit=5, window_s=60)
+    email = _normalize_email(payload.email)
+
+    if GMAIL_USER and GMAIL_APP_PASSWORD:
+        code = f"{secrets.randbelow(1000000):06d}"
+        try:
+            _send_otp_gmail(email, code)
+        except Exception:
+            raise HTTPException(
+                status_code=500,
+                detail="Could not send verification email right now. Please try again.",
+            )
+        _LOCAL_OTPS[email] = (code, time.time() + 600)
+        is_https = bool(os.getenv("VERCEL"))
+        response.set_cookie(
+            key="btechx_otp_challenge",
+            value=_create_otp_challenge_token(email, code),
+            httponly=True,
+            secure=is_https,
+            samesite="lax",
+            max_age=600,
+            path="/",
+        )
+        return {
+            "ok": True,
+            "mode": "smtp",
+            "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
+        }
+
+    sb = get_supabase_client()
+    if sb is not None:
+        try:
+            sb.auth.sign_in_with_otp(
+                {"email": email, "options": {"should_create_user": True}}
+            )
+            return {
+                "ok": True,
+                "mode": "supabase",
+                "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
+            }
+        except Exception as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=_safe_auth_error(exc, "Could not send OTP to this email. Please try again."),
+            )
+
+    code = f"{secrets.randbelow(1000000):06d}"
+    _LOCAL_OTPS[email] = (code, time.time() + 600)
+    return {
+        "ok": True,
+        "mode": "local-demo",
+        "message": f"Local demo OTP generated for {email}: {code}",
+        "dev_otp": code,
+    }
+
+
+@router.post("/otp/verify")
+def verify_email_otp(
+    payload: OtpVerifyRequest,
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    btechx_otp_challenge: Optional[str] = Cookie(default=None),
+):
+    _check_rate_limit(request, "otp_verify", limit=8, window_s=60)
+    email = _normalize_email(payload.email)
+    code = payload.token.strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="Please enter the verification code.")
+
+    if GMAIL_USER and GMAIL_APP_PASSWORD:
+        entry = _LOCAL_OTPS.get(email)
+        mem_ok = bool(entry and time.time() <= entry[1] and hmac.compare_digest(entry[0], code))
+        cookie_ok = _verify_otp_challenge_token(btechx_otp_challenge, email, code)
+        if not (mem_ok or cookie_ok):
+            raise HTTPException(status_code=401, detail="Invalid or expired OTP code.")
+        _LOCAL_OTPS.pop(email, None)
+        response.delete_cookie(key="btechx_otp_challenge", path="/")
+
+        prof_info = get_profile_auth_info(email)
+        uid = prof_info["id"] if prof_info and prof_info.get("id") else ""
+        name = email.split("@")[0] if email else "Student"
+        year_val = int(payload.year or 1)
+        if not uid:
+            uid = _ensure_supabase_auth_user(email, name, year_val)
+        terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
+        origin_provider = (
+            str(prof_info.get("auth_provider", "otp")).lower()
+            if prof_info and prof_info.get("auth_provider") == "email"
+            else "otp"
+        )
+        can_change_pw = origin_provider == "email"
+        pw_status = "Password Set" if can_change_pw else "Email OTP"
+
+        user_data = {
+            "id": uid,
+            "name": name,
+            "email": email,
+            "year": year_val,
+            "provider": origin_provider,
+            "login_method": "otp",
+            "can_change_password": can_change_pw,
+            "password_status": pw_status,
+            "terms_accepted": terms_accepted,
+        }
+        token = _create_local_token(user_data)
+        _set_auth_cookie(response, token, user_data)
+        ip = request.client.host if request.client else ""
+        background_tasks.add_task(
+            record_auth_activity,
+            uid,
+            email,
+            "login",
+            name,
+            year_val,
+            ip,
+            origin_provider,
+        )
+        return {
+            "ok": True,
+            "mode": "smtp",
+            "user": user_data,
+            "access_token": token,
+            "terms_accepted": terms_accepted,
+        }
+
+    sb = get_supabase_client()
+    if sb is not None:
+        try:
+            res = sb.auth.verify_otp({"email": email, "token": code, "type": "email"})
+            user_obj = getattr(res, "user", None)
+            session_obj = getattr(res, "session", None)
+            if not user_obj or not session_obj:
+                raise HTTPException(status_code=401, detail="Invalid or expired OTP code.")
+
+            uid = getattr(user_obj, "id", "")
+            meta = getattr(user_obj, "user_metadata", {}) or {}
+            prof_info = get_profile_auth_info(email, uid)
+            terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
+
+            origin_provider = (
+                str(prof_info.get("auth_provider", "otp")).lower()
+                if prof_info and prof_info.get("auth_provider") == "email"
+                else "otp"
+            )
+            can_change_pw = origin_provider == "email"
+            pw_status = "Password Set" if can_change_pw else "Email OTP"
+
+            name = (
+                meta.get("name")
+                or meta.get("full_name")
+                or (email.split("@")[0] if email else "Student")
+            )
+            year_val = int(meta.get("year") or payload.year or 1)
+            user_data = {
+                "id": uid,
+                "name": name,
+                "email": getattr(user_obj, "email", email) or email,
+                "year": year_val,
+                "provider": origin_provider,
+                "login_method": "otp",
+                "can_change_password": can_change_pw,
+                "password_status": pw_status,
+                "terms_accepted": terms_accepted,
+            }
+            access_token = getattr(session_obj, "access_token", "")
+            refresh_tok = getattr(session_obj, "refresh_token", "")
+            if not access_token:
+                raise HTTPException(status_code=401, detail="Invalid OTP session.")
+
+            _set_auth_cookie(response, access_token, user_data, refresh_tok or None)
+            _TOKEN_CACHE[hashlib.sha256(access_token.encode("utf-8")).hexdigest()] = (
+                time.time() + _TOKEN_CACHE_TTL_S,
+                user_data,
+            )
+            ip = request.client.host if request.client else ""
+            background_tasks.add_task(
+                record_auth_activity,
+                uid,
+                user_data["email"],
+                "login",
+                name,
+                year_val,
+                ip,
+                origin_provider,
+            )
+            return {
+                "ok": True,
+                "mode": "supabase",
+                "user": user_data,
+                "access_token": access_token,
+                "terms_accepted": terms_accepted,
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=401,
+                detail=_safe_auth_error(exc, "Invalid or expired OTP code."),
+            )
+
+    entry = _LOCAL_OTPS.get(email)
+    if not entry or time.time() > entry[1] or not hmac.compare_digest(entry[0], code):
+        raise HTTPException(status_code=401, detail="Invalid or expired OTP code.")
+    _LOCAL_OTPS.pop(email, None)
+
+    users = _load_local_users()
+    record = users.get(email)
+    if not record:
+        record = {
+            "id": secrets.token_hex(8),
+            "name": email.split("@")[0],
+            "email": email,
+            "year": payload.year or 1,
+            "provider": "otp",
+            "password_status": "Email OTP",
+            "terms_accepted": False,
+        }
+        users[email] = record
+        _save_local_users(users)
+
+    terms_accepted = bool(record.get("terms_accepted", False))
+    user_data = {
+        "id": record["id"],
+        "name": record.get("name", email.split("@")[0]),
+        "email": record["email"],
+        "year": record.get("year", 1),
+        "provider": record.get("provider", "otp"),
+        "login_method": "otp",
+        "can_change_password": bool(record.get("password_hash")),
+        "password_status": record.get("password_status", "Email OTP"),
+        "terms_accepted": terms_accepted,
+    }
+    token = _create_local_token(user_data)
+    _set_auth_cookie(response, token, user_data)
+    return {
+        "ok": True,
+        "mode": "local-demo",
+        "user": user_data,
+        "access_token": token,
+        "terms_accepted": terms_accepted,
     }
 
 

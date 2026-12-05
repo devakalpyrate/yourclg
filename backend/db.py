@@ -104,6 +104,15 @@ def get_db_conn():
             pass
 
 
+def _provider_password_status(provider: str) -> tuple[str, str]:
+    p = str(provider or "otp").strip().lower()
+    if p == "google":
+        return "google", "Google Login"
+    if p == "email":
+        return "email", "Password Set"
+    return "otp", "Email OTP"
+
+
 def record_auth_activity(
     user_id: Optional[str],
     email: str,
@@ -111,13 +120,12 @@ def record_auth_activity(
     name: str = "",
     year: int = 1,
     ip_address: str = "",
-    provider: str = "email",
+    provider: str = "otp",
     terms_accepted: Optional[bool] = None,
 ) -> None:
     if not is_db_configured():
         return
-    norm_provider = "google" if str(provider).lower() == "google" else "email"
-    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    norm_provider, pw_status = _provider_password_status(provider)
     accept_flag = bool(terms_accepted) if terms_accepted is not None else False
     try:
         with get_db_conn() as conn:
@@ -175,12 +183,11 @@ def ensure_user_profile(
     name: str,
     email: str,
     year: int = 1,
-    provider: str = "email",
+    provider: str = "otp",
 ) -> None:
     if not is_db_configured() or not user_id:
         return
-    norm_provider = "google" if str(provider).lower() == "google" else "email"
-    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    norm_provider, pw_status = _provider_password_status(provider)
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -223,15 +230,14 @@ def archive_deleted_user(
     email: str,
     name: str = "",
     year: int = 1,
-    provider: str = "email",
+    provider: str = "otp",
     reason: str = "",
     snapshot: Optional[dict] = None,
 ) -> bool:
     """Archive user data to public.deleted_users for emergency recovery, then remove active rows."""
     if not is_db_configured():
         return False
-    norm_provider = "google" if str(provider).lower() == "google" else "email"
-    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    norm_provider, pw_status = _provider_password_status(provider)
     full_snapshot = dict(snapshot or {})
     try:
         with get_db_conn() as conn:
@@ -363,13 +369,12 @@ def mark_terms_accepted(
     email: str = "",
     name: str = "",
     year: int = 1,
-    provider: str = "google",
+    provider: str = "otp",
 ) -> bool:
     """Persist Terms & Conditions acceptance in public.profiles so the user is not prompted again."""
     if not is_db_configured() or not user_id:
         return False
-    norm_provider = "google" if str(provider).lower() == "google" else "email"
-    pw_status = "Google Login" if norm_provider == "google" else "Password Set"
+    norm_provider, pw_status = _provider_password_status(provider)
     try:
         with get_db_conn() as conn:
             if conn is None:

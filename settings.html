@@ -1254,14 +1254,17 @@
 
         function applyUserToUI(userObj) {
           if (!userObj) return;
-          const provider = String(userObj.provider || "email").toLowerCase();
+          const provider = String(userObj.provider || "otp").toLowerCase();
           const loginMethod = String(userObj.login_method || provider).toLowerCase();
           const canChangePw =
             userObj.can_change_password !== undefined
               ? Boolean(userObj.can_change_password)
-              : provider !== "google";
-          const isGoogleOnly = !canChangePw;
-          const pwStatusText = userObj.password_status || (isGoogleOnly ? "Google Login" : "Password Set");
+              : provider === "email";
+          const isPasswordless = !canChangePw;
+          const isGoogle = provider === "google" || (isPasswordless && loginMethod === "google");
+          const pwStatusText =
+            userObj.password_status ||
+            (isGoogle ? "Google Login" : isPasswordless ? "Email OTP" : "Password Set");
 
           document.getElementById("headerUserLabel").textContent =
             userObj.name || userObj.email || "Student";
@@ -1269,9 +1272,12 @@
           document.getElementById("accEmail").textContent = userObj.email || "—";
 
           const badgeEl = document.getElementById("accProviderBadge");
-          if (isGoogleOnly) {
+          if (isGoogle) {
             badgeEl.innerHTML =
               '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>';
+          } else if (isPasswordless) {
+            badgeEl.innerHTML =
+              '<span class="provider-badge"><i class="fas fa-envelope-open-text"></i> Email OTP</span>';
           } else if (loginMethod === "google") {
             badgeEl.innerHTML =
               '<span class="provider-badge google"><i class="fab fa-google"></i> Google + Password</span>';
@@ -1280,16 +1286,34 @@
               '<span class="provider-badge"><i class="fas fa-envelope"></i> Email &amp; Password</span>';
           }
 
-          document.getElementById("accPasswordStatus").textContent = isGoogleOnly
-            ? "Google Login (No password required)"
+          document.getElementById("accPasswordStatus").textContent = isPasswordless
+            ? `${pwStatusText} (No password required)`
             : pwStatusText;
 
-          if (isGoogleOnly) {
+          if (isPasswordless) {
             pwForm.style.display = "none";
             googlePwNotice.style.display = "flex";
-            pwBoxSubtext.textContent = "Google Login active";
-            passwordPanelDesc.textContent =
-              "Password changes are disabled for Google Sign-In accounts.";
+            const noticeTitle = googlePwNotice.querySelector("h3");
+            const noticeText = googlePwNotice.querySelector("p");
+            if (isGoogle) {
+              if (noticeTitle) noticeTitle.textContent = "Google Login — No Password Needed";
+              if (noticeText) {
+                noticeText.textContent =
+                  "You are logged in through Google, so you are not eligible to change a password here and don't need one. Your account security is managed directly by Google.";
+              }
+              pwBoxSubtext.textContent = "Google Login active";
+              passwordPanelDesc.textContent =
+                "Password changes are disabled for Google Sign-In accounts.";
+            } else {
+              if (noticeTitle) noticeTitle.textContent = "Email OTP — No Password Needed";
+              if (noticeText) {
+                noticeText.textContent =
+                  "You sign in securely using one-time email codes (OTP), so you don't need a password.";
+              }
+              pwBoxSubtext.textContent = "Email OTP active";
+              passwordPanelDesc.textContent =
+                "Passwordless OTP authentication is active on your account.";
+            }
           } else {
             googlePwNotice.style.display = "none";
             pwForm.style.display = "flex";

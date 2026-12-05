@@ -140,11 +140,6 @@
           <p class="notice" id="authNotice" hidden></p>
 
           <div id="authFormSection">
-            <div class="tabs" role="group" aria-label="Account">
-              <button type="button" class="tab" id="tabLogin" aria-pressed="true">Sign in</button>
-              <button type="button" class="tab" id="tabSignup" aria-pressed="false">Create account</button>
-            </div>
-
             <button type="button" class="btn" id="googleLoginBtn">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
@@ -154,46 +149,27 @@
             </svg>
               <span>Continue with Google</span>
             </button>
-            <div class="divider">or use your email</div>
+            <div class="divider">or continue with Email OTP</div>
 
             <form id="authForm" novalidate>
-              <div class="field" data-signup hidden>
-                <label for="authName">Full name</label>
-                <input class="input" id="authName" type="text" autocomplete="name" maxlength="80" aria-describedby="nameErr" />
-                <p class="err" id="nameErr"></p>
-              </div>
               <div class="field">
                 <label for="authEmail">Email</label>
                 <input class="input" id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="you@example.com" aria-describedby="emailErr" />
                 <p class="err" id="emailErr"></p>
               </div>
-              <div class="field">
-                <label for="authPassword">Password</label>
+              <div class="field" id="otpStepGroup" hidden>
+                <label for="authOtp">6-digit verification code</label>
                 <div class="pass">
-                  <input class="input" id="authPassword" type="password" autocomplete="current-password" maxlength="128" aria-describedby="passErr capsHint" />
-                  <button type="button" class="reveal" id="revealBtn" aria-label="Show password">Show</button>
+                  <input class="input" id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter 6-digit OTP" aria-describedby="otpErr" />
+                  <button type="button" class="reveal" id="changeEmailBtn">Change</button>
                 </div>
-                <p class="hint" id="capsHint" hidden>Caps Lock is on.</p>
-                <p class="err" id="passErr"></p>
+                <p class="err" id="otpErr"></p>
               </div>
-              <fieldset data-signup hidden>
-                <legend>Academic year</legend>
-                <div class="years">
-                  <label><input type="radio" name="year" value="1" /><span>1st</span></label>
-                  <label><input type="radio" name="year" value="2" /><span>2nd</span></label>
-                  <label><input type="radio" name="year" value="3" /><span>3rd</span></label>
-                  <label><input type="radio" name="year" value="4" /><span>4th</span></label>
-                </div>
-              </fieldset>
-              <div class="field" data-signup hidden>
-                <label class="terms"><input type="checkbox" id="signupTermsCheck" aria-describedby="termsErr" /><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a></span></label>
-                <p class="err" id="termsErr"></p>
-              </div>
-              <button type="submit" class="btn primary" id="authSubmitBtn">Sign in</button>
+              <button type="submit" class="btn primary" id="authSubmitBtn">Send OTP</button>
             </form>
 
             <p class="msg" id="authMsg" role="status" aria-live="polite"></p>
-            <button type="button" class="btn" id="resendConfirmBtn" hidden>Resend verification email</button>
+            <button type="button" class="btn" id="resendConfirmBtn" hidden>Resend OTP</button>
             <p class="guest">Only need notes and syllabus? <button type="button" id="authGuestBtn">Continue as guest</button></p>
           </div>
 
@@ -213,7 +189,7 @@
 
     <dialog id="googleTermsModal" aria-labelledby="googleTermsTitle">
       <h2 id="googleTermsTitle">Accept the terms to finish</h2>
-      <p>To finish signing in with Google, agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</p>
+      <p>To finish signing in to BTechX, agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</p>
       <div class="actions">
         <button type="button" class="btn" id="googleTermsCancelBtn">Cancel</button>
         <button type="button" class="btn primary" id="googleTermsAgreeBtn">I agree</button>
@@ -223,13 +199,13 @@
     <script>
       (function () {
         const $ = (id) => document.getElementById(id);
-        let mode = "login";
+        let otpStep = false;
         const nextTarget = new URLSearchParams(window.location.search).get("next");
 
         const form = $("authForm"), msg = $("authMsg"), submitBtn = $("authSubmitBtn"),
           googleBtn = $("googleLoginBtn"), resendBtn = $("resendConfirmBtn"),
-          nameInput = $("authName"), emailInput = $("authEmail"), passInput = $("authPassword"),
-          termsCheck = $("signupTermsCheck"), modal = $("googleTermsModal");
+          emailInput = $("authEmail"), otpInput = $("authOtp"),
+          otpGroup = $("otpStepGroup"), modal = $("googleTermsModal");
 
         function store(key, value) {
           try {
@@ -284,9 +260,7 @@
 
         const savedYear = parseInt(store("selectedAcademicYear"), 10);
         const startYear = savedYear >= 1 && savedYear <= 4 ? savedYear : 1;
-        form.querySelector(`input[name="year"][value="${startYear}"]`).checked = true;
         renderPaper(startYear);
-        form.addEventListener("change", (e) => { if (e.target.name === "year") renderPaper(Number(e.target.value)); });
 
         function showMessage(type, text) {
           msg.className = "msg " + type;
@@ -299,7 +273,7 @@
           if (label) button.textContent = label;
         }
 
-        const idleLabel = () => (mode === "signup" ? "Create account" : "Sign in");
+        const idleLabel = () => (otpStep ? "Verify & Sign in" : "Send OTP");
 
         function setError(input, errId, text) {
           $(errId).textContent = text;
@@ -307,56 +281,53 @@
         }
 
         function clearErrors() {
-          [[nameInput, "nameErr"], [emailInput, "emailErr"], [passInput, "passErr"], [termsCheck, "termsErr"]]
+          [[emailInput, "emailErr"], [otpInput, "otpErr"]]
             .forEach(([input, id]) => setError(input, id, ""));
         }
 
         function validate() {
           clearErrors();
-          const checks = [];
-          if (mode === "signup") checks.push([nameInput, "nameErr", nameInput.value.trim().length < 2 ? "Enter your full name." : ""]);
-          checks.push([emailInput, "emailErr", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim()) ? "" : "Enter a valid email, like you@example.com."]);
-          checks.push([passInput, "passErr", passInput.value.length < 6 ? "Password must be at least 6 characters." : ""]);
-          if (mode === "signup") checks.push([termsCheck, "termsErr", termsCheck.checked ? "" : "Accept the terms to create an account."]);
-          checks.forEach(([input, id, text]) => setError(input, id, text));
-          const bad = checks.find((c) => c[2]);
-          if (bad) bad[0].focus();
-          return !bad;
+          const emailErr = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())
+            ? ""
+            : "Enter a valid email, like you@example.com.";
+          setError(emailInput, "emailErr", emailErr);
+          if (emailErr) {
+            emailInput.focus();
+            return false;
+          }
+          if (otpStep) {
+            const otpErr = otpInput.value.trim().length < 4 ? "Enter the verification code sent to your email." : "";
+            setError(otpInput, "otpErr", otpErr);
+            if (otpErr) {
+              otpInput.focus();
+              return false;
+            }
+          }
+          return true;
         }
 
-        [[nameInput, "nameErr"], [emailInput, "emailErr"], [passInput, "passErr"], [termsCheck, "termsErr"]]
+        [[emailInput, "emailErr"], [otpInput, "otpErr"]]
           .forEach(([input, id]) => input.addEventListener("input", () => setError(input, id, "")));
 
-        function setMode(next) {
-          if (mode === next) return;
-          mode = next;
-          const signup = mode === "signup";
-          $("tabLogin").setAttribute("aria-pressed", String(!signup));
-          $("tabSignup").setAttribute("aria-pressed", String(signup));
-          document.querySelectorAll("[data-signup]").forEach((n) => (n.hidden = !signup));
-          passInput.autocomplete = signup ? "new-password" : "current-password";
-          passInput.placeholder = signup ? "At least 6 characters" : "";
-          $("authHeading").textContent = signup ? "Create your account" : "Sign in to BTechX";
-          $("authSubtitle").textContent = signup ? "Pick your year so you see the right subjects first." : "Open model papers and articles, and keep your year in sync.";
+        function setOtpStep(active) {
+          otpStep = active;
+          otpGroup.hidden = !active;
+          emailInput.readOnly = active;
           submitBtn.textContent = idleLabel();
-          document.title = (signup ? "Create Account" : "Sign In") + " | BTechX";
-          clearErrors();
-          showMessage("", "");
-          resendBtn.hidden = true;
+          resendBtn.hidden = !active;
+          if (active) {
+            otpInput.focus();
+          } else {
+            otpInput.value = "";
+            emailInput.focus();
+          }
         }
 
-        $("tabLogin").addEventListener("click", () => setMode("login"));
-        $("tabSignup").addEventListener("click", () => setMode("signup"));
-
-        $("revealBtn").addEventListener("click", (e) => {
-          const show = passInput.type === "password";
-          passInput.type = show ? "text" : "password";
-          e.currentTarget.textContent = show ? "Hide" : "Show";
-          e.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        $("changeEmailBtn").addEventListener("click", () => {
+          setOtpStep(false);
+          clearErrors();
+          showMessage("", "");
         });
-        ["keydown", "keyup"].forEach((type) =>
-          passInput.addEventListener(type, (e) => { if (e.getModifierState) $("capsHint").hidden = !e.getModifierState("CapsLock"); }));
-        passInput.addEventListener("blur", () => ($("capsHint").hidden = true));
 
         function getRedirectDestination() {
           if (nextTarget && !nextTarget.startsWith("/") && !nextTarget.includes("//") && !nextTarget.includes("\\") && /^[a-zA-Z0-9_.\-/?=&]+$/.test(nextTarget)) {
@@ -418,6 +389,37 @@
           if (ORDINAL[year]) renderPaper(year);
         }
 
+        function completeWithTermsCheck(data, fallbackToken) {
+          const uid = (data.user && data.user.id) || "";
+          const key = uid ? `btechx_terms_accepted_${uid}` : "btechx_terms_accepted";
+          const finish = () => {
+            store(key, "1");
+            saveSession(data, fallbackToken);
+            window.location.replace(getRedirectDestination());
+          };
+          if (data.terms_accepted) return finish();
+
+          const decline = async () => {
+            modal.close();
+            await signOut();
+            showMessage("error", "Accept the Terms & Conditions to sign in.");
+          };
+          $("googleTermsAgreeBtn").onclick = async () => {
+            const agreeBtn = $("googleTermsAgreeBtn");
+            agreeBtn.disabled = true;
+            try {
+              await fetch("/api/auth/accept-terms", { method: "POST" });
+              if (data.user) data.user.terms_accepted = true;
+            } catch (e) {}
+            agreeBtn.disabled = false;
+            modal.close();
+            finish();
+          };
+          $("googleTermsCancelBtn").onclick = decline;
+          modal.oncancel = (e) => { e.preventDefault(); decline(); };
+          modal.showModal();
+        }
+
         /* Google OAuth callback (#access_token=...&refresh_token=...) */
         function handleOAuthCallback() {
           const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -427,36 +429,7 @@
           showMessage("success", "Finishing Google sign in…");
 
           api("/api/auth/oauth-session", postJSON({ access_token: accessToken, refresh_token: hash.get("refresh_token") || "" }), "Google sign in failed. Try again.")
-            .then((data) => {
-              const uid = (data.user && data.user.id) || "";
-              const key = uid ? `btechx_terms_accepted_${uid}` : "btechx_terms_accepted";
-              const finish = () => {
-                store(key, "1");
-                saveSession(data, accessToken);
-                window.location.replace(getRedirectDestination());
-              };
-              if (data.terms_accepted) return finish();
-
-              const decline = async () => {
-                modal.close();
-                await signOut();
-                showMessage("error", "Accept the Terms & Conditions to sign in.");
-              };
-              $("googleTermsAgreeBtn").onclick = async () => {
-                const agreeBtn = $("googleTermsAgreeBtn");
-                agreeBtn.disabled = true;
-                try {
-                  await fetch("/api/auth/accept-terms", { method: "POST" });
-                  if (data.user) data.user.terms_accepted = true;
-                } catch (e) {}
-                agreeBtn.disabled = false;
-                modal.close();
-                finish();
-              };
-              $("googleTermsCancelBtn").onclick = decline;
-              modal.oncancel = (e) => { e.preventDefault(); decline(); };
-              modal.showModal();
-            })
+            .then((data) => completeWithTermsCheck(data, accessToken))
             .catch((err) => showMessage("error", err.message));
           return true;
         }
@@ -519,30 +492,34 @@
         form.addEventListener("submit", async (e) => {
           e.preventDefault();
           if (submitBtn.disabled || !validate()) return;
-          const requestMode = mode;
-          const email = emailInput.value.trim(), password = passInput.value;
-          const body = requestMode === "signup"
-            ? { name: nameInput.value.trim(), email, password, year: Number(form.querySelector('input[name="year"]:checked').value) }
-            : { email, password };
+          const email = emailInput.value.trim();
 
           showMessage("", "");
-          resendBtn.hidden = true;
-          setBusy(submitBtn, true, requestMode === "signup" ? "Creating account…" : "Signing in…");
-          try {
-            const data = await api(`/api/auth/${requestMode}`, postJSON(body), "Something went wrong on our side. Try again in a minute.");
-            if (data.needs_email_verification) {
+          if (!otpStep) {
+            setBusy(submitBtn, true, "Sending OTP…");
+            try {
+              const data = await api("/api/auth/otp/send", postJSON({ email }), "Could not send OTP. Try again.");
               setBusy(submitBtn, false);
-              setMode("login");
-              showMessage("success", `Account created. Open the verification link sent to ${email}, then sign in.`);
-              resendBtn.hidden = false;
-              return;
+              setOtpStep(true);
+              showMessage("success", data.message || `OTP sent to ${email}.`);
+            } catch (err) {
+              showMessage("error", err.message);
+              setBusy(submitBtn, false, idleLabel());
             }
-            saveSession(data);
-            showMessage("success", "Signed in. Opening BTechX…");
-            window.location.replace(getRedirectDestination());
+            return;
+          }
+
+          setBusy(submitBtn, true, "Verifying…");
+          try {
+            const data = await api(
+              "/api/auth/otp/verify",
+              postJSON({ email, token: otpInput.value.trim(), year: startYear }),
+              "Invalid or expired OTP.",
+            );
+            setBusy(submitBtn, false, idleLabel());
+            completeWithTermsCheck(data, data.access_token || "");
           } catch (err) {
             showMessage("error", err.message);
-            resendBtn.hidden = !/not confirmed|verify your email/i.test(err.message);
             setBusy(submitBtn, false, idleLabel());
           }
         });
@@ -552,9 +529,8 @@
           if (!email) return emailInput.focus();
           resendBtn.disabled = true;
           try {
-            const data = await api("/api/auth/resend", postJSON({ email }), "Couldn’t resend the email. Try again.");
-            showMessage("success", data.message || "Verification email sent.");
-            resendBtn.hidden = true;
+            const data = await api("/api/auth/otp/send", postJSON({ email }), "Couldn’t resend the OTP. Try again.");
+            showMessage("success", data.message || "OTP resent.");
           } catch (err) {
             showMessage("error", err.message);
           } finally {
