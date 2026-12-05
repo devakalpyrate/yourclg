@@ -71,45 +71,6 @@ def decrypt_payload(token: str) -> Optional[dict]:
         return None
 
 
-def _ensure_extended_schema(cur) -> None:
-    global _SCHEMA_VERIFIED
-    if _SCHEMA_VERIFIED:
-        return
-    cur.execute(
-        """
-        ALTER TABLE public.profiles
-            ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'otp',
-            ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
-            ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
-        ALTER TABLE public.user_preferences
-            ADD COLUMN IF NOT EXISTS encrypted_prefs TEXT NOT NULL DEFAULT '';
-        """
-    )
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS public.deleted_users (
-            id BIGSERIAL PRIMARY KEY,
-            original_user_id TEXT NOT NULL,
-            name TEXT NOT NULL DEFAULT '',
-            email TEXT NOT NULL,
-            year SMALLINT NOT NULL DEFAULT 1,
-            role TEXT NOT NULL DEFAULT 'student',
-            auth_provider TEXT NOT NULL DEFAULT 'otp',
-            reason TEXT NOT NULL DEFAULT '',
-            encrypted_snapshot TEXT NOT NULL DEFAULT '',
-            user_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
-            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        ALTER TABLE public.deleted_users
-            ADD COLUMN IF NOT EXISTS encrypted_snapshot TEXT NOT NULL DEFAULT '';
-        CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users(email);
-        CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users(original_user_id);
-        ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
-        """
-    )
-    _SCHEMA_VERIFIED = True
-
-
 def _get_db_host() -> str:
     ref = SUPABASE_URL.replace("https://", "").replace("http://", "").split(".")[0].strip()
     return f"db.{ref}.supabase.co" if ref else ""
@@ -166,223 +127,76 @@ def get_db_conn():
             pass
 
 
-def _norm_provider(provider: str) -> str:
-    return "google" if str(provider or "otp").strip().lower() == "google" else "otp"
-
-
-def record_auth_activity(
-    user_id: Optional[str],
-    email: str,
-    event_type: str,
-    name: str = "",
-    year: int = 1,
-    ip_address: str = "",
-    provider: str = "otp",
-    terms_accepted: Optional[bool] = None,
-) -> None:
-    if not is_db_configured():
+def _ensure_two_table_schema(cur) -> None:
+    global _SCHEMA_VERIFIED
+    if _SCHEMA_VERIFIED:
         return
-    norm_provider = _norm_provider(provider)
-    accept_flag = bool(terms_accepted) if terms_accepted is not None else False
-    try:
-        with get_db_conn() as conn:
-            if conn is None:
-                return
-            with conn.cursor() as cur:
-                _ensure_extended_schema(cur)
-                if user_id:
-                    cur.execute(
-                        """
-                        INSERT INTO public.profiles
-                            (id, name, email, year, auth_provider, terms_accepted, terms_accepted_at)
-                        VALUES (
-                            %s::uuid, %s, %s, %s, %s, %s,
-                            CASE WHEN %s THEN NOW() ELSE NULL END
-                        )
-                        ON CONFLICT (id) DO UPDATE
-                          SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
-                              year = EXCLUDED.year,
-                              auth_provider = EXCLUDED.auth_provider,
-                              terms_accepted = public.profiles.terms_accepted OR EXCLUDED.terms_accepted,
-                              terms_accepted_at = COALESCE(public.profiles.terms_accepted_at, EXCLUDED.terms_accepted_at),
-                              updated_at = NOW();
-                        """,
-                        (user_id, name, email, year, norm_provider, accept_flag, accept_flag),
-                    )
-                    cur.execute(
-                        """
-                        INSERT INTO public.user_preferences (user_id, selected_year)
-                        VALUES (%s::uuid, %s)
-                        ON CONFLICT (user_id) DO NOTHING;
-                        """,
-                        (user_id, year),
-                    )
-                cur.execute(
-                    """
-                    INSERT INTO public.auth_activity_logs (user_id, email, event_type, ip_address)
-                    VALUES (%s::uuid, %s, %s, %s);
-                    """,
-                    (user_id if user_id else None, email, event_type, ip_address),
-                )
-    except Exception:
-        pass
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS public.users (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            name TEXT NOT NULL DEFAULT '',
+            email TEXT NOT NULL UNIQUE,
+            google_login BOOLEAN NOT NULL DEFAULT FALSE,
+            year SMALLINT NOT NULL DEFAULT 1 CHECK (year BETWEEN 1 AND 4),
+            terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+            terms_accepted_at TIMESTAMPTZ,
+            encrypted_prefs TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
+        CREATE TABLE IF NOT EXISTS public.deleted_users (
+            id BIGSERIAL PRIMARY KEY,
+            original_user_id TEXT NOT NULL,
+            name TEXT NOT NULL DEFAULT '',
+            email TEXT NOT NULL,
+            google_login BOOLEAN NOT NULL DEFAULT FALSE,
+            year SMALLINT NOT NULL DEFAULT 1,
+            reason TEXT NOT NULL DEFAULT '',
+            encrypted_snapshot TEXT NOT NULL DEFAULT '',
+            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
+        CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users (original_user_id);
+        ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
+        """
+    )
+    _SCHEMA_VERIFIED = True
 
 
-def ensure_user_profile(
-    user_id: str,
+def upsert_user_on_login(
+    email: str,
     name: str,
-    email: str,
+    google_login: bool,
     year: int = 1,
-    provider: str = "otp",
-) -> None:
-    if not is_db_configured() or not user_id:
-        return
-    norm_provider = _norm_provider(provider)
-    try:
-        with get_db_conn() as conn:
-            if conn is None:
-                return
-            with conn.cursor() as cur:
-                _ensure_extended_schema(cur)
-                cur.execute(
-                    """
-                    INSERT INTO public.profiles (id, name, email, year, auth_provider)
-                    VALUES (%s::uuid, %s, %s, %s, %s)
-                    ON CONFLICT (id) DO UPDATE
-                      SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.profiles.name),
-                          year = EXCLUDED.year,
-                          auth_provider = EXCLUDED.auth_provider,
-                          updated_at = NOW();
-                    """,
-                    (user_id, name, email, year, norm_provider),
-                )
-                cur.execute(
-                    """
-                    INSERT INTO public.user_preferences (user_id, selected_year)
-                    VALUES (%s::uuid, %s)
-                    ON CONFLICT (user_id) DO NOTHING;
-                    """,
-                    (user_id, year),
-                )
-    except Exception:
-        pass
-
-
-def archive_deleted_user(
-    user_id: str,
-    email: str,
-    name: str = "",
-    year: int = 1,
-    provider: str = "otp",
-    reason: str = "",
-    snapshot: Optional[dict] = None,
-) -> bool:
-    """Encrypt & archive user data to public.deleted_users for emergency recovery, then remove active rows."""
-    if not is_db_configured():
-        return False
-    norm_provider = _norm_provider(provider)
-    full_snapshot = dict(snapshot or {})
-    try:
-        with get_db_conn() as conn:
-            if conn is None:
-                return False
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_extended_schema(cur)
-                role = "student"
-                if user_id:
-                    try:
-                        cur.execute("SELECT * FROM public.profiles WHERE id = %s::uuid;", (user_id,))
-                        prof = cur.fetchone()
-                        if prof:
-                            role = prof.get("role") or role
-                            name = name or prof.get("name", "")
-                            year = int(prof.get("year") or year)
-                            full_snapshot["profile"] = {k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v for k, v in dict(prof).items()}
-                        cur.execute("SELECT * FROM public.user_preferences WHERE user_id = %s::uuid;", (user_id,))
-                        prefs = cur.fetchone()
-                        if prefs:
-                            full_snapshot["preferences"] = {k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v for k, v in dict(prefs).items()}
-                        cur.execute("SELECT * FROM public.user_bookmarks WHERE user_id = %s::uuid;", (user_id,))
-                        bms = cur.fetchall()
-                        if bms:
-                            full_snapshot["bookmarks"] = [
-                                {k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v for k, v in dict(row).items()}
-                                for row in bms
-                            ]
-                    except Exception:
-                        pass
-
-                encrypted_snap = encrypt_payload(full_snapshot)
-                cur.execute(
-                    """
-                    INSERT INTO public.deleted_users
-                        (original_user_id, name, email, year, role, auth_provider, reason, encrypted_snapshot, user_snapshot)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb);
-                    """,
-                    (
-                        str(user_id or ""),
-                        name,
-                        email,
-                        int(year or 1),
-                        role,
-                        norm_provider,
-                        reason,
-                        encrypted_snap,
-                        json.dumps({"encrypted": True}),
-                    ),
-                )
-
-                if user_id:
-                    try:
-                        cur.execute("DELETE FROM public.user_bookmarks WHERE user_id = %s::uuid;", (user_id,))
-                        cur.execute("DELETE FROM public.user_preferences WHERE user_id = %s::uuid;", (user_id,))
-                        cur.execute("DELETE FROM public.profiles WHERE id = %s::uuid;", (user_id,))
-                    except Exception:
-                        pass
-        return True
-    except Exception:
-        return False
-
-
-def log_auth_event(
-    user_id: Optional[str],
-    email: str,
-    event_type: str,
-    ip_address: str = "",
-) -> None:
-    if not is_db_configured():
-        return
-    try:
-        with get_db_conn() as conn:
-            if conn is None:
-                return
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO public.auth_activity_logs (user_id, email, event_type, ip_address)
-                    VALUES (%s::uuid, %s, %s, %s);
-                    """,
-                    (user_id if user_id else None, email, event_type, ip_address),
-                )
-    except Exception:
-        pass
-
-
-def get_auth_user_id_by_email(email: str) -> Optional[str]:
-    """Look up existing Supabase auth.users UUID by email so profiles FK always succeeds."""
+) -> Optional[dict]:
+    """Create or update user in public.users. Preserves google_login from first login."""
     if not is_db_configured() or not email:
         return None
+    clean_email = email.strip().lower()
+    clean_name = (name or clean_email.split("@")[0]).strip()[:80]
+    clean_year = max(1, min(4, int(year or 1)))
     try:
         with get_db_conn() as conn:
             if conn is None:
                 return None
-            with conn.cursor() as cur:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _ensure_two_table_schema(cur)
                 cur.execute(
-                    "SELECT id::text FROM auth.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
-                    (email.strip(),),
+                    """
+                    INSERT INTO public.users (name, email, google_login, year)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (email) DO UPDATE
+                      SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.users.name),
+                          updated_at = NOW()
+                    RETURNING id::text, name, email, google_login, year, terms_accepted, encrypted_prefs;
+                    """,
+                    (clean_name, clean_email, bool(google_login), clean_year),
                 )
                 row = cur.fetchone()
-                return row[0] if row else None
+                return dict(row) if row else None
     except Exception:
         return None
 
@@ -395,12 +209,12 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
             if conn is None:
                 return None
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_extended_schema(cur)
+                _ensure_two_table_schema(cur)
                 if user_id:
                     cur.execute(
                         """
-                        SELECT id::text, email, auth_provider, terms_accepted, terms_accepted_at
-                        FROM public.profiles
+                        SELECT id::text, name, email, google_login, year, terms_accepted, terms_accepted_at
+                        FROM public.users
                         WHERE id = %s::uuid
                         LIMIT 1;
                         """,
@@ -412,8 +226,8 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if email:
                     cur.execute(
                         """
-                        SELECT id::text, email, auth_provider, terms_accepted, terms_accepted_at
-                        FROM public.profiles
+                        SELECT id::text, name, email, google_login, year, terms_accepted, terms_accepted_at
+                        FROM public.users
                         WHERE LOWER(email) = LOWER(%s)
                         LIMIT 1;
                         """,
@@ -428,41 +242,53 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
 
 
 def mark_terms_accepted(
-    user_id: str,
+    user_id: str = "",
     email: str = "",
     name: str = "",
     year: int = 1,
-    provider: str = "otp",
+    google_login: bool = False,
 ) -> bool:
-    """Persist Terms & Conditions acceptance in public.profiles so the user is not prompted again."""
-    if not is_db_configured() or not user_id:
+    """Persist Terms & Conditions acceptance in public.users."""
+    if not is_db_configured() or (not user_id and not email):
         return False
-    norm_provider = _norm_provider(provider)
+    clean_email = email.strip().lower()
+    clean_name = (name or clean_email.split("@")[0] or "Student").strip()[:80]
     try:
         with get_db_conn() as conn:
             if conn is None:
                 return False
             with conn.cursor() as cur:
-                _ensure_extended_schema(cur)
-                cur.execute(
-                    """
-                    INSERT INTO public.profiles
-                        (id, name, email, year, auth_provider, terms_accepted, terms_accepted_at)
-                    VALUES (%s::uuid, %s, %s, %s, %s, TRUE, NOW())
-                    ON CONFLICT (id) DO UPDATE
-                      SET terms_accepted = TRUE,
-                          terms_accepted_at = COALESCE(public.profiles.terms_accepted_at, NOW()),
-                          updated_at = NOW();
-                    """,
-                    (user_id, name, email, int(year or 1), norm_provider),
-                )
+                _ensure_two_table_schema(cur)
+                if clean_email:
+                    cur.execute(
+                        """
+                        INSERT INTO public.users (name, email, google_login, year, terms_accepted, terms_accepted_at)
+                        VALUES (%s, %s, %s, %s, TRUE, NOW())
+                        ON CONFLICT (email) DO UPDATE
+                          SET terms_accepted = TRUE,
+                              terms_accepted_at = COALESCE(public.users.terms_accepted_at, NOW()),
+                              updated_at = NOW();
+                        """,
+                        (clean_name, clean_email, bool(google_login), max(1, min(4, int(year or 1)))),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE public.users
+                        SET terms_accepted = TRUE,
+                            terms_accepted_at = COALESCE(terms_accepted_at, NOW()),
+                            updated_at = NOW()
+                        WHERE id = %s::uuid;
+                        """,
+                        (user_id,),
+                    )
         return True
     except Exception:
         return False
 
 
 def save_user_preferences(user_id: str, prefs: dict) -> bool:
-    """Persist encrypted user settings in a single SQL query (skipping if unchanged)."""
+    """Persist encrypted user settings directly in public.users in a single SQL query."""
     if not is_db_configured() or not user_id:
         return False
     clean_prefs = {
@@ -471,32 +297,21 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
         "selected_year": int(prefs.get("selected_year") or 1),
     }
     encrypted = encrypt_payload(clean_prefs)
-    theme_str = "light" if clean_prefs["light_theme"] else "dark"
     try:
         with get_db_conn() as conn:
             if conn is None:
                 return False
             with conn.cursor() as cur:
-                _ensure_extended_schema(cur)
+                _ensure_two_table_schema(cur)
                 cur.execute(
                     """
-                    WITH pref_upsert AS (
-                        INSERT INTO public.user_preferences (user_id, selected_year, theme, encrypted_prefs, updated_at)
-                        VALUES (%s::uuid, %s, %s, %s, NOW())
-                        ON CONFLICT (user_id) DO UPDATE
-                          SET selected_year = EXCLUDED.selected_year,
-                              theme = EXCLUDED.theme,
-                              encrypted_prefs = EXCLUDED.encrypted_prefs,
-                              updated_at = NOW()
-                        RETURNING user_id, selected_year
-                    )
-                    UPDATE public.profiles p
-                    SET year = pref_upsert.selected_year,
+                    UPDATE public.users
+                    SET year = %s,
+                        encrypted_prefs = %s,
                         updated_at = NOW()
-                    FROM pref_upsert
-                    WHERE p.id = pref_upsert.user_id;
+                    WHERE id = %s::uuid;
                     """,
-                    (user_id, clean_prefs["selected_year"], theme_str, encrypted),
+                    (clean_prefs["selected_year"], encrypted, user_id),
                 )
         if len(_PREFS_CACHE) > 500:
             _PREFS_CACHE.clear()
@@ -507,7 +322,7 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
 
 
 def get_user_preferences(user_id: str) -> dict:
-    """Fetch and decrypt user settings from public.user_preferences (cached 60s)."""
+    """Fetch and decrypt user settings from public.users (cached 60s)."""
     default_prefs = {"light_theme": False, "minimal_mode": False, "selected_year": 1}
     if not is_db_configured() or not user_id:
         return default_prefs
@@ -520,12 +335,12 @@ def get_user_preferences(user_id: str) -> dict:
             if conn is None:
                 return default_prefs
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_extended_schema(cur)
+                _ensure_two_table_schema(cur)
                 cur.execute(
                     """
-                    SELECT selected_year, theme, encrypted_prefs
-                    FROM public.user_preferences
-                    WHERE user_id = %s::uuid
+                    SELECT year, encrypted_prefs
+                    FROM public.users
+                    WHERE id = %s::uuid
                     LIMIT 1;
                     """,
                     (user_id,),
@@ -534,18 +349,11 @@ def get_user_preferences(user_id: str) -> dict:
                 if not row:
                     return default_prefs
                 dec = decrypt_payload(row.get("encrypted_prefs") or "")
-                if dec:
-                    result = {
-                        "light_theme": bool(dec.get("light_theme", False)),
-                        "minimal_mode": bool(dec.get("minimal_mode", False)),
-                        "selected_year": int(dec.get("selected_year") or row.get("selected_year") or 1),
-                    }
-                else:
-                    result = {
-                        "light_theme": row.get("theme") == "light",
-                        "minimal_mode": False,
-                        "selected_year": int(row.get("selected_year") or 1),
-                    }
+                result = {
+                    "light_theme": bool(dec.get("light_theme", False)) if dec else False,
+                    "minimal_mode": bool(dec.get("minimal_mode", False)) if dec else False,
+                    "selected_year": int((dec.get("selected_year") if dec else None) or row.get("year") or 1),
+                }
                 if len(_PREFS_CACHE) > 500:
                     _PREFS_CACHE.clear()
                 _PREFS_CACHE[user_id] = (now + _PREFS_CACHE_TTL_S, result)
@@ -554,55 +362,66 @@ def get_user_preferences(user_id: str) -> dict:
         return default_prefs
 
 
-def is_account_deleted_without_active_profile(email: str) -> bool:
-    """Return True if email exists in deleted_users and has no active profile (not yet re-created)."""
-    if not is_db_configured() or not email:
+def archive_deleted_user(
+    user_id: str,
+    email: str,
+    name: str = "",
+    year: int = 1,
+    google_login: bool = False,
+    reason: str = "",
+    snapshot: Optional[dict] = None,
+) -> bool:
+    """Encrypt & archive user into public.deleted_users, then delete from public.users."""
+    if not is_db_configured():
         return False
-    clean_email = email.strip().lower()
+    clean_email = (email or "").strip().lower()
+    full_snapshot = dict(snapshot or {})
     try:
         with get_db_conn() as conn:
             if conn is None:
                 return False
-            with conn.cursor() as cur:
-                _ensure_extended_schema(cur)
-                cur.execute(
-                    "SELECT 1 FROM public.profiles WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
-                    (clean_email,),
-                )
-                if cur.fetchone():
-                    return False
-                cur.execute(
-                    "SELECT 1 FROM public.deleted_users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
-                    (clean_email,),
-                )
-                return bool(cur.fetchone())
-    except Exception:
-        return False
-
-
-def get_user_profile(user_id: str) -> Optional[dict]:
-    if not is_db_configured() or not user_id:
-        return None
-    try:
-        with get_db_conn() as conn:
-            if conn is None:
-                return None
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _ensure_two_table_schema(cur)
                 cur.execute(
-                    """
-                    SELECT p.id::text, p.name, p.email, p.year, p.role,
-                           COALESCE(up.selected_year, p.year) AS selected_year,
-                           COALESCE(up.theme, 'dark') AS theme
-                    FROM public.profiles p
-                    LEFT JOIN public.user_preferences up ON up.user_id = p.id
-                    WHERE p.id = %s::uuid;
-                    """,
-                    (user_id,),
+                    "SELECT * FROM public.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
+                    (clean_email,),
                 )
                 row = cur.fetchone()
-                return dict(row) if row else None
+                if row:
+                    user_id = str(row["id"])
+                    name = name or row.get("name", "")
+                    year = int(row.get("year") or year)
+                    google_login = bool(row.get("google_login", google_login))
+                    full_snapshot["user_row"] = {
+                        k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v
+                        for k, v in dict(row).items()
+                    }
+
+                encrypted_snap = encrypt_payload(full_snapshot)
+                cur.execute(
+                    """
+                    INSERT INTO public.deleted_users
+                        (original_user_id, name, email, google_login, year, reason, encrypted_snapshot)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s);
+                    """,
+                    (
+                        str(user_id or ""),
+                        name,
+                        clean_email,
+                        bool(google_login),
+                        int(year or 1),
+                        reason,
+                        encrypted_snap,
+                    ),
+                )
+                cur.execute(
+                    "DELETE FROM public.users WHERE LOWER(email) = LOWER(%s);",
+                    (clean_email,),
+                )
+        _PREFS_CACHE.pop(str(user_id), None)
+        return True
     except Exception:
-        return None
+        return False
 
 
 def get_db_tables() -> list[str]:

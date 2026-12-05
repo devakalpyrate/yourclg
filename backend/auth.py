@@ -35,13 +35,11 @@ from backend.config import (
 )
 from backend.db import (
     archive_deleted_user,
-    get_auth_user_id_by_email,
     get_profile_auth_info,
     get_user_preferences,
-    is_account_deleted_without_active_profile,
     mark_terms_accepted,
-    record_auth_activity,
     save_user_preferences,
+    upsert_user_on_login,
 )
 from backend.supabase_client import get_supabase_client
 
@@ -122,16 +120,18 @@ def verify_access_token(
                     provider = str(app_meta.get("provider", "email")).lower()
                     uid = getattr(user_obj, "id", "")
                     email_val = getattr(user_obj, "email", "")
-                    origin_provider, pw_status = _resolve_account_auth_origin(
-                        email_val, uid, default_provider=provider, app_meta=app_meta
-                    )
-                    can_change = origin_provider == "email"
+                    prof = get_profile_auth_info(email_val, uid)
+                    google_login = bool(prof.get("google_login")) if prof else (provider == "google")
+                    origin_provider = "google" if google_login else "otp"
+                    pw_status = "Google Login" if google_login else "Email OTP"
+                    can_change = False
                     user_dict = {
-                        "id": uid,
+                        "id": str(prof["id"]) if prof and prof.get("id") else uid,
                         "name": meta.get("name", "") or meta.get("full_name", ""),
                         "email": email_val,
-                        "year": meta.get("year", 1),
+                        "year": int(prof.get("year") or meta.get("year") or 1) if prof else meta.get("year", 1),
                         "provider": origin_provider,
+                        "google_login": google_login,
                         "login_method": provider,
                         "can_change_password": can_change,
                         "password_status": pw_status,
@@ -217,63 +217,6 @@ def _load_local_users() -> dict:
 def _save_local_users(users: dict) -> None:
     LOCAL_USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
 
-
-def _is_account_deleted(email: str) -> bool:
-    clean_email = email.strip().lower() if email else ""
-    if not clean_email:
-        return False
-    if clean_email in _load_local_users():
-        return False
-    if is_account_deleted_without_active_profile(clean_email):
-        return True
-    if LOCAL_DELETED_USERS_FILE.exists():
-        try:
-            entries = json.loads(LOCAL_DELETED_USERS_FILE.read_text(encoding="utf-8"))
-            if isinstance(entries, list) and any(
-                str(e.get("email", "")).strip().lower() == clean_email for e in entries
-            ):
-                return not bool(get_profile_auth_info(clean_email))
-        except Exception:
-            pass
-    return False
-
-
-def _resolve_account_auth_origin(
-    email: str = "",
-    user_id: str = "",
-    default_provider: str = "email",
-    app_meta: Optional[dict] = None,
-) -> tuple[str, str]:
-    """Determine original signup method ('email' vs 'google'). Deleted accounts start completely fresh."""
-    clean_email = email.strip().lower() if email else ""
-    prof = get_profile_auth_info(clean_email, user_id)
-    if prof:
-        if prof.get("auth_provider") == "email" or prof.get("password_status") == "Password Set":
-            return "email", "Password Set"
-
-    if clean_email:
-        local_rec = _load_local_users().get(clean_email)
-        if local_rec:
-            if local_rec.get("password_hash") or local_rec.get("provider") == "email":
-                return "email", "Password Set"
-            if local_rec.get("provider") == "google":
-                return "google", "Google Login"
-
-    # If the old account was deleted and has no active profile yet, treat this re-entry as a brand-new user
-    if clean_email and not prof and _is_account_deleted(clean_email):
-        norm_default = "google" if str(default_provider).lower() == "google" else "email"
-        return norm_default, ("Google Login" if norm_default == "google" else "Password Set")
-
-    if app_meta:
-        providers = [str(p).lower() for p in (app_meta.get("providers") or [])]
-        if "email" in providers or str(app_meta.get("provider", "")).lower() == "email":
-            return "email", "Password Set"
-
-    if prof and str(prof.get("auth_provider", "")).lower() == "google":
-        return "google", "Google Login"
-
-    norm_default = "google" if str(default_provider).lower() == "google" else "email"
-    return norm_default, ("Google Login" if norm_default == "google" else "Password Set")
 
 
 def _append_local_deleted_user(entry: dict) -> None:
@@ -475,39 +418,6 @@ def _verify_otp_challenge_token(challenge_cookie: Optional[str], email: str, cod
     return hmac.compare_digest(str(payload.get("otp_hash", "")), expected)
 
 
-def _ensure_supabase_and_record(
-    uid: str,
-    email: str,
-    name: str,
-    year_val: int,
-    ip: str,
-    provider: str,
-) -> None:
-    if SUPABASE_SERVICE_ROLE_KEY and SUPABASE_URL:
-        try:
-            req = urllib.request.Request(
-                f"{SUPABASE_URL.rstrip('/')}/auth/v1/admin/users",
-                data=json.dumps(
-                    {
-                        "id": uid,
-                        "email": email,
-                        "email_confirm": True,
-                        "user_metadata": {"name": name, "year": year_val},
-                    }
-                ).encode("utf-8"),
-                method="POST",
-                headers={
-                    "Content-Type": "application/json",
-                    "apikey": SUPABASE_SERVICE_ROLE_KEY,
-                    "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=6):
-                pass
-        except Exception:
-            pass
-    record_auth_activity(uid, email, "login", name, year_val, ip, provider)
-
 
 @router.post("/otp/send")
 def send_email_otp(payload: OtpSendRequest, request: Request, response: Response):
@@ -594,46 +504,46 @@ def verify_email_otp(
     _LOCAL_OTPS.pop(email, None)
     response.delete_cookie(key="btechx_otp_challenge", path="/")
 
-    prof_info = get_profile_auth_info(email)
-    has_profile = bool(prof_info and prof_info.get("id"))
-    uid = (
-        prof_info["id"]
-        if has_profile
-        else (get_auth_user_id_by_email(email) or str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}")))
-    )
     name = email.split("@")[0] if email else "Student"
     year_val = int(payload.year or 1)
 
-    terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
-    origin_provider = (
-        str(prof_info.get("auth_provider", "otp")).lower()
-        if prof_info and prof_info.get("auth_provider") == "email"
-        else "otp"
-    )
-    can_change_pw = origin_provider == "email"
-    pw_status = "Password Set" if can_change_pw else "Email OTP"
+    db_user = upsert_user_on_login(email, name, google_login=False, year=year_val)
+    if db_user:
+        uid = str(db_user["id"])
+        name = str(db_user.get("name") or name)
+        year_val = int(db_user.get("year") or year_val)
+        google_login = bool(db_user.get("google_login", False))
+        terms_accepted = bool(db_user.get("terms_accepted", False))
+    else:
+        users = _load_local_users()
+        local_rec = users.get(email)
+        if local_rec:
+            uid = str(local_rec.get("id") or uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+            name = str(local_rec.get("name") or name)
+            year_val = int(local_rec.get("year") or year_val)
+            google_login = bool(local_rec.get("google_login", local_rec.get("provider") == "google"))
+            terms_accepted = bool(local_rec.get("terms_accepted", False))
+        else:
+            uid = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+            google_login = False
+            terms_accepted = False
+            users[email] = {
+                "id": uid,
+                "name": name,
+                "email": email,
+                "year": year_val,
+                "google_login": google_login,
+                "provider": "otp",
+                "password_status": "Email OTP",
+                "terms_accepted": False,
+            }
+            try:
+                _save_local_users(users)
+            except Exception:
+                pass
 
-    # Also sync local user record when running without PostgreSQL
-    users = _load_local_users()
-    local_rec = users.get(email)
-    if local_rec and not prof_info:
-        terms_accepted = bool(local_rec.get("terms_accepted", False))
-        uid = local_rec.get("id") or uid
-        name = local_rec.get("name") or name
-    elif not prof_info and not local_rec:
-        users[email] = {
-            "id": uid,
-            "name": name,
-            "email": email,
-            "year": year_val,
-            "provider": origin_provider,
-            "password_status": pw_status,
-            "terms_accepted": False,
-        }
-        try:
-            _save_local_users(users)
-        except Exception:
-            pass
+    origin_provider = "google" if google_login else "otp"
+    pw_status = "Google Login" if google_login else "Email OTP"
 
     user_data = {
         "id": uid,
@@ -641,35 +551,14 @@ def verify_email_otp(
         "email": email,
         "year": year_val,
         "provider": origin_provider,
+        "google_login": google_login,
         "login_method": "otp",
-        "can_change_password": can_change_pw,
+        "can_change_password": False,
         "password_status": pw_status,
         "terms_accepted": terms_accepted,
     }
     token = _create_local_token(user_data)
     _set_auth_cookie(response, token, user_data)
-    ip = request.client.host if request.client else ""
-    if has_profile:
-        background_tasks.add_task(
-            record_auth_activity,
-            uid,
-            email,
-            "login",
-            name,
-            year_val,
-            ip,
-            origin_provider,
-        )
-    else:
-        background_tasks.add_task(
-            _ensure_supabase_and_record,
-            uid,
-            email,
-            name,
-            year_val,
-            ip,
-            origin_provider,
-        )
     return {
         "ok": True,
         "mode": "smtp" if (GMAIL_USER and GMAIL_APP_PASSWORD) else "local-demo",
@@ -888,43 +777,51 @@ def google_oauth_callback(
         resp.delete_cookie(key="btechx_oauth_state", path="/")
         return resp
 
-    prof_info = get_profile_auth_info(email)
-    has_profile = bool(prof_info and prof_info.get("id"))
-    uid = (
-        prof_info["id"]
-        if has_profile
-        else (get_auth_user_id_by_email(email) or str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}")))
-    )
     name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
-    terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
-    year_val = 1
+    db_user = upsert_user_on_login(email, name, google_login=True, year=1)
+    if db_user:
+        uid = str(db_user["id"])
+        name = str(db_user.get("name") or name)
+        year_val = int(db_user.get("year") or 1)
+        google_login = bool(db_user.get("google_login", True))
+        terms_accepted = bool(db_user.get("terms_accepted", False))
+    else:
+        users = _load_local_users()
+        local_rec = users.get(email)
+        if local_rec:
+            uid = str(local_rec.get("id") or uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+            name = str(local_rec.get("name") or name)
+            year_val = int(local_rec.get("year") or 1)
+            google_login = bool(local_rec.get("google_login", local_rec.get("provider") == "google"))
+            terms_accepted = bool(local_rec.get("terms_accepted", False))
+        else:
+            uid = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
+            year_val = 1
+            google_login = True
+            terms_accepted = False
+            users[email] = {
+                "id": uid,
+                "name": name,
+                "email": email,
+                "year": year_val,
+                "google_login": google_login,
+                "provider": "google",
+                "terms_accepted": False,
+            }
+            try:
+                _save_local_users(users)
+            except Exception:
+                pass
 
-    users = _load_local_users()
-    local_rec = users.get(email)
-    if local_rec and not prof_info:
-        terms_accepted = bool(local_rec.get("terms_accepted", False))
-        uid = local_rec.get("id") or uid
-        year_val = int(local_rec.get("year") or 1)
-    elif not prof_info and not local_rec:
-        users[email] = {
-            "id": uid,
-            "name": name,
-            "email": email,
-            "year": year_val,
-            "provider": "google",
-            "terms_accepted": False,
-        }
-        try:
-            _save_local_users(users)
-        except Exception:
-            pass
+    origin_provider = "google" if google_login else "otp"
 
     user_data = {
         "id": uid,
         "name": name,
         "email": email,
         "year": year_val,
-        "provider": "google",
+        "provider": origin_provider,
+        "google_login": google_login,
         "login_method": "google",
         "terms_accepted": terms_accepted,
     }
@@ -940,12 +837,6 @@ def google_oauth_callback(
         time.time() + _TOKEN_CACHE_TTL_S,
         user_data,
     )
-
-    ip = request.client.host if request.client else ""
-    if has_profile:
-        background_tasks.add_task(record_auth_activity, uid, email, "login", name, year_val, ip, "google")
-    else:
-        background_tasks.add_task(_ensure_supabase_and_record, uid, email, name, year_val, ip, "google")
     return resp
 
 
@@ -965,28 +856,28 @@ def oauth_session(
         if not user_obj:
             raise HTTPException(status_code=401, detail="Invalid Google session.")
         meta = getattr(user_obj, "user_metadata", {}) or {}
-        app_meta = getattr(user_obj, "app_metadata", {}) or {}
         email = getattr(user_obj, "email", "") or ""
         uid = getattr(user_obj, "id", "")
-        origin_provider, pw_status = _resolve_account_auth_origin(
-            email, uid, default_provider="google", app_meta=app_meta
-        )
-        prof_info = get_profile_auth_info(email, uid)
-        terms_accepted = bool(prof_info.get("terms_accepted")) if prof_info else False
-        can_change_pw = origin_provider == "email"
         name = (
             meta.get("full_name")
             or meta.get("name")
             or (email.split("@")[0] if email else "Student")
         )
+        year_val = int(meta.get("year") or 1)
+        db_user = upsert_user_on_login(email, name, google_login=True, year=year_val)
+        google_login = bool(db_user.get("google_login", True)) if db_user else True
+        origin_provider = "google" if google_login else "otp"
+        pw_status = "Google Login" if google_login else "Email OTP"
+        terms_accepted = bool(db_user.get("terms_accepted")) if db_user else False
         user_data = {
-            "id": uid,
-            "name": name,
+            "id": str(db_user["id"]) if db_user and db_user.get("id") else uid,
+            "name": str(db_user.get("name") or name) if db_user else name,
             "email": email,
-            "year": int(meta.get("year") or 1),
+            "year": int(db_user.get("year") or year_val) if db_user else year_val,
             "provider": origin_provider,
+            "google_login": google_login,
             "login_method": "google",
-            "can_change_password": can_change_pw,
+            "can_change_password": False,
             "password_status": pw_status,
             "terms_accepted": terms_accepted,
         }
@@ -999,17 +890,6 @@ def oauth_session(
         _TOKEN_CACHE[hashlib.sha256(payload.access_token.encode("utf-8")).hexdigest()] = (
             time.time() + _TOKEN_CACHE_TTL_S,
             user_data,
-        )
-        ip = request.client.host if request.client else ""
-        background_tasks.add_task(
-            record_auth_activity,
-            user_data["id"],
-            email,
-            "login",
-            name,
-            user_data["year"],
-            ip,
-            origin_provider,
         )
         created_at = getattr(user_obj, "created_at", None)
         last_sign_in = getattr(user_obj, "last_sign_in_at", None)
@@ -1058,7 +938,7 @@ def accept_terms(
     year = int(user.get("year") or 1)
     provider = str(user.get("provider", "google")).lower()
 
-    mark_terms_accepted(uid, email, name, year, provider)
+    mark_terms_accepted(uid, email, name, year, google_login=(provider == "google"))
 
     users = _load_local_users()
     if email in users:
@@ -1100,8 +980,9 @@ def delete_account(
     user_id = str(user.get("id", ""))
     name = str(user.get("name", ""))
     year = int(user.get("year") or 1)
-    provider = str(user.get("provider", "email")).lower()
-    pw_status = "Google Login" if provider == "google" else "Password Set"
+    provider = str(user.get("provider", "otp")).lower()
+    google_login = bool(user.get("google_login")) if "google_login" in user else (provider == "google")
+    pw_status = "Google Login" if google_login else "Email OTP"
     reason = payload.reason.strip()
 
     # 1. Archive into PostgreSQL deleted_users table (if DB configured)
@@ -1110,7 +991,7 @@ def delete_account(
         email=email,
         name=name,
         year=year,
-        provider=provider,
+        google_login=google_login,
         reason=reason,
         snapshot={"user": user},
     )
