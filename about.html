@@ -482,7 +482,7 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: space-around;
-        align-items: center;
+        align-items: flex-start;
         gap: 28px;
         padding: 18px 0 8px;
       }
@@ -580,6 +580,18 @@
         font-size: 10px;
         letter-spacing: 0.14em;
         color: var(--text-muted);
+      }
+
+      .ai-floating-item {
+        flex: 1 1 200px;
+        max-width: 240px;
+      }
+
+      .ai-role {
+        margin: 2px 0 0;
+        font-size: 13px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.72);
       }
 
       @media (max-width: 768px) {
@@ -1111,6 +1123,7 @@
               </div>
               <strong>Gemini</strong>
               <span>GOOGLE AI</span>
+              <p class="ai-role">Helped design the architecture and build the code base of BTechX.</p>
             </div>
 
             <div class="ai-floating-item">
@@ -1119,6 +1132,7 @@
               </div>
               <strong>Claude</strong>
               <span>ANTHROPIC</span>
+              <p class="ai-role">Helped manage documentation and education-related material, and shape exam-focused weightage so students know what matters most.</p>
             </div>
 
             <div class="ai-floating-item">
@@ -1127,6 +1141,7 @@
               </div>
               <strong>ChatGPT</strong>
               <span>OPENAI</span>
+              <p class="ai-role">Helped plan the file structure and UI structure, and create different attractive UI designs.</p>
             </div>
 
             <div class="ai-floating-item">
@@ -1147,6 +1162,7 @@
               </div>
               <strong>Indus</strong>
               <span>SARVAM AI</span>
+              <p class="ai-role">Helped create study documents for students, so they can gain knowledge and learn quickly.</p>
             </div>
           </div>
         </div>
