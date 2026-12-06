@@ -48,7 +48,7 @@
       .about-section {
         padding: 56px 0;
         position: relative;
-        overflow: hidden;
+        overflow: clip;
       }
 
       .about-intro {
@@ -478,26 +478,156 @@
         to { stroke-dashoffset: -220; }
       }
 
-      .ai-open-row {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-around;
-        align-items: flex-start;
-        gap: 28px;
-        padding: 18px 0 8px;
+      /* Desktop: Scroll-driven sticky alternating showcase */
+      @media (min-width: 769px) {
+        .ai-scroll-track {
+          position: relative;
+          height: 300vh;
+          margin-top: 12px;
+        }
+
+        .ai-sticky-viewport {
+          position: sticky;
+          top: 92px;
+          height: 380px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        }
+
+        .ai-open-row {
+          position: relative;
+          width: 100%;
+          height: 310px;
+          display: block;
+          padding: 0;
+        }
+
+        .ai-floating-item {
+          position: absolute;
+          inset: 0;
+          max-width: none;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          gap: 56px;
+          text-align: left;
+          opacity: 0;
+          pointer-events: none;
+          transform: translateY(34px) scale(0.97);
+          transition:
+            opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+            transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ai-floating-item.is-active {
+          opacity: 1;
+          pointer-events: auto;
+          transform: translateY(0) scale(1);
+        }
+
+        .ai-floating-item.is-passed {
+          opacity: 0;
+          transform: translateY(-34px) scale(0.97);
+        }
+
+        .ai-floating-item:hover {
+          transform: translateY(0) scale(1);
+        }
+
+        .ai-logo-col {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+
+        .ai-text-col {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 8px;
+        }
+
+        /* Alternating sides: Gemini & ChatGPT -> Logo Left / Text Right; Claude & Indus -> Text Left / Logo Right */
+        .ai-floating-item.swap-sides .ai-logo-col {
+          order: 2;
+        }
+        .ai-floating-item.swap-sides .ai-text-col {
+          order: 1;
+          align-items: flex-end;
+          text-align: right;
+        }
+
+        .ai-floating-item .ai-halo {
+          width: 132px;
+          height: 132px;
+        }
+
+        .ai-floating-item .ai-halo svg {
+          width: 62px;
+          height: 62px;
+        }
+
+        .ai-floating-item strong {
+          font-size: 2rem;
+          letter-spacing: -0.03em;
+        }
+
+        .ai-floating-item .ai-role {
+          font-size: 15.5px;
+          line-height: 1.7;
+          max-width: 42ch;
+        }
+
+        .ai-step-dots {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 10px;
+          margin-top: 12px;
+        }
+
+        .ai-step-dot {
+          width: 24px;
+          height: 3px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.2);
+          transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .ai-step-dot.is-active {
+          width: 44px;
+          background: #ffffff;
+        }
       }
 
-      .ai-floating-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-        text-align: center;
-        transition: transform 0.35s ease;
-      }
-
-      .ai-floating-item:hover {
-        transform: translateY(-6px);
+      /* Mobile: Keep clean vertical stacked flow */
+      @media (max-width: 768px) {
+        .ai-step-dots {
+          display: none;
+        }
+        .ai-open-row {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 32px;
+          padding: 18px 0 8px;
+        }
+        .ai-floating-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+          text-align: center;
+          max-width: 280px;
+        }
+        .ai-logo-col,
+        .ai-text-col {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+        }
       }
 
       .ai-halo {
@@ -1092,77 +1222,103 @@
             <path d="M0 27 Q 100 4, 200 27 T 400 27 T 600 27 T 800 27" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" class="ai-wave-path" />
           </svg>
 
-          <div class="ai-open-row">
-            <div class="ai-floating-item">
-              <div class="ai-halo halo-gemini">
-                <svg class="ai-svg-gemini" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                  <defs>
-                    <clipPath id="geminiStarClip">
-                      <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
-                    </clipPath>
-                    <radialGradient id="gemRed" cx="50%" cy="6%" r="58%">
-                      <stop offset="0%" stop-color="#EA4335"/>
-                      <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
-                    </radialGradient>
-                    <radialGradient id="gemYellow" cx="6%" cy="50%" r="58%">
-                      <stop offset="0%" stop-color="#FBBC04"/>
-                      <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
-                    </radialGradient>
-                    <radialGradient id="gemGreen" cx="50%" cy="94%" r="58%">
-                      <stop offset="0%" stop-color="#34A853"/>
-                      <stop offset="100%" stop-color="#34A853" stop-opacity="0"/>
-                    </radialGradient>
-                  </defs>
-                  <g clip-path="url(#geminiStarClip)">
-                    <rect width="24" height="24" fill="#4285F4"/>
-                    <rect width="24" height="24" fill="url(#gemRed)"/>
-                    <rect width="24" height="24" fill="url(#gemYellow)"/>
-                    <rect width="24" height="24" fill="url(#gemGreen)"/>
-                  </g>
-                </svg>
-              </div>
-              <strong>Gemini</strong>
-              <span>GOOGLE AI</span>
-              <p class="ai-role">Helped design the architecture and build the code base of BTechX.</p>
-            </div>
+          <div class="ai-scroll-track" id="aiScrollTrack">
+            <div class="ai-sticky-viewport">
+              <div class="ai-open-row">
+                <div class="ai-floating-item is-active" data-ai-step="0">
+                  <div class="ai-logo-col">
+                    <div class="ai-halo halo-gemini">
+                      <svg class="ai-svg-gemini" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                        <defs>
+                          <clipPath id="geminiStarClip">
+                            <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
+                          </clipPath>
+                          <radialGradient id="gemRed" cx="50%" cy="6%" r="58%">
+                            <stop offset="0%" stop-color="#EA4335"/>
+                            <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
+                          </radialGradient>
+                          <radialGradient id="gemYellow" cx="6%" cy="50%" r="58%">
+                            <stop offset="0%" stop-color="#FBBC04"/>
+                            <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
+                          </radialGradient>
+                          <radialGradient id="gemGreen" cx="50%" cy="94%" r="58%">
+                            <stop offset="0%" stop-color="#34A853"/>
+                            <stop offset="100%" stop-color="#34A853" stop-opacity="0"/>
+                          </radialGradient>
+                        </defs>
+                        <g clip-path="url(#geminiStarClip)">
+                          <rect width="24" height="24" fill="#4285F4"/>
+                          <rect width="24" height="24" fill="url(#gemRed)"/>
+                          <rect width="24" height="24" fill="url(#gemYellow)"/>
+                          <rect width="24" height="24" fill="url(#gemGreen)"/>
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="ai-text-col">
+                    <span>01 // GOOGLE AI</span>
+                    <strong>Gemini</strong>
+                    <p class="ai-role">Helped design the architecture and build the code base of BTechX.</p>
+                  </div>
+                </div>
 
-            <div class="ai-floating-item">
-              <div class="ai-halo halo-claude">
-                <svg class="ai-svg-claude" width="24" height="24" viewBox="0 0 24 24" fill="#D97757" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
-              </div>
-              <strong>Claude</strong>
-              <span>ANTHROPIC</span>
-              <p class="ai-role">Helped manage documentation and education-related material, and shape exam-focused weightage so students know what matters most.</p>
-            </div>
+                <div class="ai-floating-item swap-sides" data-ai-step="1">
+                  <div class="ai-logo-col">
+                    <div class="ai-halo halo-claude">
+                      <svg class="ai-svg-claude" width="24" height="24" viewBox="0 0 24 24" fill="#D97757" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
+                    </div>
+                  </div>
+                  <div class="ai-text-col">
+                    <span>02 // ANTHROPIC</span>
+                    <strong>Claude</strong>
+                    <p class="ai-role">Helped manage documentation and education-related material, and shape exam-focused weightage so students know what matters most.</p>
+                  </div>
+                </div>
 
-            <div class="ai-floating-item">
-              <div class="ai-halo halo-chatgpt">
-                <svg class="ai-svg-chatgpt" width="24" height="24" viewBox="0 0 24 24" fill="#10A37F" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
-              </div>
-              <strong>ChatGPT</strong>
-              <span>OPENAI</span>
-              <p class="ai-role">Helped plan the file structure and UI structure, and create different attractive UI designs.</p>
-            </div>
+                <div class="ai-floating-item" data-ai-step="2">
+                  <div class="ai-logo-col">
+                    <div class="ai-halo halo-chatgpt">
+                      <svg class="ai-svg-chatgpt" width="24" height="24" viewBox="0 0 24 24" fill="#10A37F" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
+                    </div>
+                  </div>
+                  <div class="ai-text-col">
+                    <span>03 // OPENAI</span>
+                    <strong>ChatGPT</strong>
+                    <p class="ai-role">Helped plan the file structure and UI structure, and create different attractive UI designs.</p>
+                  </div>
+                </div>
 
-            <div class="ai-floating-item">
-              <div class="ai-halo halo-indus">
-                <svg class="ai-svg-indus" width="23" height="23" viewBox="0 0 15 15" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="indusGrad" x1="0" y1="0" x2="15" y2="15" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#6366F1"/>
-                      <stop offset="55%" stop-color="#8B5CF6"/>
-                      <stop offset="100%" stop-color="#F97316"/>
-                    </linearGradient>
-                  </defs>
-                  <path fill="url(#indusGrad)" d="M5.44591 9.26754C4.39059 10.3229 2.67959 10.3229 1.62427 9.26754L0.202621 7.8459C-0.0675402 7.57574 -0.0675402 7.13772 0.202621 6.86756L1.62427 5.44591C2.67959 4.39059 4.39059 4.39059 5.44591 5.44591L7.35673 7.35673L5.44591 9.26754Z"/>
-                  <path fill="url(#indusGrad)" d="M5.44591 13.0892C4.39059 12.0339 4.39059 10.3229 5.44591 9.26754L7.35673 7.35673L9.26754 9.26754C10.3229 10.3229 10.3229 12.0339 9.26754 13.0892L7.35673 15L5.44591 13.0892Z"/>
-                  <path fill="url(#indusGrad)" d="M5.44591 5.44591C4.39059 4.39059 4.39059 2.67959 5.44591 1.62427L6.86756 0.202621C7.13772 -0.0675402 7.57573 -0.0675402 7.84589 0.202621L9.26754 1.62427C10.3229 2.67959 10.3229 4.39059 9.26754 5.44591L7.35673 7.35673L5.44591 5.44591Z"/>
-                  <path fill="url(#indusGrad)" d="M13.0892 9.26754C12.0339 10.3229 10.3229 10.3229 9.26754 9.26754L7.35673 7.35673L9.26754 5.44591C10.3229 4.39059 12.0339 4.39059 13.0892 5.44591L15 7.35672L13.0892 9.26754Z"/>
-                </svg>
+                <div class="ai-floating-item swap-sides" data-ai-step="3">
+                  <div class="ai-logo-col">
+                    <div class="ai-halo halo-indus">
+                      <svg class="ai-svg-indus" width="23" height="23" viewBox="0 0 15 15" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="indusGrad" x1="0" y1="0" x2="15" y2="15" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#6366F1"/>
+                            <stop offset="55%" stop-color="#8B5CF6"/>
+                            <stop offset="100%" stop-color="#F97316"/>
+                          </linearGradient>
+                        </defs>
+                        <path fill="url(#indusGrad)" d="M5.44591 9.26754C4.39059 10.3229 2.67959 10.3229 1.62427 9.26754L0.202621 7.8459C-0.0675402 7.57574 -0.0675402 7.13772 0.202621 6.86756L1.62427 5.44591C2.67959 4.39059 4.39059 4.39059 5.44591 5.44591L7.35673 7.35673L5.44591 9.26754Z"/>
+                        <path fill="url(#indusGrad)" d="M5.44591 13.0892C4.39059 12.0339 4.39059 10.3229 5.44591 9.26754L7.35673 7.35673L9.26754 9.26754C10.3229 10.3229 10.3229 12.0339 9.26754 13.0892L7.35673 15L5.44591 13.0892Z"/>
+                        <path fill="url(#indusGrad)" d="M5.44591 5.44591C4.39059 4.39059 4.39059 2.67959 5.44591 1.62427L6.86756 0.202621C7.13772 -0.0675402 7.57573 -0.0675402 7.84589 0.202621L9.26754 1.62427C10.3229 2.67959 10.3229 4.39059 9.26754 5.44591L7.35673 7.35673L5.44591 5.44591Z"/>
+                        <path fill="url(#indusGrad)" d="M13.0892 9.26754C12.0339 10.3229 10.3229 10.3229 9.26754 9.26754L7.35673 7.35673L9.26754 5.44591C10.3229 4.39059 12.0339 4.39059 13.0892 5.44591L15 7.35672L13.0892 9.26754Z"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="ai-text-col">
+                    <span>04 // SARVAM AI</span>
+                    <strong>Indus</strong>
+                    <p class="ai-role">Helped create study documents for students, so they can gain knowledge and learn quickly.</p>
+                  </div>
+                </div>
               </div>
-              <strong>Indus</strong>
-              <span>SARVAM AI</span>
-              <p class="ai-role">Helped create study documents for students, so they can gain knowledge and learn quickly.</p>
+              <div class="ai-step-dots" id="aiStepDots" aria-hidden="true">
+                <span class="ai-step-dot is-active"></span>
+                <span class="ai-step-dot"></span>
+                <span class="ai-step-dot"></span>
+                <span class="ai-step-dot"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -1220,6 +1376,37 @@
         resize();
         window.addEventListener("resize", resize, { passive: true });
         requestAnimationFrame(tick);
+      })();
+
+      (function () {
+        const track = document.getElementById("aiScrollTrack");
+        if (!track) return;
+        const items = Array.from(track.querySelectorAll("[data-ai-step]"));
+        const dots = Array.from(document.querySelectorAll("#aiStepDots .ai-step-dot"));
+        let currentIdx = 0;
+
+        function setStep(idx) {
+          if (idx === currentIdx && items[0].classList.contains("is-active") === (idx === 0)) return;
+          currentIdx = idx;
+          items.forEach((el, i) => {
+            el.classList.toggle("is-active", i === idx);
+            el.classList.toggle("is-passed", i < idx);
+          });
+          dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+        }
+
+        function onScroll() {
+          if (window.innerWidth <= 768) return;
+          const rect = track.getBoundingClientRect();
+          const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+          const progress = Math.min(0.999, Math.max(0, -rect.top / scrollable));
+          const idx = Math.min(items.length - 1, Math.floor(progress * items.length));
+          setStep(idx);
+        }
+
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onScroll, { passive: true });
+        onScroll();
       })();
     </script>
 
