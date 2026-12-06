@@ -256,6 +256,360 @@
           padding: 20px 16px;
         }
       }
+
+      /* ── Visual-First About Animations (Monochrome) ── */
+      .viz-pipeline-card {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.008) 100%);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 28px 24px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .viz-pipeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .viz-mono-tag {
+        font-family: "Fira Code", monospace;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .viz-live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-family: "Fira Code", monospace;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: #fff;
+      }
+
+      .viz-live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fff;
+        animation: vizPing 2s ease-in-out infinite;
+      }
+
+      @keyframes vizPing {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1.25); }
+      }
+
+      .viz-flow-track {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        position: relative;
+        align-items: center;
+        margin-bottom: 22px;
+      }
+
+      .viz-flow-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .viz-flow-line {
+        stroke: rgba(255, 255, 255, 0.18);
+        stroke-width: 1.5;
+      }
+
+      .viz-flow-pulse {
+        stroke: #ffffff;
+        stroke-width: 2;
+        stroke-dasharray: 18 42;
+        animation: vizFlowDash 2.6s linear infinite;
+      }
+
+      @keyframes vizFlowDash {
+        to { stroke-dashoffset: -60; }
+      }
+
+      .viz-node {
+        position: relative;
+        z-index: 1;
+        background: #09090b;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 14px;
+        padding: 16px 10px;
+        text-align: center;
+        transition: transform 0.3s ease, border-color 0.3s ease;
+      }
+
+      .viz-node:hover {
+        transform: translateY(-3px);
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+
+      .viz-node-ring {
+        width: 38px;
+        height: 38px;
+        margin: 0 auto 10px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        font-size: 14px;
+        color: #fff;
+      }
+
+      .viz-node-ring::after {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        opacity: 0;
+        animation: vizRipple 3.2s ease-out infinite;
+      }
+
+      .viz-node:nth-child(2) .viz-node-ring::after { animation-delay: 0.6s; }
+      .viz-node:nth-child(3) .viz-node-ring::after { animation-delay: 1.2s; }
+      .viz-node:nth-child(4) .viz-node-ring::after { animation-delay: 1.8s; }
+
+      @keyframes vizRipple {
+        0% { transform: scale(0.85); opacity: 0.65; }
+        100% { transform: scale(1.45); opacity: 0; }
+      }
+
+      .viz-node strong {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #fff;
+      }
+
+      .viz-node span {
+        display: block;
+        font-family: "Fira Code", monospace;
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-top: 3px;
+      }
+
+      /* Visual Mission Cards */
+      .viz-mission-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+
+      .viz-card {
+        background: var(--bg-alt);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 22px;
+        text-align: center;
+        transition: border-color 0.3s ease, transform 0.3s ease;
+      }
+
+      .viz-card:hover {
+        border-color: rgba(255, 255, 255, 0.35);
+        transform: translateY(-3px);
+      }
+
+      .viz-stage {
+        height: 92px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px dashed rgba(255, 255, 255, 0.1);
+      }
+
+      .viz-card h4 {
+        margin: 0 0 4px;
+        font-size: 15px;
+      }
+
+      .viz-card small {
+        font-family: "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .viz-radar-sweep {
+        transform-origin: 40px 40px;
+        animation: vizSpin 4.5s linear infinite;
+      }
+
+      .viz-layer-1 { animation: vizFloat1 3.4s ease-in-out infinite; }
+      .viz-layer-2 { animation: vizFloat2 3.4s ease-in-out infinite; }
+      .viz-layer-3 { animation: vizFloat3 3.4s ease-in-out infinite; }
+
+      @keyframes vizSpin {
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes vizFloat1 {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+      }
+
+      @keyframes vizFloat2 {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2px); }
+      }
+
+      @keyframes vizFloat3 {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(2px); }
+      }
+
+      /* Live AI Constellation (Gemini, Claude, ChatGPT, Indus) */
+      .ai-constellation {
+        margin-top: 28px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.008) 100%);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 26px 24px;
+      }
+
+      .ai-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+      }
+
+      .ai-node {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(9, 9, 11, 0.85);
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.3s ease, transform 0.3s ease, background 0.3s ease;
+      }
+
+      .ai-node:hover {
+        border-color: rgba(255, 255, 255, 0.45);
+        background: rgba(255, 255, 255, 0.05);
+        transform: translateY(-2px);
+      }
+
+      .ai-icon-orb {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.04);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #ffffff;
+      }
+
+      .ai-svg-gemini {
+        animation: geminiAlive 3.2s ease-in-out infinite;
+      }
+
+      .ai-svg-claude {
+        animation: claudeAlive 10s linear infinite;
+      }
+
+      .ai-svg-chatgpt {
+        animation: chatgptAlive 12s linear infinite;
+      }
+
+      .ai-svg-indus {
+        animation: indusAlive 3.6s ease-in-out infinite;
+      }
+
+      @keyframes geminiAlive {
+        0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+        50% { transform: scale(1.18) rotate(22deg); opacity: 1; filter: drop-shadow(0 0 8px rgba(255,255,255,0.45)); }
+      }
+
+      @keyframes claudeAlive {
+        0% { transform: rotate(0deg) scale(1); }
+        50% { transform: rotate(180deg) scale(1.08); }
+        100% { transform: rotate(360deg) scale(1); }
+      }
+
+      @keyframes chatgptAlive {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(-360deg); }
+      }
+
+      @keyframes indusAlive {
+        0%, 100% { transform: translateY(0) scale(1); opacity: 0.88; }
+        50% { transform: translateY(-2px) scale(1.16); opacity: 1; filter: drop-shadow(0 0 8px rgba(255,255,255,0.45)); }
+      }
+
+      .ai-meta strong {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #fff;
+      }
+
+      .ai-meta span {
+        display: block;
+        font-family: "Fira Code", monospace;
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      @media (max-width: 768px) {
+        .viz-flow-track,
+        .viz-mission-grid,
+        .ai-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .viz-flow-svg { display: none; }
+      }
+
+      @media (max-width: 480px) {
+        .viz-flow-track,
+        .viz-mission-grid,
+        .ai-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .viz-live-dot,
+        .viz-flow-pulse,
+        .viz-node-ring::after,
+        .viz-radar-sweep,
+        .viz-layer-1,
+        .viz-layer-2,
+        .viz-layer-3,
+        .ai-svg-gemini,
+        .ai-svg-claude,
+        .ai-svg-chatgpt,
+        .ai-svg-indus {
+          animation: none !important;
+        }
+      }
     </style>
     <link
       rel="canonical"
@@ -616,36 +970,30 @@
     <!-- ═══ ABOUT SECTION ═══ -->
     <section class="about-section">
       <div class="container">
-        <!-- Intro -->
+        <!-- Intro: Visual Architecture -->
         <div class="about-intro">
           <div class="about-intro-text">
-            <h2>Our Purpose</h2>
+            <span class="viz-mono-tag">01 // ARCHITECTURE</span>
+            <h2 style="margin-top: 6px;">How BTechX Works</h2>
             <div class="section-divider"></div>
-            <p>
-              BTechX is a dedicated academic resource platform built to serve
-              B.Tech students. BTechX is powered by
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 18px;">
+              Powered by
               <a
                 href="https://itsme-blush.vercel.app"
                 target="_blank"
                 style="color: #ffffff; text-decoration: underline"
                 >DLM</a
-              >. Our core purpose is to provide a centralized, free, and highly
-              organized hub for engineering notes, lecture PDFs, and official
-              syllabi.
-            </p>
-            <p>
-              By removing paywalls and login barriers, our goal is to ensure
-              that every student has uninterrupted access to high-quality study
-              materials, perfectly aligned with the university's curriculum.
+              >
+              &mdash; zero clutter, direct visual flow from syllabus to exam prep.
             </p>
             <div class="about-stat-row">
               <div class="about-stat">
-                <div class="num">7+</div>
+                <div class="num">12+</div>
                 <div class="lbl">Subjects</div>
               </div>
               <div class="about-stat">
-                <div class="num">15+</div>
-                <div class="lbl">Notes</div>
+                <div class="num">50+</div>
+                <div class="lbl">Modules</div>
               </div>
               <div class="about-stat">
                 <div class="num">100%</div>
@@ -653,111 +1001,152 @@
               </div>
             </div>
           </div>
-          <div class="about-image-col">
-            <div class="big-icon">
-              <img
-                src="images/btechx.png"
-                alt="BTechX Logo"
-                style="
-                  width: 100%;
-                  height: 100%;
-                  object-fit: cover;
-                  border-radius: 50%;
-                "
-              />
+
+          <div class="viz-pipeline-card" aria-label="BTechX live study flow visualization">
+            <div class="viz-pipeline-header">
+              <span class="viz-mono-tag">SYS.FLOW // PIPELINE</span>
+              <span class="viz-live-badge"><span class="viz-live-dot"></span> ACTIVE</span>
             </div>
-            <h3>BTechX</h3>
+            <div class="viz-flow-track">
+              <svg class="viz-flow-svg" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="45" y1="36" x2="355" y2="36" class="viz-flow-line" />
+                <line x1="45" y1="36" x2="355" y2="36" class="viz-flow-pulse" />
+              </svg>
+              <div class="viz-node">
+                <div class="viz-node-ring"><i class="fas fa-compass"></i></div>
+                <strong>Syllabus</strong>
+                <span>01 // MAP</span>
+              </div>
+              <div class="viz-node">
+                <div class="viz-node-ring"><i class="fas fa-book-open"></i></div>
+                <strong>Subjects</strong>
+                <span>02 // INDEX</span>
+              </div>
+              <div class="viz-node">
+                <div class="viz-node-ring"><i class="fas fa-layer-group"></i></div>
+                <strong>Notes</strong>
+                <span>03 // UNITS</span>
+              </div>
+              <div class="viz-node">
+                <div class="viz-node-ring"><i class="fas fa-file-pdf"></i></div>
+                <strong>Papers</strong>
+                <span>04 // PDF</span>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px;">
+              <span class="viz-mono-tag">1ST &amp; 2ND YEAR</span>
+              <span class="viz-mono-tag">MID-SEM &middot; END-SEM</span>
+            </div>
           </div>
         </div>
 
-        <!-- Mission -->
+        <!-- Visual Mission -->
         <div class="about-mission-section">
           <div class="section-header" style="margin-top: 16px">
-            <h2>Our Mission</h2>
+            <span class="viz-mono-tag">02 // CORE PRINCIPLES</span>
+            <h2 style="margin-top: 6px;">Built to Visualize</h2>
             <div class="section-divider"></div>
           </div>
-          <div
-            style="
-              display: grid;
-              grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-              gap: 20px;
-              margin-bottom: 24px;
-            "
-          >
-            <div class="card">
-              <i
-                class="fas fa-unlock-alt"
-                style="
-                  color: var(--primary);
-                  font-size: 1.5rem;
-                  margin-bottom: 12px;
-                "
-              ></i>
-              <h4 style="margin-bottom: 8px">Open Access</h4>
-              <p style="font-size: 13.5px">
-                No login, no paywall, no limits. Every resource on BTechX is
-                freely accessible to all students.
-              </p>
+          <div class="viz-mission-grid">
+            <div class="viz-card">
+              <div class="viz-stage" aria-hidden="true">
+                <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+                  <circle cx="36" cy="36" r="24" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="4 4">
+                    <animateTransform attributeName="transform" type="rotate" from="0 36 36" to="360 36 36" dur="14s" repeatCount="indefinite" />
+                  </circle>
+                  <circle cx="36" cy="36" r="14" stroke="#ffffff" stroke-width="1.5" opacity="0.85">
+                    <animate attributeName="r" values="12;16;12" dur="2.8s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.9;0.3;0.9" dur="2.8s" repeatCount="indefinite" />
+                  </circle>
+                  <circle cx="36" cy="36" r="4" fill="#ffffff" />
+                </svg>
+              </div>
+              <h4>Open Access</h4>
+              <small>NO PAYWALL &middot; INSTANT NOTES</small>
             </div>
-            <div class="card">
-              <i
-                class="fas fa-bullseye"
-                style="
-                  color: var(--primary);
-                  font-size: 1.5rem;
-                  margin-bottom: 12px;
-                "
-              ></i>
-              <h4 style="margin-bottom: 8px">Curriculum-Aligned</h4>
-              <p style="font-size: 13.5px">
-                All notes and syllabi are closely aligned with the official
-                B.Tech curriculum so nothing is wasted.
-              </p>
+
+            <div class="viz-card">
+              <div class="viz-stage" aria-hidden="true">
+                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                  <circle cx="40" cy="40" r="26" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+                  <circle cx="40" cy="40" r="16" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" />
+                  <circle cx="40" cy="40" r="3" fill="#ffffff" />
+                  <line x1="40" y1="40" x2="40" y2="14" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" class="viz-radar-sweep" />
+                </svg>
+              </div>
+              <h4>Curriculum-Aligned</h4>
+              <small>OFFICIAL SYLLABUS SYNC</small>
             </div>
-            <div class="card">
-              <i
-                class="fas fa-layer-group"
-                style="
-                  color: var(--primary);
-                  font-size: 1.5rem;
-                  margin-bottom: 12px;
-                "
-              ></i>
-              <h4 style="margin-bottom: 8px">Well Organized</h4>
-              <p style="font-size: 13.5px">
-                Content is structured by subject → module → lecture so you
-                always know exactly where to find what you need.
-              </p>
+
+            <div class="viz-card">
+              <div class="viz-stage" aria-hidden="true">
+                <svg width="84" height="72" viewBox="0 0 84 72" fill="none">
+                  <g class="viz-layer-3">
+                    <rect x="18" y="42" width="48" height="14" rx="4" stroke="rgba(255,255,255,0.28)" fill="rgba(255,255,255,0.03)" stroke-width="1.2" />
+                  </g>
+                  <g class="viz-layer-2">
+                    <rect x="18" y="27" width="48" height="14" rx="4" stroke="rgba(255,255,255,0.5)" fill="rgba(255,255,255,0.06)" stroke-width="1.2" />
+                  </g>
+                  <g class="viz-layer-1">
+                    <rect x="18" y="12" width="48" height="14" rx="4" stroke="#ffffff" fill="rgba(255,255,255,0.12)" stroke-width="1.4" />
+                  </g>
+                </svg>
+              </div>
+              <h4>Unit-Wise Layers</h4>
+              <small>SUBJECT &rarr; MODULE &rarr; PDF</small>
             </div>
           </div>
         </div>
 
-        <!-- Credits -->
-        <div class="about-credits-section" style="margin-top: 28px">
-          <div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 24px;">
+        <!-- Live AI Constellation -->
+        <div class="ai-constellation" aria-label="AI tools powering BTechX">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
             <div>
-              <h4 style="margin: 0 0 6px; font-size: 1rem;">Built With</h4>
-              <p style="margin: 0; font-size: 13.5px; color: var(--text-muted, #a1a1aa);">
-                This website was created with the help of <strong>Gemini</strong>, <strong>Claude</strong>, <strong>ChatGPT</strong>, and <strong>Indus</strong>.
-              </p>
+              <span class="viz-mono-tag">03 // BUILT WITH</span>
+              <h4 style="margin: 4px 0 0; font-size: 1.05rem;">Created with Gemini, Claude, ChatGPT &amp; Indus</h4>
             </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <span style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 600;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/></svg>
-                Gemini
-              </span>
-              <span style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 600;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
-                Claude
-              </span>
-              <span style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 600;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
-                ChatGPT
-              </span>
-              <span style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 600;">
-                <svg width="14" height="14" viewBox="0 0 15 15" fill="currentColor" aria-hidden="true"><path d="M5.44591 9.26754C4.39059 10.3229 2.67959 10.3229 1.62427 9.26754L0.202621 7.8459C-0.0675402 7.57574 -0.0675402 7.13772 0.202621 6.86756L1.62427 5.44591C2.67959 4.39059 4.39059 4.39059 5.44591 5.44591L7.35673 7.35673L5.44591 9.26754Z"/><path d="M5.44591 13.0892C4.39059 12.0339 4.39059 10.3229 5.44591 9.26754L7.35673 7.35673L9.26754 9.26754C10.3229 10.3229 10.3229 12.0339 9.26754 13.0892L7.35673 15L5.44591 13.0892Z"/><path d="M5.44591 5.44591C4.39059 4.39059 4.39059 2.67959 5.44591 1.62427L6.86756 0.202621C7.13772 -0.0675402 7.57573 -0.0675402 7.84589 0.202621L9.26754 1.62427C10.3229 2.67959 10.3229 4.39059 9.26754 5.44591L7.35673 7.35673L5.44591 5.44591Z"/><path d="M13.0892 9.26754C12.0339 10.3229 10.3229 10.3229 9.26754 9.26754L7.35673 7.35673L9.26754 5.44591C10.3229 4.39059 12.0339 4.39059 13.0892 5.44591L15 7.35672L13.0892 9.26754Z"/></svg>
-                Indus
-              </span>
+            <span class="viz-live-badge"><span class="viz-live-dot"></span> LIVE STACK</span>
+          </div>
+
+          <div class="ai-grid">
+            <div class="ai-node">
+              <div class="ai-icon-orb">
+                <svg class="ai-svg-gemini" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/></svg>
+              </div>
+              <div class="ai-meta">
+                <strong>Gemini</strong>
+                <span>GOOGLE AI</span>
+              </div>
+            </div>
+
+            <div class="ai-node">
+              <div class="ai-icon-orb">
+                <svg class="ai-svg-claude" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
+              </div>
+              <div class="ai-meta">
+                <strong>Claude</strong>
+                <span>ANTHROPIC</span>
+              </div>
+            </div>
+
+            <div class="ai-node">
+              <div class="ai-icon-orb">
+                <svg class="ai-svg-chatgpt" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
+              </div>
+              <div class="ai-meta">
+                <strong>ChatGPT</strong>
+                <span>OPENAI</span>
+              </div>
+            </div>
+
+            <div class="ai-node">
+              <div class="ai-icon-orb">
+                <svg class="ai-svg-indus" width="17" height="17" viewBox="0 0 15 15" fill="currentColor" aria-hidden="true"><path d="M5.44591 9.26754C4.39059 10.3229 2.67959 10.3229 1.62427 9.26754L0.202621 7.8459C-0.0675402 7.57574 -0.0675402 7.13772 0.202621 6.86756L1.62427 5.44591C2.67959 4.39059 4.39059 4.39059 5.44591 5.44591L7.35673 7.35673L5.44591 9.26754Z"/><path d="M5.44591 13.0892C4.39059 12.0339 4.39059 10.3229 5.44591 9.26754L7.35673 7.35673L9.26754 9.26754C10.3229 10.3229 10.3229 12.0339 9.26754 13.0892L7.35673 15L5.44591 13.0892Z"/><path d="M5.44591 5.44591C4.39059 4.39059 4.39059 2.67959 5.44591 1.62427L6.86756 0.202621C7.13772 -0.0675402 7.57573 -0.0675402 7.84589 0.202621L9.26754 1.62427C10.3229 2.67959 10.3229 4.39059 9.26754 5.44591L7.35673 7.35673L5.44591 5.44591Z"/><path d="M13.0892 9.26754C12.0339 10.3229 10.3229 10.3229 9.26754 9.26754L7.35673 7.35673L9.26754 5.44591C10.3229 4.39059 12.0339 4.39059 13.0892 5.44591L15 7.35672L13.0892 9.26754Z"/></svg>
+              </div>
+              <div class="ai-meta">
+                <strong>Indus</strong>
+                <span>SARVAM AI</span>
+              </div>
             </div>
           </div>
         </div>
