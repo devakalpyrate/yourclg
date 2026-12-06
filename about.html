@@ -1085,14 +1085,28 @@
               <div class="ai-halo halo-gemini">
                 <svg class="ai-svg-gemini" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                   <defs>
-                    <linearGradient id="geminiGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#4285F4"/>
-                      <stop offset="45%" stop-color="#9B72CB"/>
-                      <stop offset="80%" stop-color="#D96570"/>
-                      <stop offset="100%" stop-color="#F49C46"/>
-                    </linearGradient>
+                    <clipPath id="geminiStarClip">
+                      <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
+                    </clipPath>
+                    <radialGradient id="gemRed" cx="50%" cy="6%" r="58%">
+                      <stop offset="0%" stop-color="#EA4335"/>
+                      <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="gemYellow" cx="6%" cy="50%" r="58%">
+                      <stop offset="0%" stop-color="#FBBC04"/>
+                      <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="gemGreen" cx="50%" cy="94%" r="58%">
+                      <stop offset="0%" stop-color="#34A853"/>
+                      <stop offset="100%" stop-color="#34A853" stop-opacity="0"/>
+                    </radialGradient>
                   </defs>
-                  <path fill="url(#geminiGrad)" d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
+                  <g clip-path="url(#geminiStarClip)">
+                    <rect width="24" height="24" fill="#4285F4"/>
+                    <rect width="24" height="24" fill="url(#gemRed)"/>
+                    <rect width="24" height="24" fill="url(#gemYellow)"/>
+                    <rect width="24" height="24" fill="url(#gemGreen)"/>
+                  </g>
                 </svg>
               </div>
               <strong>Gemini</strong>
