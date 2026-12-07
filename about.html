@@ -686,6 +686,134 @@
         color: rgba(255, 255, 255, 0.76);
       }
 
+      /* ── Video-Edit Motion Graphics Layer ── */
+      .reel-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.06);
+        z-index: 9999;
+        pointer-events: none;
+      }
+
+      .reel-progress-bar {
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #52525b 0%, #e4e4e7 60%, #ffffff 100%);
+        will-change: transform;
+      }
+
+      .reel-timecode {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-family: "Fira Code", monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        color: rgba(255, 255, 255, 0.58);
+      }
+
+      .reel-rec-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ffffff;
+        animation: vizRecBlink 1.4s ease-in-out infinite;
+      }
+
+      @keyframes vizRecBlink {
+        0%, 100% { opacity: 0.25; }
+        50% { opacity: 1; }
+      }
+
+      /* After-Effects Mask Reveal */
+      [data-reel-reveal] {
+        opacity: 0;
+        transform: translateY(24px);
+        clip-path: inset(0 0 18% 0);
+        transition:
+          opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+          clip-path 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      [data-reel-reveal].is-visible {
+        opacity: 1;
+        transform: translateY(0);
+        clip-path: inset(0 0 0% 0);
+      }
+
+      /* Staggered Motion-Graphics Cut on AI Rows */
+      .ai-floating-item .ai-halo {
+        transform: scale(0.76);
+        opacity: 0;
+        transition:
+          transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.6s ease;
+      }
+
+      .ai-floating-item.is-visible .ai-halo {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      .ai-floating-item .ai-text-col span {
+        position: relative;
+        padding-bottom: 6px;
+      }
+
+      .ai-floating-item .ai-text-col span::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.5), transparent);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.16s;
+      }
+
+      .ai-floating-item.swap-sides .ai-text-col span::after {
+        background: linear-gradient(270deg, rgba(255, 255, 255, 0.5), transparent);
+        transform-origin: right center;
+      }
+
+      .ai-floating-item.is-visible .ai-text-col span::after {
+        transform: scaleX(1);
+      }
+
+      .ai-floating-item .ai-text-col strong {
+        opacity: 0;
+        transform: translateY(16px);
+        transition:
+          opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.1s,
+          transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+      }
+
+      .ai-floating-item.is-visible .ai-text-col strong {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .ai-floating-item .ai-text-col .ai-role {
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+          opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.22s,
+          transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.22s;
+      }
+
+      .ai-floating-item.is-visible .ai-text-col .ai-role {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
       @media (max-width: 768px) {
         .about-open-inner,
         .viz-band {
@@ -723,6 +851,9 @@
   </head>
 
   <body>
+    <div class="reel-progress" aria-hidden="true">
+      <div class="reel-progress-bar" id="reelProgressBar"></div>
+    </div>
     <!-- Global Shared SVG Defs (Ensures gradients always render on Desktop & Mobile without duplicate ID collisions) -->
     <svg
       width="0"
@@ -1135,9 +1266,12 @@
 
         <!-- Open Editorial Visual Bands (No Cards) -->
         <div class="viz-bands">
-          <div class="viz-band">
+          <div class="viz-band" data-reel-reveal>
             <div class="viz-band-art" aria-hidden="true">
               <svg width="160" height="120" viewBox="0 0 160 120" fill="none">
+                <circle cx="80" cy="60" r="46" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="4 6">
+                  <animateTransform attributeName="transform" type="rotate" from="0 80 60" to="360 80 60" dur="18s" repeatCount="indefinite" />
+                </circle>
                 <circle cx="80" cy="60" r="16" stroke="#ffffff" stroke-width="1.5">
                   <animate attributeName="r" values="14;46" dur="3.2s" repeatCount="indefinite" />
                   <animate attributeName="opacity" values="0.9;0" dur="3.2s" repeatCount="indefinite" />
@@ -1156,9 +1290,10 @@
             </div>
           </div>
 
-          <div class="viz-band reverse">
+          <div class="viz-band reverse" data-reel-reveal>
             <div class="viz-band-art" aria-hidden="true">
               <svg width="180" height="120" viewBox="0 0 180 120" fill="none">
+                <path d="M12 60 Q 45 25, 90 60 T 168 60" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" fill="none" stroke-dasharray="6 6" class="ai-wave-path" />
                 <rect x="28" y="34" width="14" height="52" rx="3" fill="#ffffff" class="eq-bar" />
                 <rect x="50" y="22" width="14" height="76" rx="3" fill="#ffffff" class="eq-bar" />
                 <rect x="72" y="40" width="14" height="40" rx="3" fill="#ffffff" class="eq-bar" />
@@ -1177,8 +1312,9 @@
 
         <!-- Open-Space Live AI Constellation (No Boxes) -->
         <div class="ai-open-stage" aria-label="AI tools powering BTechX">
-          <div style="text-align: center; margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <span class="viz-mono-tag">04 // CREATED WITH</span>
+            <span class="reel-timecode" id="reelTimecode"><span class="reel-rec-dot"></span> TC 00:00</span>
           </div>
           <svg class="ai-wave-bg" viewBox="0 0 800 54" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 27 Q 100 4, 200 27 T 400 27 T 600 27 T 800 27" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" class="ai-wave-path" />
@@ -1332,25 +1468,69 @@
       })();
 
       (function () {
-        const rows = document.querySelectorAll("#aiOpenRow .ai-floating-item");
-        if (!rows.length) return;
+        const revealEls = document.querySelectorAll("#aiOpenRow .ai-floating-item, [data-reel-reveal]");
         const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (reduced || !("IntersectionObserver" in window)) {
-          rows.forEach((r) => r.classList.add("is-visible"));
-          return;
+          revealEls.forEach((r) => r.classList.add("is-visible"));
+        } else {
+          const io = new IntersectionObserver(
+            (entries, obs) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("is-visible");
+                  obs.unobserve(entry.target);
+                }
+              });
+            },
+            { threshold: 0.16, rootMargin: "0px 0px -24px 0px" }
+          );
+          revealEls.forEach((r) => io.observe(r));
         }
-        const io = new IntersectionObserver(
-          (entries, obs) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add("is-visible");
-                obs.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.2, rootMargin: "0px 0px -30px 0px" }
-        );
-        rows.forEach((r) => io.observe(r));
+
+        // Animated count-up for hero stats
+        if (!reduced) {
+          document.querySelectorAll(".open-stat .num[data-count]").forEach((el) => {
+            const target = parseInt(el.dataset.count || "0", 10);
+            const suffix = el.dataset.suffix || "";
+            const start = performance.now();
+            const dur = 1100;
+            function step(now) {
+              const t = Math.min(1, (now - start) / dur);
+              const eased = 1 - Math.pow(1 - t, 3);
+              el.textContent = Math.round(target * eased) + suffix;
+              if (t < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+          });
+        }
+
+        // Video-edit timeline progress bar + timecode + subtle orbital scrub
+        const bar = document.getElementById("reelProgressBar");
+        const tc = document.getElementById("reelTimecode");
+        const orbital = document.querySelector(".orbital-core-stage");
+        let ticking = false;
+        function updateReel() {
+          const doc = document.documentElement;
+          const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+          const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+          if (bar) bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          if (tc) {
+            const secs = Math.floor(ratio * 24);
+            const frames = Math.floor((ratio * 24 - secs) * 24);
+            tc.innerHTML = `<span class="reel-rec-dot"></span> TC 00:${String(secs).padStart(2, "0")}:${String(frames).padStart(2, "0")}`;
+          }
+          if (orbital && !reduced) {
+            orbital.style.transform = `translate3d(0, ${(window.scrollY * -0.05).toFixed(1)}px, 0)`;
+          }
+          ticking = false;
+        }
+        window.addEventListener("scroll", () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(updateReel);
+          }
+        }, { passive: true });
+        updateReel();
       })();
     </script>
 
