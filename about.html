@@ -1166,24 +1166,63 @@
         color: var(--text-muted);
       }
 
-      @media (max-width: 900px) {
+      /* Tablet / iPad: Same 4-column desktop format, without descriptions */
+      @media (max-width: 1024px) and (min-width: 601px) {
         .ai-burst-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 32px 20px;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 18px;
         }
-        .sensor-rays-svg {
-          display: none;
+        .ai-burst-item .ai-role {
+          display: none !important;
         }
-        .ai-burst-item[data-slot] {
-          transform: translateY(20px) scale(0.85);
+        .ai-burst-item .ai-halo {
+          width: 88px;
+          height: 88px;
+        }
+        .ai-burst-item .ai-halo svg {
+          width: 40px;
+          height: 40px;
         }
       }
 
-      @media (max-width: 560px) {
-        .ai-burst-grid,
+      /* Mobile: No dot-perimeter canvas, compact 2x2 matrix with ONLY logos */
+      @media (max-width: 600px) {
+        #aiSharedCanvas {
+          display: none !important;
+        }
+        .ai-burst-hero {
+          padding: 20px 0 24px;
+        }
+        .ai-burst-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-width: 240px;
+          margin: 0 auto;
+          gap: 18px;
+        }
+        .ai-burst-item {
+          padding: 10px;
+        }
+        .ai-burst-item[data-slot] {
+          transform: translateY(16px);
+          transition-delay: 0s;
+        }
+        .ai-burst-item .ai-halo {
+          width: 68px;
+          height: 68px;
+          margin-bottom: 0;
+        }
+        .ai-burst-item .ai-halo svg {
+          width: 34px;
+          height: 34px;
+        }
+        .ai-burst-item strong,
+        .ai-burst-item .ai-role {
+          display: none !important;
+        }
         .about-metrics-band {
           grid-template-columns: 1fr;
-          gap: 28px;
+          gap: 22px;
+          margin-top: 32px;
         }
       }
 
@@ -1695,6 +1734,11 @@
           }
 
           function buildDots() {
+            if (window.innerWidth <= 600) {
+              dots = [];
+              ctx.clearRect(0, 0, cw, ch);
+              return;
+            }
             cw = sharedCanvas.width = Math.max(300, Math.round(grid.offsetWidth + 24));
             ch = sharedCanvas.height = Math.max(200, Math.round(grid.offsetHeight + 24));
             dots = [];
@@ -1735,6 +1779,7 @@
 
           function drawDots() {
             ctx.clearRect(0, 0, cw, ch);
+            if (window.innerWidth <= 600) return;
             for (let i = 0; i < dots.length; i++) {
               const d = dots[i];
               if (!reduced) d.angle += d.speed;
