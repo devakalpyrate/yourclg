@@ -1010,87 +1010,28 @@
         transform: none !important;
       }
 
+      /* Single shared rectangular dot canvas behind all 4 models */
+      #aiSharedCanvas {
+        position: absolute;
+        inset: -12px;
+        width: calc(100% + 24px);
+        height: calc(100% + 24px);
+        pointer-events: none;
+        z-index: 0;
+      }
+
       .ai-burst-item {
         position: relative;
         padding: 22px 14px;
-        border-radius: 14px;
-        overflow: hidden;
         display: flex;
         flex-direction: column;
         align-items: center;
         text-align: center;
         opacity: 0;
-        --mx: 50%;
-        --my: 42%;
+        z-index: 1;
         transition:
           transform 0.95s cubic-bezier(0.16, 1, 0.3, 1),
           opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      /* Simple sparse rectangular dot-grid locked to each item */
-      .ai-burst-item::before {
-        content: "";
-        position: absolute;
-        inset: 4px;
-        border-radius: 12px;
-        background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-        background-size: 18px 18px;
-        pointer-events: none;
-        z-index: 0;
-        opacity: 0.75;
-        transition: opacity 0.35s ease;
-      }
-
-      /* Scoped hover shape + dot highlight strictly inside the hovered item */
-      .ai-burst-item::after {
-        content: "";
-        position: absolute;
-        inset: 4px;
-        border-radius: 12px;
-        pointer-events: none;
-        z-index: 0;
-        opacity: 0;
-        transition: opacity 0.35s ease;
-      }
-
-      .ai-burst-item[data-slot="0"]::after {
-        background:
-          radial-gradient(120px circle at var(--mx) var(--my), rgba(16, 163, 127, 0.24), transparent 72%),
-          radial-gradient(rgba(16, 163, 127, 0.55) 1.2px, transparent 1.2px);
-        background-size: 100% 100%, 18px 18px;
-        -webkit-mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-        mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-      }
-
-      .ai-burst-item[data-slot="1"]::after {
-        background:
-          radial-gradient(120px circle at var(--mx) var(--my), rgba(99, 102, 241, 0.26), transparent 72%),
-          radial-gradient(rgba(139, 92, 246, 0.6) 1.2px, transparent 1.2px);
-        background-size: 100% 100%, 18px 18px;
-        -webkit-mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-        mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-      }
-
-      .ai-burst-item[data-slot="2"]::after {
-        background:
-          radial-gradient(120px circle at var(--mx) var(--my), rgba(66, 133, 244, 0.26), transparent 72%),
-          radial-gradient(rgba(66, 133, 244, 0.6) 1.2px, transparent 1.2px);
-        background-size: 100% 100%, 18px 18px;
-        -webkit-mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-        mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-      }
-
-      .ai-burst-item[data-slot="3"]::after {
-        background:
-          radial-gradient(120px circle at var(--mx) var(--my), rgba(217, 119, 87, 0.26), transparent 72%),
-          radial-gradient(rgba(217, 119, 87, 0.6) 1.2px, transparent 1.2px);
-        background-size: 100% 100%, 18px 18px;
-        -webkit-mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-        mask-image: radial-gradient(135px circle at var(--mx) var(--my), #000 0%, transparent 75%);
-      }
-
-      .ai-burst-item:hover::after {
-        opacity: 1;
       }
 
       .ai-burst-item > * {
@@ -1649,7 +1590,8 @@
       <div class="container">
         <!-- Hero: 1 Center Point -> 4 Equally Spaced AI Models -->
         <div class="ai-burst-hero" id="aiBurstHero">
-          <div class="ai-burst-grid">
+          <div class="ai-burst-grid" id="aiBurstGrid">
+            <canvas id="aiSharedCanvas" aria-hidden="true"></canvas>
             <div class="ai-burst-item" data-slot="0">
               <div class="ai-shape-bg" aria-hidden="true">
                 <!-- Curved Brackets ( ) for ChatGPT -->
@@ -1761,20 +1703,89 @@
     <script>
       (function () {
         const hero = document.getElementById("aiBurstHero");
+        const grid = document.getElementById("aiBurstGrid");
+        const sharedCanvas = document.getElementById("aiSharedCanvas");
         const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const burstItems = hero ? Array.from(hero.querySelectorAll(".ai-burst-item")) : [];
 
-        burstItems.forEach((item) => {
-          item.addEventListener("mousemove", (e) => {
-            const rect = item.getBoundingClientRect();
-            item.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
-            item.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+        // Single rectangular dot field with tiny local orbits locked around each anchor
+        if (sharedCanvas && grid) {
+          const ctx = sharedCanvas.getContext("2d");
+          const slotColors = ["16, 163, 127", "139, 92, 246", "66, 133, 244", "217, 119, 87"];
+          let hoveredSlot = -1;
+          let slotBounds = [];
+          let dots = [];
+          let cw = 0, ch = 0;
+
+          burstItems.forEach((item, idx) => {
+            item.addEventListener("mouseenter", () => { hoveredSlot = idx; }, { passive: true });
+            item.addEventListener("mouseleave", () => { if (hoveredSlot === idx) hoveredSlot = -1; }, { passive: true });
+          });
+
+          function buildDots() {
+            const gRect = grid.getBoundingClientRect();
+            cw = sharedCanvas.width = Math.max(300, Math.round(grid.offsetWidth + 24));
+            ch = sharedCanvas.height = Math.max(200, Math.round(grid.offsetHeight + 24));
+            slotBounds = burstItems.map((el) => {
+              const r = el.getBoundingClientRect();
+              return {
+                left: r.left - gRect.left + 12,
+                right: r.right - gRect.left + 12,
+                top: r.top - gRect.top + 12,
+                bottom: r.bottom - gRect.top + 12,
+              };
+            });
+            // Sparse simple grid across the single rectangle with slight organic jitter
+            const cols = Math.max(8, Math.floor(cw / 95));
+            const rows = Math.max(4, Math.floor(ch / 75));
+            dots = [];
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const ax = ((c + 0.5) / cols) * cw + (Math.random() - 0.5) * 24;
+                const ay = ((r + 0.5) / rows) * ch + (Math.random() - 0.5) * 18;
+                dots.push({
+                  ax,
+                  ay,
+                  orbitR: Math.random() * 3.5 + 2.0,
+                  angle: Math.random() * Math.PI * 2,
+                  speed: (Math.random() * 0.012 + 0.006) * (Math.random() < 0.5 ? 1 : -1),
+                  size: Math.random() * 0.9 + 1.1,
+                });
+              }
+            }
+          }
+
+          function drawDots() {
+            ctx.clearRect(0, 0, cw, ch);
+            const activeBox = hoveredSlot >= 0 ? slotBounds[hoveredSlot] : null;
+            const activeRgb = hoveredSlot >= 0 ? slotColors[hoveredSlot] : null;
+            for (let i = 0; i < dots.length; i++) {
+              const d = dots[i];
+              if (!reduced) d.angle += d.speed;
+              const x = d.ax + Math.cos(d.angle) * d.orbitR;
+              const y = d.ay + Math.sin(d.angle) * d.orbitR;
+              const inHoveredBox = Boolean(
+                activeBox &&
+                x >= activeBox.left && x <= activeBox.right &&
+                y >= activeBox.top && y <= activeBox.bottom
+              );
+              ctx.fillStyle = inHoveredBox
+                ? `rgba(${activeRgb}, 0.85)`
+                : "rgba(255, 255, 255, 0.24)";
+              ctx.beginPath();
+              ctx.arc(x, y, inHoveredBox ? d.size + 0.6 : d.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (!reduced) requestAnimationFrame(drawDots);
+          }
+
+          buildDots();
+          drawDots();
+          window.addEventListener("resize", () => {
+            buildDots();
+            if (reduced) drawDots();
           }, { passive: true });
-          item.addEventListener("mouseleave", () => {
-            item.style.setProperty("--mx", "50%");
-            item.style.setProperty("--my", "42%");
-          }, { passive: true });
-        });
+        }
 
         function typeText(el, text, speedMs, onDone) {
           el.textContent = "";
