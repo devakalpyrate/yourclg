@@ -608,20 +608,6 @@
         color: #ffffff;
       }
 
-      .ai-halo::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-top-color: rgba(255, 255, 255, 0.72);
-        animation: haloOrbit 6s linear infinite;
-      }
-
-      @keyframes haloOrbit {
-        to { transform: rotate(360deg); }
-      }
-
       .ai-svg-gemini {
         animation: geminiAlive 3.6s ease-in-out infinite;
       }
@@ -639,11 +625,6 @@
       .ai-svg-indus {
         animation: indusAlive 3.6s ease-in-out infinite;
       }
-
-      .ai-halo.halo-gemini::before { border-color: rgba(66, 133, 244, 0.22); border-top-color: #4285F4; border-right-color: #EA4335; }
-      .ai-halo.halo-claude::before { border-color: rgba(217, 119, 87, 0.22); border-top-color: #D97757; }
-      .ai-halo.halo-chatgpt::before { border-color: rgba(16, 163, 127, 0.22); border-top-color: #10A37F; }
-      .ai-halo.halo-indus::before { border-color: rgba(99, 102, 241, 0.22); border-top-color: #6366F1; border-right-color: #F97316; }
 
       @keyframes geminiAlive {
         0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(66, 133, 244, 0.35)); }
@@ -1030,10 +1011,10 @@
           opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      .ai-burst-item[data-slot="0"] { transform: translate(150%, -70px) scale(0.18); transition-delay: 0.08s; }
-      .ai-burst-item[data-slot="1"] { transform: translate(50%, -70px) scale(0.18); transition-delay: 0.16s; }
-      .ai-burst-item[data-slot="2"] { transform: translate(-50%, -70px) scale(0.18); transition-delay: 0.24s; }
-      .ai-burst-item[data-slot="3"] { transform: translate(-150%, -70px) scale(0.18); transition-delay: 0.32s; }
+      .ai-burst-item[data-slot="0"] { transform: translate(150%, -40px) scale(0.18); transition-delay: 0s; }
+      .ai-burst-item[data-slot="1"] { transform: translate(50%, -40px) scale(0.18); transition-delay: 0s; }
+      .ai-burst-item[data-slot="2"] { transform: translate(-50%, -40px) scale(0.18); transition-delay: 0s; }
+      .ai-burst-item[data-slot="3"] { transform: translate(-150%, -40px) scale(0.18); transition-delay: 0s; }
 
       .ai-burst-hero.is-launched .ai-burst-item {
         opacity: 1;
