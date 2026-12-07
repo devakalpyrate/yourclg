@@ -50,16 +50,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets (CSS, JS, images, fonts): Stale-While-Revalidate
-  if (
-    p.endsWith(".css") ||
-    p.endsWith(".js") ||
+  const isVersionedAsset =
+    (p.endsWith(".css") || p.endsWith(".js")) && url.searchParams.has("v");
+  const isImageAsset =
     p.endsWith(".png") ||
     p.endsWith(".jpg") ||
+    p.endsWith(".jpeg") ||
     p.endsWith(".webp") ||
     p.endsWith(".svg") ||
-    p.endsWith(".ico")
-  ) {
+    p.endsWith(".ico");
+
+  // Versioned CSS/JS (?v=...) and images: instant cache hit, background refresh
+  if (isVersionedAsset || isImageAsset) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(req).then((cached) => {
@@ -78,8 +80,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Public HTML & study Data: Network-first with fast cache fallback for slow/offline networks
-  if (p === "/" || p.endsWith(".html") || p.startsWith("/data/")) {
+  // HTML, unversioned CSS/JS, and study Data: Network-First so backend/frontend updates apply immediately, with offline cache fallback
+  if (
+    p === "/" ||
+    p.endsWith(".html") ||
+    p.endsWith(".css") ||
+    p.endsWith(".js") ||
+    p.startsWith("/data/")
+  ) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         fetch(req)

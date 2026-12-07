@@ -61,7 +61,7 @@ async def security_and_cache_middleware(request: Request, call_next):
     elif raw_path.endswith((".js", ".css")) and "v=" in request.url.query:
         response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
     elif raw_path == "/" or raw_path.endswith((".html", ".js", ".css", ".json")):
-        response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
     return response
 
 
