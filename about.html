@@ -1220,9 +1220,25 @@
           display: none !important;
         }
         .about-metrics-band {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+          margin-top: 28px;
+          padding: 20px 0;
+        }
+        .about-metric .num {
+          font-size: 1.45rem;
+        }
+        .about-metric .lbl {
+          font-size: 9.5px;
+          letter-spacing: 0.08em;
+          white-space: nowrap;
+        }
+      }
+
+      @media (max-width: 340px) {
+        .about-metrics-band {
           grid-template-columns: 1fr;
-          gap: 22px;
-          margin-top: 32px;
+          gap: 18px;
         }
       }
 
@@ -1680,15 +1696,15 @@
         <div class="about-metrics-band" aria-label="BTechX platform metrics">
           <div class="about-metric">
             <div class="num" data-count="13" data-suffix="+">13+</div>
-            <div class="lbl">Subjects (1st &amp; 2nd Year)</div>
+            <div class="lbl">Subjects</div>
           </div>
           <div class="about-metric">
             <div class="num" data-count="60" data-suffix="+">60+</div>
-            <div class="lbl">Study Modules</div>
+            <div class="lbl">Modules</div>
           </div>
           <div class="about-metric">
             <div class="num" data-count="100" data-suffix="%">100%</div>
-            <div class="lbl">Free &amp; Open</div>
+            <div class="lbl">Free</div>
           </div>
         </div>
       </div>
