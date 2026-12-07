@@ -1000,6 +1000,52 @@
         align-items: start;
       }
 
+      /* Center Star Generation + Glow */
+      .center-star-orb {
+        position: absolute;
+        top: 66px;
+        left: 50%;
+        width: 72px;
+        height: 72px;
+        transform: translate(-50%, -50%) scale(0.3);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .center-star-orb::before {
+        content: "";
+        position: absolute;
+        inset: -26px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.18) 42%, transparent 72%);
+        filter: blur(8px);
+      }
+
+      .ai-burst-hero.is-living .center-star-orb {
+        animation: centerStarLifecycle 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @keyframes centerStarLifecycle {
+        0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25); filter: drop-shadow(0 0 0px #fff); }
+        25% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 0 28px rgba(255, 255, 255, 0.95)); }
+        58% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.85)); }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); filter: drop-shadow(0 0 0px #fff); }
+      }
+
+      /* Living while emerging -> Calm/Non-living once settled */
+      .ai-burst-hero:not(.is-living) .ai-svg-gemini,
+      .ai-burst-hero:not(.is-living) .ai-svg-claude,
+      .ai-burst-hero:not(.is-living) .ai-svg-chatgpt,
+      .ai-burst-hero:not(.is-living) .ai-svg-indus {
+        animation: none !important;
+        filter: none !important;
+        transform: none !important;
+      }
+
       .ai-burst-item {
         display: flex;
         flex-direction: column;
@@ -1008,17 +1054,20 @@
         opacity: 0;
         transition:
           transform 0.95s cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+          opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      .ai-burst-item[data-slot="0"] { transform: translate(150%, -40px) scale(0.18); transition-delay: 0s; }
-      .ai-burst-item[data-slot="1"] { transform: translate(50%, -40px) scale(0.18); transition-delay: 0s; }
-      .ai-burst-item[data-slot="2"] { transform: translate(-50%, -40px) scale(0.18); transition-delay: 0s; }
-      .ai-burst-item[data-slot="3"] { transform: translate(-150%, -40px) scale(0.18); transition-delay: 0s; }
+      /* Wave 1 (Outer): ChatGPT & Claude emerge first (NO zoom-in, scale stays 1) */
+      .ai-burst-item[data-slot="0"] { transform: translateX(150%); transition-delay: 0.55s; }
+      .ai-burst-item[data-slot="3"] { transform: translateX(-150%); transition-delay: 0.55s; }
+
+      /* Wave 2 (Inner): Indus & Gemini emerge right after */
+      .ai-burst-item[data-slot="1"] { transform: translateX(50%); transition-delay: 1.05s; }
+      .ai-burst-item[data-slot="2"] { transform: translateX(-50%); transition-delay: 1.05s; }
 
       .ai-burst-hero.is-launched .ai-burst-item {
         opacity: 1;
-        transform: translate(0, 0) scale(1);
+        transform: translateX(0);
       }
 
       .ai-burst-item:hover .ai-halo {
@@ -1488,6 +1537,12 @@
         <div class="ai-burst-hero" id="aiBurstHero">
           <canvas id="aboutParticleCanvas" aria-hidden="true"></canvas>
 
+          <div class="center-star-orb" aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="#ffffff">
+              <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
+            </svg>
+          </div>
+
           <div class="ai-burst-grid">
             <div class="ai-burst-item" data-slot="0">
               <div class="ai-halo halo-chatgpt">
@@ -1632,13 +1687,20 @@
 
       (function () {
         const hero = document.getElementById("aiBurstHero");
-        if (hero) {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => hero.classList.add("is-launched"));
-          });
-        }
-
         const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (hero) {
+          if (reduced) {
+            hero.classList.add("is-launched");
+          } else {
+            hero.classList.add("is-living");
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => hero.classList.add("is-launched"));
+            });
+            setTimeout(() => {
+              hero.classList.remove("is-living");
+            }, 2400);
+          }
+        }
         if (!reduced) {
           document.querySelectorAll(".about-metric .num[data-count]").forEach((el) => {
             const target = parseInt(el.dataset.count || "0", 10);
