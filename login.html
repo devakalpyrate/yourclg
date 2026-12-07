@@ -126,7 +126,7 @@
     <div class="shell">
       <header class="topbar">
         <a href="index.html" class="brand"><img src="logo.png?v=8" alt="" width="34" height="34" fetchpriority="high" decoding="async" /><span>BTechX</span></a>
-        <a href="index.html" class="quiet">Back to home</a>
+        <a href="index.html" class="quiet" id="backLink">Back</a>
       </header>
 
       <div class="stage">
@@ -330,13 +330,37 @@
         });
 
         function getRedirectDestination() {
-          if (nextTarget && !nextTarget.startsWith("/") && !nextTarget.includes("//") && !nextTarget.includes("\\") && /^[a-zA-Z0-9_.\-/?=&]+$/.test(nextTarget)) {
-            return nextTarget;
+          const isSafeRel = (v) =>
+            v &&
+            !v.startsWith("/") &&
+            !v.includes("//") &&
+            !v.includes("\\") &&
+            /^[a-zA-Z0-9_.\-/?=&#]+$/.test(v);
+
+          let candidate = nextTarget;
+          if (!candidate && document.referrer) {
+            try {
+              const refUrl = new URL(document.referrer);
+              if (refUrl.origin === window.location.origin) {
+                candidate = refUrl.pathname.replace(/^\/+/, "") + refUrl.search + refUrl.hash;
+              }
+            } catch (e) {}
+          }
+          if (candidate) {
+            const cleanPath = candidate.split(/[?#]/)[0].toLowerCase();
+            if (cleanPath === "welcome.html" || cleanPath === "login.html" || cleanPath === "") {
+              return "index.html";
+            }
+            if (isSafeRel(candidate)) return candidate;
           }
           return "index.html";
         }
 
-        if (nextTarget) {
+        const returnDest = getRedirectDestination();
+        const backLinkEl = $("backLink");
+        if (backLinkEl) backLinkEl.href = returnDest;
+
+        if (nextTarget && /(paper|articles|settings|video-viewer)\.html/i.test(nextTarget)) {
           $("authNotice").textContent = "Sign in to open that page. Model papers and articles need an account.";
           $("authNotice").hidden = false;
         }
@@ -489,7 +513,8 @@
           googleBtn.disabled = true;
           googleBtn.setAttribute("aria-busy", "true");
           try {
-            const q = nextTarget ? `?next=${encodeURIComponent(nextTarget)}` : "";
+            const effectiveNext = getRedirectDestination();
+            const q = effectiveNext && effectiveNext !== "index.html" ? `?next=${encodeURIComponent(effectiveNext)}` : "";
             const data = await api(`/api/auth/google${q}`, undefined, "Google sign in is unavailable. Use your email instead.");
             if (!data.url) throw new Error("Google sign in is unavailable. Use your email instead.");
             window.location.href = data.url;
@@ -514,7 +539,7 @@
           store("btechx_user", null);
           store("btechx_onboarded", "1");
           store("btechx_guest", "1");
-          window.location.href = "index.html";
+          window.location.href = getRedirectDestination();
         });
 
         form.addEventListener("submit", async (e) => {

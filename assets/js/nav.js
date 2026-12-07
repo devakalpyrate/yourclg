@@ -922,7 +922,13 @@ function getBTechXActiveUid() {
       brandContainer.appendChild(sep);
       brandContainer.appendChild(dlmLink);
     }
-    const href = isSub ? "../login.html" : "login.html";
+    const baseLoginHref = isSub ? "../login.html" : "login.html";
+    const rawRelPath = window.location.pathname.replace(/^\/+/, "") || "index.html";
+    const currentReturnTarget = rawRelPath + (window.location.search || "") + (window.location.hash || "");
+    const href =
+      rawRelPath === "login.html" || rawRelPath === "welcome.html" || rawRelPath === "index.html"
+        ? baseLoginHref
+        : `${baseLoginHref}?next=${encodeURIComponent(currentReturnTarget)}`;
     const user = getAuthUser();
     const isLoggedIn = Boolean(user);
 
@@ -1009,7 +1015,7 @@ function getBTechXActiveUid() {
           await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
           localStorage.removeItem("btechx_access_token");
           localStorage.removeItem("btechx_user");
-          window.location.href = href;
+          window.location.href = baseLoginHref;
         });
       } else {
         const signInBtn = document.createElement("a");
@@ -1083,7 +1089,7 @@ function getBTechXActiveUid() {
             await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
             localStorage.removeItem("btechx_access_token");
             localStorage.removeItem("btechx_user");
-            window.location.href = href;
+            window.location.href = baseLoginHref;
           });
         }
       } else {
