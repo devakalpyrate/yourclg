@@ -2,6 +2,7 @@ import os
 from urllib.parse import quote
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -19,6 +20,7 @@ app = FastAPI(
     openapi_url=None if _IS_PROD else "/openapi.json",
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -48,12 +50,18 @@ async def security_and_cache_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if raw_path == "/" or raw_path.endswith((".html", ".js", ".css", ".json")):
+    if raw_path.startswith("/api/") or raw_path == "/version.json":
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["CDN-Cache-Control"] = "no-store"
         response.headers["Vercel-CDN-Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
+    elif raw_path.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".woff2")):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif raw_path.endswith((".js", ".css")) and "v=" in request.url.query:
+        response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
+    elif raw_path == "/" or raw_path.endswith((".html", ".js", ".css", ".json")):
+        response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     return response
 
 

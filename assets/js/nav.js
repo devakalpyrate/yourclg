@@ -734,7 +734,7 @@ function getBTechXActiveUid() {
     try {
       const token = localStorage.getItem("btechx_access_token");
       const rawUser = localStorage.getItem("btechx_user");
-      if (rawUser && (token || localStorage.getItem("btechx_guest") !== "1")) {
+      if (rawUser && token && localStorage.getItem("btechx_guest") !== "1") {
         return JSON.parse(rawUser);
       }
     } catch (e) {}
@@ -1110,10 +1110,19 @@ function getBTechXActiveUid() {
     initAuthLink();
   }
 
-  // Fast navigation: prefetch public internal .html pages on hover/touch
+  // Fast navigation: prefetch public internal .html pages on hover/touch (skip on Data Saver / 2G)
   const _prefetched = new Set();
+  function isLowBandwidth() {
+    try {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!conn) return false;
+      return Boolean(conn.saveData) || conn.effectiveType === "slow-2g" || conn.effectiveType === "2g";
+    } catch (e) {
+      return false;
+    }
+  }
   function prefetchPage(link) {
-    if (!link || !link.href) return;
+    if (!link || !link.href || isLowBandwidth()) return;
     try {
       const url = new URL(link.href, window.location.origin);
       if (url.origin !== window.location.origin) return;
@@ -1140,4 +1149,10 @@ function getBTechXActiveUid() {
       { passive: true, capture: true },
     );
   });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
 })();
