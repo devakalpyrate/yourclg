@@ -893,18 +893,254 @@
         }
       }
 
+      /* ── Center-Burst 4-Model Hero + Metrics Strip (No Cards) ── */
+      .ai-burst-hero {
+        position: relative;
+        padding: 36px 0 44px;
+        overflow: hidden;
+      }
+
+      #aboutParticleCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0.65;
+      }
+
+      .ai-burst-header {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        margin-bottom: 18px;
+      }
+
+      .ai-burst-header h2 {
+        margin: 8px 0 6px;
+        font-size: clamp(1.65rem, 3.2vw, 2.3rem);
+        letter-spacing: -0.03em;
+      }
+
+      .ai-burst-header p {
+        margin: 0 auto;
+        max-width: 52ch;
+        font-size: 13.5px;
+        color: var(--text-muted);
+      }
+
+      .emitter-stage {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .emitter-core {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 0 28px rgba(255, 255, 255, 0.95), 0 0 60px rgba(255, 255, 255, 0.45);
+        position: relative;
+        z-index: 3;
+        animation: coreBreath 2.4s ease-in-out infinite;
+      }
+
+      .emitter-core::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        animation: emitterRing 2.6s ease-out infinite;
+      }
+
+      @keyframes coreBreath {
+        0%, 100% { transform: scale(0.92); }
+        50% { transform: scale(1.12); }
+      }
+
+      @keyframes emitterRing {
+        0% { transform: scale(0.6); opacity: 0.9; }
+        100% { transform: scale(2.2); opacity: 0; }
+      }
+
+      .sensor-rays-svg {
+        width: 100%;
+        max-width: 1040px;
+        height: 76px;
+        display: block;
+        margin-top: -8px;
+        pointer-events: none;
+      }
+
+      .sensor-ray {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.22);
+        stroke-width: 1.25;
+        stroke-dasharray: 420;
+        stroke-dashoffset: 420;
+        transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .sensor-ray.ray-pulse {
+        stroke: rgba(255, 255, 255, 0.72);
+        stroke-width: 1.6;
+        stroke-dasharray: 22 90;
+        stroke-dashoffset: 0;
+        opacity: 0;
+        transition: opacity 0.6s ease 0.7s;
+        animation: sensorSignal 2.6s linear infinite;
+      }
+
+      .ai-burst-hero.is-launched .sensor-ray {
+        stroke-dashoffset: 0;
+      }
+
+      .ai-burst-hero.is-launched .sensor-ray.ray-pulse {
+        opacity: 1;
+      }
+
+      @keyframes sensorSignal {
+        to { stroke-dashoffset: -112; }
+      }
+
+      .ai-burst-grid {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 1080px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 28px;
+        align-items: start;
+      }
+
+      .ai-burst-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        opacity: 0;
+        transition:
+          transform 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .ai-burst-item[data-slot="0"] { transform: translate(150%, -70px) scale(0.18); transition-delay: 0.08s; }
+      .ai-burst-item[data-slot="1"] { transform: translate(50%, -70px) scale(0.18); transition-delay: 0.16s; }
+      .ai-burst-item[data-slot="2"] { transform: translate(-50%, -70px) scale(0.18); transition-delay: 0.24s; }
+      .ai-burst-item[data-slot="3"] { transform: translate(-150%, -70px) scale(0.18); transition-delay: 0.32s; }
+
+      .ai-burst-hero.is-launched .ai-burst-item {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+      }
+
+      .ai-burst-item:hover .ai-halo {
+        transform: translateY(-4px) scale(1.06);
+      }
+
+      .ai-burst-item .ai-halo {
+        width: 74px;
+        height: 74px;
+        margin-bottom: 14px;
+        transition: transform 0.35s ease;
+      }
+
+      .ai-burst-item .ai-halo svg {
+        width: 30px;
+        height: 30px;
+      }
+
+      .ai-burst-item span {
+        font-family: "Fira Code", monospace;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: var(--text-muted);
+      }
+
+      .ai-burst-item strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .ai-burst-item .ai-role {
+        margin: 8px 0 0;
+        font-size: 13px;
+        line-height: 1.65;
+        color: rgba(255, 255, 255, 0.74);
+        max-width: 26ch;
+      }
+
+      .about-metrics-band {
+        margin-top: 52px;
+        padding: 32px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+        text-align: center;
+      }
+
+      .about-metric .num {
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        color: #ffffff;
+        line-height: 1;
+      }
+
+      .about-metric .lbl {
+        margin-top: 8px;
+        font-family: "Fira Code", monospace;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      @media (max-width: 900px) {
+        .ai-burst-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 32px 20px;
+        }
+        .sensor-rays-svg {
+          display: none;
+        }
+        .ai-burst-item[data-slot] {
+          transform: translateY(20px) scale(0.85);
+        }
+      }
+
+      @media (max-width: 560px) {
+        .ai-burst-grid,
+        .about-metrics-band {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        .orbital-ring,
-        .orbital-core-dot,
-        .kinetic-track,
-        .eq-bar,
-        .ai-wave-path,
+        .emitter-core,
+        .emitter-core::after,
+        .sensor-ray.ray-pulse,
         .ai-halo::before,
         .ai-svg-gemini,
         .ai-svg-claude,
         .ai-svg-chatgpt,
         .ai-svg-indus {
           animation: none !important;
+        }
+        .ai-burst-item[data-slot] {
+          opacity: 1 !important;
+          transform: none !important;
         }
       }
     </style>
@@ -1265,242 +1501,130 @@
     </div>
 
     <!-- ═══ ABOUT SECTION ═══ -->
-    <section class="about-section">
+    <section class="about-section" style="padding-bottom: 24px;">
       <div class="container">
-        <!-- Open Particle Canvas & Orbital Core (No Card Boxes, No Pipeline) -->
-        <div class="about-open-hero">
+        <!-- Hero: 1 Center Point -> 4 Equally Spaced AI Models -->
+        <div class="ai-burst-hero" id="aiBurstHero">
           <canvas id="aboutParticleCanvas" aria-hidden="true"></canvas>
-          <div class="about-open-inner">
-            <div>
-              <span class="viz-mono-tag">01 // VISUAL OVERVIEW</span>
-              <h2 style="margin-top: 6px;">BTechX in Motion</h2>
-              <div class="section-divider"></div>
-              <p style="font-size: 14px; color: var(--text-muted); max-width: 46ch;">
-                Powered by
-                <a
-                  href="https://itsme-blush.vercel.app"
-                  target="_blank"
-                  style="color: #ffffff; text-decoration: underline"
-                  >DLM</a
-                >
-                &mdash; engineered for fast visual clarity.
-              </p>
-              <div class="open-stat-strip">
-                <div class="open-stat">
-                  <div class="num" data-count="12" data-suffix="+">12+</div>
-                  <div class="lbl">Subjects</div>
+
+          <div class="ai-burst-header">
+            <span class="viz-mono-tag">ABOUT BTECHX &middot; CREATED WITH</span>
+            <h2>Built by Four AI Minds</h2>
+            <p>
+              Powered by
+              <a
+                href="https://itsme-blush.vercel.app"
+                target="_blank"
+                style="color: #ffffff; text-decoration: underline"
+                >DLM</a
+              >
+              &mdash; four specialized models radiating from one core to power your studies.
+            </p>
+          </div>
+
+          <div class="emitter-stage">
+            <div class="emitter-core" aria-hidden="true"></div>
+            <svg class="sensor-rays-svg" viewBox="0 0 1000 76" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M500 0 C 500 42, 125 26, 125 76" class="sensor-ray" />
+              <path d="M500 0 C 500 42, 375 26, 375 76" class="sensor-ray" />
+              <path d="M500 0 C 500 42, 625 26, 625 76" class="sensor-ray" />
+              <path d="M500 0 C 500 42, 875 26, 875 76" class="sensor-ray" />
+
+              <path d="M500 0 C 500 42, 125 26, 125 76" class="sensor-ray ray-pulse" />
+              <path d="M500 0 C 500 42, 375 26, 375 76" class="sensor-ray ray-pulse" />
+              <path d="M500 0 C 500 42, 625 26, 625 76" class="sensor-ray ray-pulse" />
+              <path d="M500 0 C 500 42, 875 26, 875 76" class="sensor-ray ray-pulse" />
+            </svg>
+
+            <div class="ai-burst-grid">
+              <div class="ai-burst-item" data-slot="0">
+                <div class="ai-halo halo-gemini">
+                  <svg class="ai-svg-gemini" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
+                    <defs>
+                      <clipPath id="geminiStarClip">
+                        <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
+                      </clipPath>
+                      <radialGradient id="gemRed" cx="50%" cy="6%" r="58%">
+                        <stop offset="0%" stop-color="#EA4335"/>
+                        <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
+                      </radialGradient>
+                      <radialGradient id="gemYellow" cx="6%" cy="50%" r="58%">
+                        <stop offset="0%" stop-color="#FBBC04"/>
+                        <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
+                      </radialGradient>
+                      <radialGradient id="gemGreen" cx="50%" cy="94%" r="58%">
+                        <stop offset="0%" stop-color="#34A853"/>
+                        <stop offset="100%" stop-color="#34A853" stop-opacity="0"/>
+                      </radialGradient>
+                    </defs>
+                    <g clip-path="url(#geminiStarClip)">
+                      <rect width="24" height="24" fill="#4285F4"/>
+                      <rect width="24" height="24" fill="url(#gemRed)"/>
+                      <rect width="24" height="24" fill="url(#gemYellow)"/>
+                      <rect width="24" height="24" fill="url(#gemGreen)"/>
+                    </g>
+                  </svg>
                 </div>
-                <div class="open-stat">
-                  <div class="num" data-count="50" data-suffix="+">50+</div>
-                  <div class="lbl">Modules</div>
+                <span>01 // GOOGLE AI</span>
+                <strong>Gemini</strong>
+                <p class="ai-role">Helped design the architecture and build the code base of BTechX.</p>
+              </div>
+
+              <div class="ai-burst-item" data-slot="1">
+                <div class="ai-halo halo-claude">
+                  <svg class="ai-svg-claude" width="30" height="30" viewBox="0 0 24 24" fill="#D97757" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
                 </div>
-                <div class="open-stat">
-                  <div class="num" data-count="100" data-suffix="%">100%</div>
-                  <div class="lbl">Free</div>
+                <span>02 // ANTHROPIC</span>
+                <strong>Claude</strong>
+                <p class="ai-role">Helped manage documentation and education-related material, and shape exam-focused weightage so students know what matters most.</p>
+              </div>
+
+              <div class="ai-burst-item" data-slot="2">
+                <div class="ai-halo halo-chatgpt">
+                  <svg class="ai-svg-chatgpt" width="30" height="30" viewBox="0 0 24 24" fill="#10A37F" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
                 </div>
+                <span>03 // OPENAI</span>
+                <strong>ChatGPT</strong>
+                <p class="ai-role">Helped plan the file structure and UI structure, and create different attractive UI designs.</p>
+              </div>
+
+              <div class="ai-burst-item" data-slot="3">
+                <div class="ai-halo halo-indus">
+                  <svg class="ai-svg-indus" width="28" height="28" viewBox="0 0 15 15" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="indusGrad" x1="0" y1="0" x2="15" y2="15" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#6366F1"/>
+                        <stop offset="55%" stop-color="#8B5CF6"/>
+                        <stop offset="100%" stop-color="#F97316"/>
+                      </linearGradient>
+                    </defs>
+                    <path fill="url(#indusGrad)" d="M5.44591 9.26754C4.39059 10.3229 2.67959 10.3229 1.62427 9.26754L0.202621 7.8459C-0.0675402 7.57574 -0.0675402 7.13772 0.202621 6.86756L1.62427 5.44591C2.67959 4.39059 4.39059 4.39059 5.44591 5.44591L7.35673 7.35673L5.44591 9.26754Z"/>
+                    <path fill="url(#indusGrad)" d="M5.44591 13.0892C4.39059 12.0339 4.39059 10.3229 5.44591 9.26754L7.35673 7.35673L9.26754 9.26754C10.3229 10.3229 10.3229 12.0339 9.26754 13.0892L7.35673 15L5.44591 13.0892Z"/>
+                    <path fill="url(#indusGrad)" d="M5.44591 5.44591C4.39059 4.39059 4.39059 2.67959 5.44591 1.62427L6.86756 0.202621C7.13772 -0.0675402 7.57573 -0.0675402 7.84589 0.202621L9.26754 1.62427C10.3229 2.67959 10.3229 4.39059 9.26754 5.44591L7.35673 7.35673L5.44591 5.44591Z"/>
+                    <path fill="url(#indusGrad)" d="M13.0892 9.26754C12.0339 10.3229 10.3229 10.3229 9.26754 9.26754L7.35673 7.35673L9.26754 5.44591C10.3229 4.39059 12.0339 4.39059 13.0892 5.44591L15 7.35672L13.0892 9.26754Z"/>
+                  </svg>
+                </div>
+                <span>04 // SARVAM AI</span>
+                <strong>Indus</strong>
+                <p class="ai-role">Helped create study documents for students, so they can gain knowledge and learn quickly.</p>
               </div>
             </div>
-
-            <div class="orbital-core-stage" aria-label="Animated orbital core">
-              <div class="orbital-ring r1"></div>
-              <div class="orbital-ring r2"></div>
-              <div class="orbital-ring r3"></div>
-              <div class="orbital-core-dot"></div>
-            </div>
           </div>
         </div>
 
-        <!-- Kinetic Marquee -->
-        <div class="kinetic-ribbon" aria-hidden="true">
-          <div class="kinetic-track">
-            <span>UNIT-WISE NOTES</span><span>&bull;</span>
-            <span>OFFICIAL SYLLABUS</span><span>&bull;</span>
-            <span>MID-SEM &amp; END-SEM PDF</span><span>&bull;</span>
-            <span>MONOCHROME FOCUS</span><span>&bull;</span>
-            <span>OPEN ACCESS</span><span>&bull;</span>
-            <span>UNIT-WISE NOTES</span><span>&bull;</span>
-            <span>OFFICIAL SYLLABUS</span><span>&bull;</span>
-            <span>MID-SEM &amp; END-SEM PDF</span><span>&bull;</span>
-            <span>MONOCHROME FOCUS</span><span>&bull;</span>
-            <span>OPEN ACCESS</span><span>&bull;</span>
+        <!-- Metrics Strip Between Hero & Get in Touch (Verified Repo Counts) -->
+        <div class="about-metrics-band" aria-label="BTechX platform metrics">
+          <div class="about-metric">
+            <div class="num" data-count="13" data-suffix="+">13+</div>
+            <div class="lbl">Subjects (1st &amp; 2nd Year)</div>
           </div>
-        </div>
-
-        <!-- Open Editorial Visual Bands (No Cards) -->
-        <div class="viz-bands">
-          <div class="viz-band" data-reel-reveal>
-            <div class="viz-band-art" aria-hidden="true">
-              <svg width="220" height="140" viewBox="0 0 220 140" fill="none">
-                <!-- Outer HUD aperture ring -->
-                <circle cx="110" cy="70" r="54" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="14 8 3 8">
-                  <animateTransform attributeName="transform" type="rotate" from="0 110 70" to="360 110 70" dur="16s" repeatCount="indefinite" />
-                </circle>
-                <!-- Counter-rotating reticle -->
-                <circle cx="110" cy="70" r="38" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="24 18">
-                  <animateTransform attributeName="transform" type="rotate" from="360 110 70" to="0 110 70" dur="9s" repeatCount="indefinite" />
-                </circle>
-                <!-- Crosshair ticks -->
-                <line x1="44" y1="70" x2="62" y2="70" stroke="rgba(255,255,255,0.35)" stroke-width="1" />
-                <line x1="158" y1="70" x2="176" y2="70" stroke="rgba(255,255,255,0.35)" stroke-width="1" />
-                <line x1="110" y1="8" x2="110" y2="22" stroke="rgba(255,255,255,0.35)" stroke-width="1" />
-                <line x1="110" y1="118" x2="110" y2="132" stroke="rgba(255,255,255,0.35)" stroke-width="1" />
-                <!-- Shockwave pulses -->
-                <circle cx="110" cy="70" r="14" stroke="#ffffff" stroke-width="1.4">
-                  <animate attributeName="r" values="12;52" dur="2.8s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.9;0" dur="2.8s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="110" cy="70" r="14" stroke="#ffffff" stroke-width="1.4">
-                  <animate attributeName="r" values="12;52" dur="2.8s" begin="1.4s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.9;0" dur="2.8s" begin="1.4s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="110" cy="70" r="6" fill="#ffffff" />
-              </svg>
-            </div>
-            <div class="viz-band-copy">
-              <span class="viz-mono-tag">02 // OPEN ACCESS</span>
-              <h3>Zero Paywalls</h3>
-              <p>Open notes immediately — no friction, no clutter.</p>
-            </div>
+          <div class="about-metric">
+            <div class="num" data-count="60" data-suffix="+">60+</div>
+            <div class="lbl">Study Modules</div>
           </div>
-
-          <div class="viz-band reverse" data-reel-reveal>
-            <div class="viz-band-art" aria-hidden="true">
-              <svg width="240" height="140" viewBox="0 0 240 140" fill="none">
-                <!-- Timeline ruler -->
-                <line x1="20" y1="22" x2="220" y2="22" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-                <line x1="20" y1="18" x2="20" y2="26" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
-                <line x1="70" y1="19" x2="70" y2="25" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-                <line x1="120" y1="18" x2="120" y2="26" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
-                <line x1="170" y1="19" x2="170" y2="25" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-                <line x1="220" y1="18" x2="220" y2="26" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
-                <!-- Flowing Bezier spline -->
-                <path d="M20 74 Q 70 36, 120 74 T 220 74" stroke="rgba(255,255,255,0.35)" stroke-width="1.3" fill="none" stroke-dasharray="8 6" class="ai-wave-path" />
-                <!-- Equalizer waveform bars -->
-                <rect x="44" y="54" width="10" height="42" rx="3" fill="#ffffff" class="eq-bar" />
-                <rect x="68" y="42" width="10" height="62" rx="3" fill="#ffffff" class="eq-bar" />
-                <rect x="92" y="58" width="10" height="36" rx="3" fill="#ffffff" class="eq-bar" />
-                <rect x="116" y="36" width="10" height="72" rx="3" fill="#ffffff" class="eq-bar" />
-                <rect x="140" y="48" width="10" height="50" rx="3" fill="#ffffff" class="eq-bar" />
-                <rect x="164" y="40" width="10" height="64" rx="3" fill="#ffffff" class="eq-bar" />
-                <rect x="188" y="56" width="10" height="38" rx="3" fill="#ffffff" class="eq-bar" />
-                <!-- Keyframe diamond rails -->
-                <line x1="28" y1="120" x2="212" y2="120" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
-                <polygon points="56,115 61,120 56,125 51,120" fill="#ffffff" class="reel-kf-1" />
-                <polygon points="172,115 177,120 172,125 167,120" fill="rgba(255,255,255,0.75)" class="reel-kf-2" />
-                <!-- Scrubbing playhead -->
-                <g class="reel-playhead-sweep">
-                  <line x1="26" y1="16" x2="26" y2="126" stroke="#ffffff" stroke-width="1.2" opacity="0.85" />
-                  <polygon points="22,16 30,16 26,22" fill="#ffffff" />
-                </g>
-              </svg>
-            </div>
-            <div class="viz-band-copy">
-              <span class="viz-mono-tag">03 // STRUCTURED</span>
-              <h3>Unit-Wise Rhythm</h3>
-              <p>Syllabus, modules, and exam papers synced in harmony.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Open-Space Live AI Constellation (No Boxes) -->
-        <div class="ai-open-stage" aria-label="AI tools powering BTechX">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <span class="viz-mono-tag">04 // CREATED WITH</span>
-            <span class="reel-timecode" id="reelTimecode"><span class="reel-rec-dot"></span> TC 00:00</span>
-          </div>
-          <svg class="ai-wave-bg" viewBox="0 0 800 54" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 27 Q 100 4, 200 27 T 400 27 T 600 27 T 800 27" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" class="ai-wave-path" />
-          </svg>
-
-          <div class="ai-open-row" id="aiOpenRow">
-            <div class="ai-floating-item is-visible">
-                  <div class="ai-logo-col">
-                    <div class="ai-halo halo-gemini">
-                      <svg class="ai-svg-gemini" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                        <defs>
-                          <clipPath id="geminiStarClip">
-                            <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
-                          </clipPath>
-                          <radialGradient id="gemRed" cx="50%" cy="6%" r="58%">
-                            <stop offset="0%" stop-color="#EA4335"/>
-                            <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
-                          </radialGradient>
-                          <radialGradient id="gemYellow" cx="6%" cy="50%" r="58%">
-                            <stop offset="0%" stop-color="#FBBC04"/>
-                            <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
-                          </radialGradient>
-                          <radialGradient id="gemGreen" cx="50%" cy="94%" r="58%">
-                            <stop offset="0%" stop-color="#34A853"/>
-                            <stop offset="100%" stop-color="#34A853" stop-opacity="0"/>
-                          </radialGradient>
-                        </defs>
-                        <g clip-path="url(#geminiStarClip)">
-                          <rect width="24" height="24" fill="#4285F4"/>
-                          <rect width="24" height="24" fill="url(#gemRed)"/>
-                          <rect width="24" height="24" fill="url(#gemYellow)"/>
-                          <rect width="24" height="24" fill="url(#gemGreen)"/>
-                        </g>
-                      </svg>
-                    </div>
-                  </div>
-                  <div class="ai-text-col">
-                    <span>01 // GOOGLE AI</span>
-                    <strong>Gemini</strong>
-                    <p class="ai-role">Helped design the architecture and build the code base of BTechX.</p>
-                  </div>
-                </div>
-
-                <div class="ai-floating-item swap-sides" data-ai-step="1">
-                  <div class="ai-logo-col">
-                    <div class="ai-halo halo-claude">
-                      <svg class="ai-svg-claude" width="24" height="24" viewBox="0 0 24 24" fill="#D97757" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
-                    </div>
-                  </div>
-                  <div class="ai-text-col">
-                    <span>02 // ANTHROPIC</span>
-                    <strong>Claude</strong>
-                    <p class="ai-role">Helped manage documentation and education-related material, and shape exam-focused weightage so students know what matters most.</p>
-                  </div>
-                </div>
-
-                <div class="ai-floating-item" data-ai-step="2">
-                  <div class="ai-logo-col">
-                    <div class="ai-halo halo-chatgpt">
-                      <svg class="ai-svg-chatgpt" width="24" height="24" viewBox="0 0 24 24" fill="#10A37F" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
-                    </div>
-                  </div>
-                  <div class="ai-text-col">
-                    <span>03 // OPENAI</span>
-                    <strong>ChatGPT</strong>
-                    <p class="ai-role">Helped plan the file structure and UI structure, and create different attractive UI designs.</p>
-                  </div>
-                </div>
-
-                <div class="ai-floating-item swap-sides" data-ai-step="3">
-                  <div class="ai-logo-col">
-                    <div class="ai-halo halo-indus">
-                      <svg class="ai-svg-indus" width="23" height="23" viewBox="0 0 15 15" aria-hidden="true">
-                        <defs>
-                          <linearGradient id="indusGrad" x1="0" y1="0" x2="15" y2="15" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#6366F1"/>
-                            <stop offset="55%" stop-color="#8B5CF6"/>
-                            <stop offset="100%" stop-color="#F97316"/>
-                          </linearGradient>
-                        </defs>
-                        <path fill="url(#indusGrad)" d="M5.44591 9.26754C4.39059 10.3229 2.67959 10.3229 1.62427 9.26754L0.202621 7.8459C-0.0675402 7.57574 -0.0675402 7.13772 0.202621 6.86756L1.62427 5.44591C2.67959 4.39059 4.39059 4.39059 5.44591 5.44591L7.35673 7.35673L5.44591 9.26754Z"/>
-                        <path fill="url(#indusGrad)" d="M5.44591 13.0892C4.39059 12.0339 4.39059 10.3229 5.44591 9.26754L7.35673 7.35673L9.26754 9.26754C10.3229 10.3229 10.3229 12.0339 9.26754 13.0892L7.35673 15L5.44591 13.0892Z"/>
-                        <path fill="url(#indusGrad)" d="M5.44591 5.44591C4.39059 4.39059 4.39059 2.67959 5.44591 1.62427L6.86756 0.202621C7.13772 -0.0675402 7.57573 -0.0675402 7.84589 0.202621L9.26754 1.62427C10.3229 2.67959 10.3229 4.39059 9.26754 5.44591L7.35673 7.35673L5.44591 5.44591Z"/>
-                        <path fill="url(#indusGrad)" d="M13.0892 9.26754C12.0339 10.3229 10.3229 10.3229 9.26754 9.26754L7.35673 7.35673L9.26754 5.44591C10.3229 4.39059 12.0339 4.39059 13.0892 5.44591L15 7.35672L13.0892 9.26754Z"/>
-                      </svg>
-                    </div>
-                  </div>
-                  <div class="ai-text-col">
-                    <span>04 // SARVAM AI</span>
-                    <strong>Indus</strong>
-                    <p class="ai-role">Helped create study documents for students, so they can gain knowledge and learn quickly.</p>
-                  </div>
-                </div>
-              </div>
+          <div class="about-metric">
+            <div class="num" data-count="100" data-suffix="%">100%</div>
+            <div class="lbl">Free &amp; Open</div>
           </div>
         </div>
       </div>
@@ -1560,28 +1684,16 @@
       })();
 
       (function () {
-        const revealEls = document.querySelectorAll("#aiOpenRow .ai-floating-item, [data-reel-reveal]");
-        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduced || !("IntersectionObserver" in window)) {
-          revealEls.forEach((r) => r.classList.add("is-visible"));
-        } else {
-          const io = new IntersectionObserver(
-            (entries, obs) => {
-              entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                  entry.target.classList.add("is-visible");
-                  obs.unobserve(entry.target);
-                }
-              });
-            },
-            { threshold: 0.16, rootMargin: "0px 0px -24px 0px" }
-          );
-          revealEls.forEach((r) => io.observe(r));
+        const hero = document.getElementById("aiBurstHero");
+        if (hero) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => hero.classList.add("is-launched"));
+          });
         }
 
-        // Animated count-up for hero stats
+        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (!reduced) {
-          document.querySelectorAll(".open-stat .num[data-count]").forEach((el) => {
+          document.querySelectorAll(".about-metric .num[data-count]").forEach((el) => {
             const target = parseInt(el.dataset.count || "0", 10);
             const suffix = el.dataset.suffix || "";
             const start = performance.now();
@@ -1595,32 +1707,6 @@
             requestAnimationFrame(step);
           });
         }
-
-        // Video-edit timecode + subtle orbital scrub
-        const tc = document.getElementById("reelTimecode");
-        const orbital = document.querySelector(".orbital-core-stage");
-        let ticking = false;
-        function updateReel() {
-          const doc = document.documentElement;
-          const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-          const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-          if (tc) {
-            const secs = Math.floor(ratio * 24);
-            const frames = Math.floor((ratio * 24 - secs) * 24);
-            tc.innerHTML = `<span class="reel-rec-dot"></span> TC 00:${String(secs).padStart(2, "0")}:${String(frames).padStart(2, "0")}`;
-          }
-          if (orbital && !reduced) {
-            orbital.style.transform = `translate3d(0, ${(window.scrollY * -0.05).toFixed(1)}px, 0)`;
-          }
-          ticking = false;
-        }
-        window.addEventListener("scroll", () => {
-          if (!ticking) {
-            ticking = true;
-            requestAnimationFrame(updateReel);
-          }
-        }, { passive: true });
-        updateReel();
       })();
     </script>
 
