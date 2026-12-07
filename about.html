@@ -1000,42 +1000,6 @@
         align-items: start;
       }
 
-      /* Center Star Generation + Glow */
-      .center-star-orb {
-        position: absolute;
-        top: 66px;
-        left: 50%;
-        width: 72px;
-        height: 72px;
-        transform: translate(-50%, -50%) scale(0.3);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 4;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .center-star-orb::before {
-        content: "";
-        position: absolute;
-        inset: -26px;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.18) 42%, transparent 72%);
-        filter: blur(8px);
-      }
-
-      .ai-burst-hero.is-living .center-star-orb {
-        animation: centerStarLifecycle 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-
-      @keyframes centerStarLifecycle {
-        0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25); filter: drop-shadow(0 0 0px #fff); }
-        25% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 0 28px rgba(255, 255, 255, 0.95)); }
-        58% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.85)); }
-        100% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); filter: drop-shadow(0 0 0px #fff); }
-      }
-
       /* Living while emerging -> Calm/Non-living once settled */
       .ai-burst-hero:not(.is-living) .ai-svg-gemini,
       .ai-burst-hero:not(.is-living) .ai-svg-claude,
@@ -1536,12 +1500,6 @@
         <!-- Hero: 1 Center Point -> 4 Equally Spaced AI Models -->
         <div class="ai-burst-hero" id="aiBurstHero">
           <canvas id="aboutParticleCanvas" aria-hidden="true"></canvas>
-
-          <div class="center-star-orb" aria-hidden="true">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="#ffffff">
-              <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z"/>
-            </svg>
-          </div>
 
           <div class="ai-burst-grid">
             <div class="ai-burst-item" data-slot="0">
