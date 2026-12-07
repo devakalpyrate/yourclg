@@ -1039,31 +1039,6 @@
         z-index: 1;
       }
 
-      .ai-shape-bg {
-        position: absolute !important;
-        inset: 4px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 12px;
-        pointer-events: none;
-        z-index: 0 !important;
-        opacity: 0;
-        transform: scale(0.92);
-        transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .ai-burst-item:hover .ai-shape-bg {
-        opacity: 1;
-        transform: scale(1);
-      }
-
-      .ai-shape-bg svg {
-        width: 28px;
-        height: 110px;
-        opacity: 0.72;
-      }
-
       /* Wave 1 (Outer): ChatGPT & Claude emerge first (NO zoom-in, scale stays 1) */
       .ai-burst-item[data-slot="0"] { transform: translateX(150%); transition-delay: 0.55s; }
       .ai-burst-item[data-slot="3"] { transform: translateX(-150%); transition-delay: 0.55s; }
@@ -1593,11 +1568,6 @@
           <div class="ai-burst-grid" id="aiBurstGrid">
             <canvas id="aiSharedCanvas" aria-hidden="true"></canvas>
             <div class="ai-burst-item" data-slot="0">
-              <div class="ai-shape-bg" aria-hidden="true">
-                <!-- Curved Brackets ( ) for ChatGPT -->
-                <svg viewBox="0 0 28 110" fill="none"><path d="M22 8 C 6 32, 6 78, 22 102" stroke="#10A37F" stroke-width="1.6" stroke-linecap="round"/></svg>
-                <svg viewBox="0 0 28 110" fill="none"><path d="M6 8 C 22 32, 22 78, 6 102" stroke="#10A37F" stroke-width="1.6" stroke-linecap="round"/></svg>
-              </div>
               <div class="ai-halo halo-chatgpt">
                 <svg class="ai-svg-chatgpt" width="30" height="30" viewBox="0 0 24 24" fill="#10A37F" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>
               </div>
@@ -1606,11 +1576,6 @@
             </div>
 
             <div class="ai-burst-item" data-slot="1">
-              <div class="ai-shape-bg" aria-hidden="true">
-                <!-- Angle / Triangle Brackets < > for Indus -->
-                <svg viewBox="0 0 28 110" fill="none"><path d="M22 12 L 6 55 L 22 98" stroke="#8B5CF6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <svg viewBox="0 0 28 110" fill="none"><path d="M6 12 L 22 55 L 6 98" stroke="#8B5CF6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </div>
               <div class="ai-halo halo-indus">
                 <svg class="ai-svg-indus" width="28" height="28" viewBox="0 0 15 15" aria-hidden="true">
                   <defs>
@@ -1631,11 +1596,6 @@
             </div>
 
             <div class="ai-burst-item" data-slot="2">
-              <div class="ai-shape-bg" aria-hidden="true">
-                <!-- Square Brackets [ ] for Gemini -->
-                <svg viewBox="0 0 28 110" fill="none"><path d="M22 10 L 8 10 L 8 100 L 22 100" stroke="#4285F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <svg viewBox="0 0 28 110" fill="none"><path d="M6 10 L 20 10 L 20 100 L 6 100" stroke="#4285F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </div>
               <div class="ai-halo halo-gemini">
                 <svg class="ai-svg-gemini" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
                   <defs>
@@ -1668,11 +1628,6 @@
             </div>
 
             <div class="ai-burst-item" data-slot="3">
-              <div class="ai-shape-bg" aria-hidden="true">
-                <!-- Curly Brackets { } for Claude -->
-                <svg viewBox="0 0 28 110" fill="none"><path d="M22 10 C 12 10, 12 45, 6 55 C 12 65, 12 100, 22 100" stroke="#D97757" stroke-width="1.6" stroke-linecap="round"/></svg>
-                <svg viewBox="0 0 28 110" fill="none"><path d="M6 10 C 16 10, 16 45, 22 55 C 16 65, 16 100, 6 100" stroke="#D97757" stroke-width="1.6" stroke-linecap="round"/></svg>
-              </div>
               <div class="ai-halo halo-claude">
                 <svg class="ai-svg-claude" width="30" height="30" viewBox="0 0 24 24" fill="#D97757" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
               </div>
@@ -1708,12 +1663,11 @@
         const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const burstItems = hero ? Array.from(hero.querySelectorAll(".ai-burst-item")) : [];
 
-        // Single rectangular dot field with tiny local orbits locked around each anchor
+        // Single rectangular dot field: local-orbit dots that morph into bracket shapes inside ONLY the hovered item
         if (sharedCanvas && grid) {
           const ctx = sharedCanvas.getContext("2d");
           const slotColors = ["16, 163, 127", "139, 92, 246", "66, 133, 244", "217, 119, 87"];
           let hoveredSlot = -1;
-          let slotBounds = [];
           let dots = [];
           let cw = 0, ch = 0;
 
@@ -1722,58 +1676,140 @@
             item.addEventListener("mouseleave", () => { if (hoveredSlot === idx) hoveredSlot = -1; }, { passive: true });
           });
 
+          // Sample a stippled target point on a bracket shape inside box b (slot 0: (), slot 1: <>, slot 2: [], slot 3: {})
+          function sampleBracketPoint(slot, b, t, isRight) {
+            const padX = Math.min(26, b.w * 0.12);
+            const padY = Math.min(26, b.h * 0.1);
+            const x0 = isRight ? b.right - padX : b.left + padX;
+            const yTop = b.top + padY;
+            const yBot = b.bottom - padY;
+            const yMid = (yTop + yBot) * 0.5;
+            const spanH = yBot - yTop;
+            const depth = Math.min(34, b.w * 0.18);
+            const dir = isRight ? 1 : -1;
+            let px = x0, py = yTop + t * spanH;
+
+            if (slot === 0) {
+              // Curved brackets ( )
+              const arc = Math.sin(t * Math.PI);
+              px = x0 + dir * arc * depth * 0.9;
+            } else if (slot === 1) {
+              // Angle brackets < >
+              const tri = t < 0.5 ? t * 2 : (1 - t) * 2;
+              px = x0 + dir * tri * depth;
+            } else if (slot === 2) {
+              // Square brackets [ ]
+              const arm = 0.14;
+              if (t < arm) {
+                const u = t / arm;
+                px = x0 - dir * depth * (1 - u);
+                py = yTop;
+              } else if (t > 1 - arm) {
+                const u = (1 - t) / arm;
+                px = x0 - dir * depth * (1 - u);
+                py = yBot;
+              } else {
+                const u = (t - arm) / (1 - 2 * arm);
+                px = x0;
+                py = yTop + u * spanH;
+              }
+            } else {
+              // Curly brackets { }
+              const u = t;
+              const tip = Math.exp(-Math.pow((u - 0.5) / 0.08, 2));
+              const shoulder = Math.sin(u * Math.PI);
+              px = x0 - dir * (shoulder * depth * 0.45) + dir * (tip * depth * 0.85);
+            }
+            // Organic stipple thickness
+            px += (Math.random() - 0.5) * 9;
+            py += (Math.random() - 0.5) * 9;
+            return { sx: px, sy: py };
+          }
+
           function buildDots() {
             const gRect = grid.getBoundingClientRect();
             cw = sharedCanvas.width = Math.max(300, Math.round(grid.offsetWidth + 24));
             ch = sharedCanvas.height = Math.max(200, Math.round(grid.offsetHeight + 24));
-            slotBounds = burstItems.map((el) => {
+            const boxes = burstItems.map((el) => {
               const r = el.getBoundingClientRect();
-              return {
-                left: r.left - gRect.left + 12,
-                right: r.right - gRect.left + 12,
-                top: r.top - gRect.top + 12,
-                bottom: r.bottom - gRect.top + 12,
-              };
+              const left = r.left - gRect.left + 12;
+              const right = r.right - gRect.left + 12;
+              const top = r.top - gRect.top + 12;
+              const bottom = r.bottom - gRect.top + 12;
+              return { left, right, top, bottom, w: right - left, h: bottom - top };
             });
-            // Sparse simple grid across the single rectangle with slight organic jitter
-            const cols = Math.max(8, Math.floor(cw / 95));
-            const rows = Math.max(4, Math.floor(ch / 75));
+
             dots = [];
+            // 1. Background ambient dots across the single rectangle (stay calm, tiny orbit)
+            const cols = Math.max(10, Math.floor(cw / 68));
+            const rows = Math.max(5, Math.floor(ch / 56));
             for (let r = 0; r < rows; r++) {
               for (let c = 0; c < cols; c++) {
-                const ax = ((c + 0.5) / cols) * cw + (Math.random() - 0.5) * 24;
-                const ay = ((r + 0.5) / rows) * ch + (Math.random() - 0.5) * 18;
+                const ax = ((c + 0.5) / cols) * cw + (Math.random() - 0.5) * 26;
+                const ay = ((r + 0.5) / rows) * ch + (Math.random() - 0.5) * 20;
                 dots.push({
-                  ax,
-                  ay,
-                  orbitR: Math.random() * 3.5 + 2.0,
+                  slot: -1,
+                  ax, ay,
+                  sx: ax, sy: ay,
+                  x: ax, y: ay,
+                  orbitR: Math.random() * 2.8 + 1.4,
                   angle: Math.random() * Math.PI * 2,
-                  speed: (Math.random() * 0.012 + 0.006) * (Math.random() < 0.5 ? 1 : -1),
-                  size: Math.random() * 0.9 + 1.1,
+                  speed: (Math.random() * 0.012 + 0.005) * (Math.random() < 0.5 ? 1 : -1),
+                  size: Math.random() * 0.7 + 1.0,
+                  morph: 0,
                 });
               }
             }
+
+            // 2. Per-item local dots (stay inside ONLY their own item's box & morph into its bracket shape on hover)
+            boxes.forEach((b, slotIdx) => {
+              const count = 90;
+              for (let i = 0; i < count; i++) {
+                const ax = b.left + Math.random() * b.w;
+                const ay = b.top + Math.random() * b.h;
+                const isRight = i % 2 === 1;
+                const t = (Math.floor(i / 2) + Math.random() * 0.6) / (count / 2);
+                const { sx, sy } = sampleBracketPoint(slotIdx, b, Math.min(1, Math.max(0, t)), isRight);
+                dots.push({
+                  slot: slotIdx,
+                  ax, ay,
+                  sx, sy,
+                  x: ax, y: ay,
+                  orbitR: Math.random() * 3.0 + 1.5,
+                  angle: Math.random() * Math.PI * 2,
+                  speed: (Math.random() * 0.014 + 0.006) * (Math.random() < 0.5 ? 1 : -1),
+                  size: Math.random() * 0.7 + 1.1,
+                  morph: 0,
+                });
+              }
+            });
           }
 
           function drawDots() {
             ctx.clearRect(0, 0, cw, ch);
-            const activeBox = hoveredSlot >= 0 ? slotBounds[hoveredSlot] : null;
-            const activeRgb = hoveredSlot >= 0 ? slotColors[hoveredSlot] : null;
             for (let i = 0; i < dots.length; i++) {
               const d = dots[i];
               if (!reduced) d.angle += d.speed;
-              const x = d.ax + Math.cos(d.angle) * d.orbitR;
-              const y = d.ay + Math.sin(d.angle) * d.orbitR;
-              const inHoveredBox = Boolean(
-                activeBox &&
-                x >= activeBox.left && x <= activeBox.right &&
-                y >= activeBox.top && y <= activeBox.bottom
-              );
-              ctx.fillStyle = inHoveredBox
-                ? `rgba(${activeRgb}, 0.85)`
-                : "rgba(255, 255, 255, 0.24)";
+              const ox = Math.cos(d.angle) * d.orbitR;
+              const oy = Math.sin(d.angle) * d.orbitR;
+              const isTarget = d.slot >= 0 && d.slot === hoveredSlot;
+              const targetMorph = isTarget ? 1 : 0;
+              d.morph += (targetMorph - d.morph) * (reduced ? 1 : 0.11);
+
+              const tx = d.ax + (d.sx - d.ax) * d.morph + ox;
+              const ty = d.ay + (d.sy - d.ay) * d.morph + oy;
+              d.x += (tx - d.x) * (reduced ? 1 : 0.18);
+              d.y += (ty - d.y) * (reduced ? 1 : 0.18);
+
+              if (d.morph > 0.06 && d.slot >= 0) {
+                const rgb = slotColors[d.slot];
+                const alpha = 0.22 + d.morph * 0.72;
+                ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(2)})`;
+              } else {
+                ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+              }
               ctx.beginPath();
-              ctx.arc(x, y, inHoveredBox ? d.size + 0.6 : d.size, 0, Math.PI * 2);
+              ctx.arc(d.x, d.y, d.size + d.morph * 0.45, 0, Math.PI * 2);
               ctx.fill();
             }
             if (!reduced) requestAnimationFrame(drawDots);
