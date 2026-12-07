@@ -1086,6 +1086,41 @@
         50% { opacity: 0; }
       }
 
+      .ai-role.has-end-caret::after {
+        content: "";
+        display: inline-block;
+        width: 1.5px;
+        height: 0.72em;
+        margin-left: 3px;
+        vertical-align: -0.05em;
+        border-radius: 1px;
+        background: #6366F1;
+      }
+
+      .ai-burst-item[data-slot="0"] .ai-role.has-end-caret::after {
+        animation: caretBlink 0.68s step-end -0.11s infinite, caretSpectrum 5.6s linear -0.4s infinite;
+      }
+      .ai-burst-item[data-slot="1"] .ai-role.has-end-caret::after {
+        animation: caretBlink 0.83s step-end -0.47s infinite, caretSpectrum 6.4s linear -2.1s infinite;
+      }
+      .ai-burst-item[data-slot="2"] .ai-role.has-end-caret::after {
+        animation: caretBlink 0.74s step-end -0.29s infinite, caretSpectrum 7.1s linear -3.8s infinite;
+      }
+      .ai-burst-item[data-slot="3"] .ai-role.has-end-caret::after {
+        animation: caretBlink 0.91s step-end -0.63s infinite, caretSpectrum 5.9s linear -5.0s infinite;
+      }
+
+      @keyframes caretSpectrum {
+        0%, 100% { background: #6366F1; } /* Indigo */
+        12.5%    { background: #A855F7; } /* Purple */
+        25%      { background: #EF4444; } /* Red */
+        37.5%    { background: #FACC15; } /* Yellow */
+        50%      { background: #FFFFFF; } /* White */
+        62.5%    { background: #3B82F6; } /* Blue */
+        75%      { background: #22C55E; } /* Green */
+        87.5%    { background: #F97316; } /* Orange */
+      }
+
       .about-metrics-band {
         margin-top: 52px;
         padding: 32px 0;
@@ -1681,6 +1716,10 @@
         if (hero) {
           if (reduced) {
             hero.classList.add("is-launched");
+            burstItems.forEach((item) => {
+              const roleEl = item.querySelector(".ai-role");
+              if (roleEl) roleEl.classList.add("has-end-caret");
+            });
           } else {
             const pairs = burstItems.map((item) => {
               const nameEl = item.querySelector("strong");
@@ -1703,7 +1742,9 @@
                 if (!nameEl) return;
                 typeText(nameEl, nameText, 65, () => {
                   if (roleEl) {
-                    typeText(roleEl, roleText, 18);
+                    typeText(roleEl, roleText, 18, () => {
+                      roleEl.classList.add("has-end-caret");
+                    });
                   }
                 });
               });
