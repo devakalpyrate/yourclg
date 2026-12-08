@@ -17,7 +17,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <link rel="stylesheet" href="styles.css?v=25.1" />
+    <link rel="stylesheet" href="styles.css?v=25.2" />
     <style>html:not(.btechx-authed) .navbar-links a[href*="paper.html"],html:not(.btechx-authed) .navbar-links a[href*="articles.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"]{display:none!important}</style>
     <script>try{if(localStorage.getItem("btechx_user")&&localStorage.getItem("btechx_access_token")&&localStorage.getItem("btechx_guest")!=="1")document.documentElement.classList.add("btechx-authed");}catch(e){}</script>
     <link
@@ -37,7 +37,7 @@
     ></script>
 
     <style>
-      /* ══ PURE BLACK & WHITE MINIMAL WORKSPACE (NO OVERLAP) ══ */
+      /* â•â• PURE BLACK & WHITE MINIMAL WORKSPACE (NO OVERLAP) â•â• */
       * {
         box-sizing: border-box;
         margin: 0;
@@ -69,7 +69,7 @@
         flex-direction: column;
       }
 
-      /* ── NAVBAR ZERO-OVERLAP FLOW ── */
+      /* â”€â”€ NAVBAR ZERO-OVERLAP FLOW â”€â”€ */
       .navbar {
         position: relative !important;
         top: 0 !important;
@@ -94,7 +94,7 @@
         box-sizing: content-box !important;
       }
 
-      /* ── MAIN WORKSPACE CONTAINER ── */
+      /* â”€â”€ MAIN WORKSPACE CONTAINER â”€â”€ */
       .paper-workspace {
         position: relative !important;
         flex: 1;
@@ -106,7 +106,7 @@
         width: 100%;
       }
 
-      /* ── LEFT SIDEBAR: FIXED / UNSCROLLABLE (BLACK & WHITE) ── */
+      /* â”€â”€ LEFT SIDEBAR: FIXED / UNSCROLLABLE (BLACK & WHITE) â”€â”€ */
       .paper-sidebar {
         position: relative;
         width: 320px;
@@ -128,7 +128,7 @@
         margin-left: -320px;
       }
 
-      /* ── OUTSIDE SQUARE TOGGLE HANDLE (ATTACHED TO SIDEBAR EDGE) ── */
+      /* â”€â”€ OUTSIDE SQUARE TOGGLE HANDLE (ATTACHED TO SIDEBAR EDGE) â”€â”€ */
       .sidebar-edge-toggle {
         position: absolute;
         top: 14px;
@@ -170,7 +170,7 @@
         transform: rotate(180deg);
       }
 
-      /* ══ FULL-BLEED DOT MATRIX LOADING SCREEN ══ */
+      /* â•â• FULL-BLEED DOT MATRIX LOADING SCREEN â•â• */
       :root {
         --dot: #33d96f;
         --loader-bg: #070a08;
@@ -330,7 +330,7 @@
         display: none;
       }
 
-      /* ── MOBILE / TABLET DRAWER BACKDROP ── */
+      /* â”€â”€ MOBILE / TABLET DRAWER BACKDROP â”€â”€ */
       .sidebar-backdrop {
         display: none;
         position: fixed;
@@ -364,7 +364,7 @@
         gap: 6px;
       }
 
-      /* ── ACADEMIC YEAR CIRCULAR SELECTOR (1, 2, 3, 4) ── */
+      /* â”€â”€ ACADEMIC YEAR CIRCULAR SELECTOR (1, 2, 3, 4) â”€â”€ */
       .year-circles-row {
         display: flex;
         align-items: center;
@@ -406,7 +406,7 @@
         transform: scale(1.06);
       }
 
-      /* ── SUBJECT DROPDOWN ── */
+      /* â”€â”€ SUBJECT DROPDOWN â”€â”€ */
       .sidebar-select {
         width: 100%;
         min-width: 0;
@@ -439,7 +439,7 @@
         cursor: not-allowed !important;
       }
 
-      /* ── EXAM PATTERN TOGGLE (BLACK & WHITE) ── */
+      /* â”€â”€ EXAM PATTERN TOGGLE (BLACK & WHITE) â”€â”€ */
       .sidebar-toggle-group {
         display: flex;
         height: 36px;
@@ -474,7 +474,7 @@
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
       }
 
-      /* ── ACTION BUTTONS: GENERATE & PRINT ── */
+      /* â”€â”€ ACTION BUTTONS: GENERATE & PRINT â”€â”€ */
       .sidebar-action-buttons {
         display: flex;
         flex-direction: column;
@@ -564,7 +564,7 @@
         border-color: #555555;
       }
 
-      /* ── QUESTION PAPERS: 5 SETS SECTION (IN PLACE OF DOCUMENT SPECS) ── */
+      /* â”€â”€ QUESTION PAPERS: 5 SETS SECTION (IN PLACE OF DOCUMENT SPECS) â”€â”€ */
       .papers-sets-container {
         background: #111111;
         border: 1px solid #222222;
@@ -648,7 +648,7 @@
         color: #ffffff;
       }
 
-      /* ── NOTE BOX ── */
+      /* â”€â”€ NOTE BOX â”€â”€ */
       .sidebar-note {
         font-size: 0.74rem;
         line-height: 1.45;
@@ -664,7 +664,7 @@
         color: #aaaaaa;
       }
 
-      /* ── RIGHT PREVIEW PANE (SCROLLABLE & ZOOMABLE) ── */
+      /* â”€â”€ RIGHT PREVIEW PANE (SCROLLABLE & ZOOMABLE) â”€â”€ */
       .paper-preview-pane {
         position: relative;
         flex: 1;
@@ -705,7 +705,7 @@
         background: #3a3a3a;
       }
 
-      /* ── FIXED HORIZONTAL ZOOM BAR (RIGHT-SIDE CORNER, STATIONARY ON SCROLL) ── */
+      /* â”€â”€ FIXED HORIZONTAL ZOOM BAR (RIGHT-SIDE CORNER, STATIONARY ON SCROLL) â”€â”€ */
       .fixed-zoom-bar {
         position: fixed;
         right: 28px;
@@ -751,7 +751,7 @@
         text-align: center;
       }
 
-      /* ── THE PAPER SHEET (EXACT A4 794px IDENTICAL DESKTOP & MOBILE) ── */
+      /* â”€â”€ THE PAPER SHEET (EXACT A4 794px IDENTICAL DESKTOP & MOBILE) â”€â”€ */
       .preview-canvas {
         display: flex;
         flex-direction: column;
@@ -878,7 +878,7 @@
         page-break-inside: avoid !important;
       }
 
-      /* ── HTML2PDF CLEAN ENGINE (PIXEL-PERFECT A4 EXPORT) ── */
+      /* â”€â”€ HTML2PDF CLEAN ENGINE (PIXEL-PERFECT A4 EXPORT) â”€â”€ */
       .html2pdf__overlay {
         position: fixed !important;
         left: 0 !important;
@@ -1059,7 +1059,7 @@
         font-family: "Inter", system-ui, sans-serif;
       }
 
-      /* ── DEFAULT PLACEHOLDER (BEFORE GENERATING) ── */
+      /* â”€â”€ DEFAULT PLACEHOLDER (BEFORE GENERATING) â”€â”€ */
       .paper-placeholder-card {
         display: flex;
         flex-direction: column;
@@ -1163,7 +1163,7 @@
         }
       }
 
-      /* ── TABLET & MOBILE DRAWER VIEW (<= 1024px, including 824x732) ── */
+      /* â”€â”€ TABLET & MOBILE DRAWER VIEW (<= 1024px, including 824x732) â”€â”€ */
       @media (max-width: 1024px) {
         .paper-workspace {
           position: relative !important;
@@ -1231,7 +1231,7 @@
         }
       }
 
-      /* ── PRINT MEDIA (CLEAN A4 PAPER ONLY) ── */
+      /* â”€â”€ PRINT MEDIA (CLEAN A4 PAPER ONLY) â”€â”€ */
       @media print {
         @page {
           size: A4 portrait;
@@ -1327,7 +1327,7 @@
       </defs>
     </svg>
 
-    <!-- ══ MAIN NAVBAR ══ -->
+    <!-- â•â• MAIN NAVBAR â•â• -->
     <nav class="navbar">
       <div class="container navbar-inner">
         <div class="navbar-brand">
@@ -1552,7 +1552,7 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="alp-item"
-                  title="DukaanAI — Voice Operating System for Retail"
+                  title="DukaanAI â€” Voice Operating System for Retail"
                 >
                   <div class="alp-item-icon">
                     <img
@@ -1635,7 +1635,7 @@
       </div>
     </div>
 
-    <!-- ══ SPLIT WORKSPACE: PURE BLACK & WHITE MINIMAL UI ══ -->
+    <!-- â•â• SPLIT WORKSPACE: PURE BLACK & WHITE MINIMAL UI â•â• -->
     <div class="paper-workspace">
       <!-- Mobile / Tablet Drawer Backdrop -->
       <div
@@ -1726,56 +1726,56 @@
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Database Engineering (CS202)
+                ðŸš« Database Engineering (CS202)
               </option>
               <option
                 value="dccn"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Data Communication &amp; Network (CS201)
+                ðŸš« Data Communication &amp; Network (CS201)
               </option>
               <option
                 value="dmgt"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Discrete Mathematics &amp; Graph Theory (MA203)
+                ðŸš« Discrete Mathematics &amp; Graph Theory (MA203)
               </option>
               <option
                 value="bevs"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Biology &amp; Environmental Studies (CY202)
+                ðŸš« Biology &amp; Environmental Studies (CY202)
               </option>
               <option
                 value="co"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Computer Organization (CS243)
+                ðŸš« Computer Organization (CS243)
               </option>
               <option
                 value="daa"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Design &amp; Analysis of Algorithm (CS241)
+                ðŸš« Design &amp; Analysis of Algorithm (CS241)
               </option>
               <option
                 value="java"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 OOP using Java (CS211)
+                ðŸš« OOP using Java (CS211)
               </option>
               <option
                 value="gc"
                 disabled
                 style="color: #71717a; cursor: not-allowed"
               >
-                🚫 Green Chemistry (CY201)
+                ðŸš« Green Chemistry (CY201)
               </option>
             </select>
           </div>
@@ -1812,7 +1812,7 @@
               class="sidebar-btn-generate"
               id="btnGenerate"
               onclick="generateAllPapers()"
-              title="⚡ Generate / Shuffle 5 New Sets"
+              title="âš¡ Generate / Shuffle 5 New Sets"
             >
               <i class="fas fa-bolt"></i> Generate Paper
             </button>
@@ -1853,7 +1853,7 @@
 
       <!-- RIGHT PANE: SCROLLABLE PDF DOCUMENT PREVIEW -->
       <main class="paper-preview-pane" id="paperPreviewPane">
-        <!-- ══ FULL-BLEED DOT MATRIX LOADING SCREEN (COVERS RIGHT PREVIEW PANE ONLY) ══ -->
+        <!-- â•â• FULL-BLEED DOT MATRIX LOADING SCREEN (COVERS RIGHT PREVIEW PANE ONLY) â•â• -->
         <div
           class="loader is-done"
           id="loader"
@@ -1900,7 +1900,7 @@
                 <div class="paper-uni-header">
                   <div class="paper-uni-title">BTechX MODEL QUESTION PAPER</div>
                   <div class="paper-exam-name" id="sheetExamName">
-                    MID-SEMESTER EXAMINATION — 2026
+                    MID-SEMESTER EXAMINATION â€” 2026
                   </div>
                 </div>
 
@@ -1913,7 +1913,7 @@
                       B.Tech &bull; 2nd Year (All Branches)
                     </div>
                   </div>
-                  <div class="paper-set-badge" id="sheetSetBadge">SET — I</div>
+                  <div class="paper-set-badge" id="sheetSetBadge">SET â€” I</div>
                 </div>
 
                 <div class="paper-meta-row">
@@ -1991,9 +1991,9 @@
     <script src="assets/js/html2pdf.bundle.min.js"></script>
     <script src="assets/js/nav.js?v=25.2"></script>
     <script>
-      // ═══════════════════════════════════════════════════════════════
+      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       // DYNAMIC PAPER GENERATOR ENGINE (Pure Client-side, Dynamic CSV)
-      // ═══════════════════════════════════════════════════════════════
+      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       const SUBJECT_METADATA = {
         // 1st Year
         bee: {
@@ -2112,7 +2112,7 @@
         },
       };
 
-      // ── STATE MANAGEMENT ──
+      // â”€â”€ STATE MANAGEMENT â”€â”€
       let currentYear = 2;
       let currentSubjectKey = "uhv";
       let currentExamMode = "mid"; // 'mid' or 'end'
@@ -2254,7 +2254,7 @@
           genBtn.disabled = false;
           genBtn.style.opacity = "";
           genBtn.style.cursor = "";
-          genBtn.title = "⚡ Generate / Shuffle 5 New Sets";
+          genBtn.title = "âš¡ Generate / Shuffle 5 New Sets";
           genBtn.innerHTML = '<i class="fas fa-bolt"></i> Generate Paper';
         }
       }
@@ -2295,7 +2295,7 @@
 
       setInterval(updateGenerateLockUI, 60000);
 
-      // ── ACADEMIC YEAR SELECTION (1, 2, 3, 4) ──
+      // â”€â”€ ACADEMIC YEAR SELECTION (1, 2, 3, 4) â”€â”€
       function selectYear(yearNum, targetSubject = null) {
         currentYear = parseInt(yearNum, 10);
         try {
@@ -2328,7 +2328,7 @@
             opt.value = key;
             if (sub && sub.disabled) {
               opt.disabled = true;
-              opt.textContent = `🚫 ${sub.name} (${sub.code})`;
+              opt.textContent = `ðŸš« ${sub.name} (${sub.code})`;
               opt.style.color = "#71717a";
               opt.style.cursor = "not-allowed";
             } else {
@@ -2472,9 +2472,9 @@
         }
       }
 
-      // ═══════════════════════════════════════════════════════════════
+      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       // FULL-BLEED DOT MATRIX LOADER CONTROLLER
-      // ═══════════════════════════════════════════════════════════════
+      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       function buildMatrix() {
         const matrix = document.getElementById("matrix");
         const pane = document.getElementById("paperPreviewPane");
@@ -2605,7 +2605,7 @@
         }, 160);
       }
 
-      // ── GENERATE 5 DISTINCT SETS (SERVER-SIDE PYTHON ENGINE) ──
+      // â”€â”€ GENERATE 5 DISTINCT SETS (SERVER-SIDE PYTHON ENGINE) â”€â”€
       async function generateAllPapers(showLoader = true) {
         if (window.innerWidth <= 1024) {
           toggleSidebar(false);
@@ -2704,12 +2704,12 @@
         }
         nodes.forEach((node) => {
           let v = node.nodeValue;
-          v = v.replace(/\$\\rightarrow\$/g, "→");
-          v = v.replace(/\$\\leftrightarrow\$/g, "↔");
-          v = v.replace(/\$\\sigma_\{([^}]+)\}\$/g, "σ($1)");
-          v = v.replace(/\$\\pi_\{([^}]+)\}\$/g, "π($1)");
-          v = v.replace(/\$([PQR]) \\bowtie ([PQR])\$/g, "$1 ⋈ $2");
-          v = v.replace(/\$(X|F)\^\+\$/g, "$1⁺");
+          v = v.replace(/\$\\rightarrow\$/g, "â†’");
+          v = v.replace(/\$\\leftrightarrow\$/g, "â†”");
+          v = v.replace(/\$\\sigma_\{([^}]+)\}\$/g, "Ïƒ($1)");
+          v = v.replace(/\$\\pi_\{([^}]+)\}\$/g, "Ï€($1)");
+          v = v.replace(/\$([PQR]) \\bowtie ([PQR])\$/g, "$1 â‹ˆ $2");
+          v = v.replace(/\$(X|F)\^\+\$/g, "$1âº");
           node.nodeValue = v;
         });
       }
@@ -2748,7 +2748,7 @@
         }
       }
 
-      // ── RENDER SIDEBAR 5 SETS BUTTONS ──
+      // â”€â”€ RENDER SIDEBAR 5 SETS BUTTONS â”€â”€
       function renderSidebarSetsList() {
         const marksLabel = currentExamMode === "mid" ? "20M" : "100M";
         document.getElementById("setsPatternLabel").textContent =
@@ -2771,7 +2771,7 @@
         container.innerHTML = html;
       }
 
-      // ── SWITCH ACTIVE SET ──
+      // â”€â”€ SWITCH ACTIVE SET â”€â”€
       function switchPaperSet(setNumber) {
         currentSetIndex = setNumber;
 
@@ -2794,7 +2794,7 @@
         }
       }
 
-      // ── SIDEBAR TOGGLE (OPEN / CLOSE) WITH LOCALSTORAGE PERSISTENCE ──
+      // â”€â”€ SIDEBAR TOGGLE (OPEN / CLOSE) WITH LOCALSTORAGE PERSISTENCE â”€â”€
       function toggleSidebar(forceState) {
         const sidebar = document.getElementById("paperSidebar");
         const toggleBtn = document.getElementById("btnSidebarToggle");
@@ -2850,7 +2850,7 @@
         }
       }
 
-      // ── DISPLAY ACTIVE PAPER ON CANVAS ──
+      // â”€â”€ DISPLAY ACTIVE PAPER ON CANVAS â”€â”€
       function displayActivePaperSet() {
         const meta = SUBJECT_METADATA[currentSubjectKey] || {
           name: "Subject",
@@ -2864,7 +2864,7 @@
           subDetailsEl.textContent = `Course: ${meta.name} (${meta.code})`;
 
         const badgeEl = document.getElementById("sheetSetBadge");
-        if (badgeEl) badgeEl.textContent = `SET — ${romanSet}`;
+        if (badgeEl) badgeEl.textContent = `SET â€” ${romanSet}`;
 
         const examNameEl = document.getElementById("sheetExamName");
         const timeAllowedEl = document.getElementById("sheetTimeAllowed");
@@ -2873,7 +2873,7 @@
 
         if (currentExamMode === "mid") {
           if (examNameEl)
-            examNameEl.textContent = "MID-SEMESTER EXAMINATION — 2026";
+            examNameEl.textContent = "MID-SEMESTER EXAMINATION â€” 2026";
           if (timeAllowedEl) timeAllowedEl.textContent = "1 Hour";
           if (maxMarksEl) maxMarksEl.textContent = "20 Marks";
           if (instructionsEl) {
@@ -2882,12 +2882,12 @@
           }
         } else {
           if (examNameEl)
-            examNameEl.textContent = "END-SEMESTER EXAMINATION — 2026";
+            examNameEl.textContent = "END-SEMESTER EXAMINATION â€” 2026";
           if (timeAllowedEl) timeAllowedEl.textContent = "3 Hours";
           if (maxMarksEl) maxMarksEl.textContent = "100 Marks";
           if (instructionsEl) {
             instructionsEl.textContent =
-              "Instructions: Part-A (30 Marks): Q1 — Answer ALL 15 bits (a) to (o) (2 marks each). Part-B (70 Marks): Answer any TWO sub-questions from Q2, Q3, Q4 (7M each); Q5 and Q6 are COMPULSORY (2 x 7M each).";
+              "Instructions: Part-A (30 Marks): Q1 â€” Answer ALL 15 bits (a) to (o) (2 marks each). Part-B (70 Marks): Answer any TWO sub-questions from Q2, Q3, Q4 (7M each); Q5 and Q6 are COMPULSORY (2 x 7M each).";
           }
         }
 
@@ -2907,7 +2907,7 @@
         }
       }
 
-      // ── PRINT CURRENT PAPER ──
+      // â”€â”€ PRINT CURRENT PAPER â”€â”€
       function printCurrentPaper() {
         if (!hasGeneratedPapers) {
           alert(
@@ -2918,7 +2918,7 @@
         window.print();
       }
 
-      // ── DIRECT CLIENT-SIDE PDF DOWNLOAD ──
+      // â”€â”€ DIRECT CLIENT-SIDE PDF DOWNLOAD â”€â”€
       async function downloadPaperPDF() {
         if (!hasGeneratedPapers) {
           alert(
@@ -3045,7 +3045,7 @@
         }
       }
 
-      // ── ZOOM CONTROLS (A4 STAGE SCALER) ──
+      // â”€â”€ ZOOM CONTROLS (A4 STAGE SCALER) â”€â”€
       function changeZoom(delta) {
         currentZoom = Math.min(
           1.5,
@@ -3105,7 +3105,7 @@
         }
       }
 
-      // ── SWITCH SUBJECT ──
+      // â”€â”€ SWITCH SUBJECT â”€â”€
       function onSubjectChange() {
         const selectEl = document.getElementById("subjectSelect");
         if (!selectEl || !selectEl.value) return;
@@ -3129,7 +3129,7 @@
         }
       }
 
-      // ── SWITCH EXAM MODE ──
+      // â”€â”€ SWITCH EXAM MODE â”€â”€
       function switchExam(mode) {
         if (currentExamMode === mode) return;
         currentExamMode = mode;
@@ -3150,7 +3150,7 @@
         }
       }
 
-      // ── DOM READY ──
+      // â”€â”€ DOM READY â”€â”€
       window.addEventListener("DOMContentLoaded", () => {
         initSidebarState();
         buildMatrix();

@@ -1,6 +1,6 @@
-const CACHE_NAME = "btechx-lite-v27";
+const CACHE_NAME = "btechx-lite-v28";
 const PRECACHE_URLS = [
-  "/styles.css?v=25.1",
+  "/styles.css?v=25.2",
   "/assets/js/nav.js?v=25.2",
   "/images/dlm.png",
   "/logo.png?v=8",
