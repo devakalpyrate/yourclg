@@ -10,6 +10,7 @@ from backend.auth import _set_auth_cookie, router as auth_router, verify_access_
 from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
 from backend.db import get_db_tables, is_db_configured
 from backend.paper_engine import router as paper_router
+from backend.rate_limit import is_rate_limited
 
 _IS_PROD = bool(os.getenv("VERCEL"))
 app = FastAPI(
@@ -45,6 +46,17 @@ async def security_and_cache_middleware(request: Request, call_next):
         or raw_path.endswith((".py", ".sql", ".bak", ".log", ".env"))
     ):
         return JSONResponse({"detail": "Access denied."}, status_code=403)
+
+    if raw_path.startswith("/api/"):
+        limit = 60 if raw_path == "/api/health" else 120
+        action = "api_health" if raw_path == "/api/health" else "api_global"
+        limited, retry_after = is_rate_limited(request, action=action, limit=limit, window_s=60)
+        if limited:
+            return JSONResponse(
+                {"detail": "Too many requests. Please slow down and try again."},
+                status_code=429,
+                headers={"Retry-After": str(retry_after)},
+            )
 
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -124,7 +136,16 @@ def protected_settings(
     btechx_session: str | None = Cookie(default=None),
     btechx_refresh: str | None = Cookie(default=None),
 ):
-    return _serve_protected_page("settings.html", btechx_token, btechx_session, btechx_refresh)
+    return _serve_protected_page("profile.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/profile.html")
+def protected_profile(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    return _serve_protected_page("profile.html", btechx_token, btechx_session, btechx_refresh)
 
 
 @app.get("/assets/js/articles-data.js")

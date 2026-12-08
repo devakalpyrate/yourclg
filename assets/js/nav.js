@@ -650,7 +650,8 @@ function getBTechXActiveUid() {
       clean.endsWith("paper.html") ||
       clean.endsWith("articles.html") ||
       clean.endsWith("video-viewer.html") ||
-      clean.endsWith("settings.html")
+      clean.endsWith("settings.html") ||
+      clean.endsWith("profile.html")
     );
   }
 
@@ -941,7 +942,7 @@ function getBTechXActiveUid() {
       }
     }
 
-    const settingsHref = isSub ? "../settings.html" : "settings.html";
+    const profileHref = isSub ? "../profile.html" : "profile.html";
     const navLinks = document.querySelector(".navbar-links");
     if (navLinks && !navLinks.querySelector(".nav-signin-btn, .nav-profile-wrapper")) {
       if (isLoggedIn) {
@@ -960,7 +961,7 @@ function getBTechXActiveUid() {
               <strong>${safeName}</strong>
               <span>${safeEmail}</span>
             </div>
-            <a href="${settingsHref}" class="nav-profile-link"><i class="fas fa-sliders-h"></i> Settings</a>
+            <a href="${profileHref}" class="nav-profile-link"><i class="fas fa-sliders-h"></i> Settings</a>
             <button type="button" class="nav-profile-signout" id="navSignOutBtn">Sign Out</button>
           </div>
         `;
@@ -1040,7 +1041,7 @@ function getBTechXActiveUid() {
           .toUpperCase();
         section.innerHTML = `
           <div class="mobile-auth-actions" id="mobileAuthActions" hidden>
-            <a href="${settingsHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>
+            <a href="${profileHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>
             <button type="button" class="mobile-auth-signout" id="mobileSignOutBtn">Sign Out</button>
           </div>
           <button type="button" class="mobile-auth-card mobile-auth-trigger" id="mobileAuthTrigger" aria-expanded="false">
@@ -1139,6 +1140,115 @@ function getBTechXActiveUid() {
       { passive: true, capture: true },
     );
   });
+
+  // Global UI click rate-limiter: blocks rapid double/spam clicks on action buttons
+  (function initClickRateLimiter() {
+    const _clickHistory = new WeakMap();
+    const _blockedUntil = new WeakMap();
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!e.isTrusted) return;
+        const target =
+          e.target && e.target.closest
+            ? e.target.closest('button, [role="button"], input[type="submit"]')
+            : null;
+        if (!target || target.disabled || target.dataset.noThrottle === "1") return;
+
+        const now = Date.now();
+        const blockedEnd = _blockedUntil.get(target) || 0;
+        if (now < blockedEnd) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+
+        const customCooldown = parseInt(target.dataset.cooldown || "0", 10);
+        const minGap = Number.isFinite(customCooldown) && customCooldown > 0 ? customCooldown : 450;
+        const times = (_clickHistory.get(target) || []).filter((t) => now - t < 2000);
+        const last = times.length ? times[times.length - 1] : 0;
+
+        if (last && now - last < minGap) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+
+        if (times.length >= 6) {
+          _blockedUntil.set(target, now + 1500);
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+
+        times.push(now);
+        _clickHistory.set(target, times);
+      },
+      true,
+    );
+  })();
+
+  // Weekly profile completion reminder (only when Year, Course, or Branch is blank, at most once per 7 days)
+  (function initProfileUpdateReminder() {
+    try {
+      const p = window.location.pathname.toLowerCase();
+      if (p.endsWith("profile.html") || p.endsWith("settings.html") || p.endsWith("login.html") || p.endsWith("welcome.html")) return;
+      const token = localStorage.getItem("btechx_access_token");
+      const rawUser = localStorage.getItem("btechx_user");
+      if (!token || !rawUser || localStorage.getItem("btechx_guest") === "1") return;
+      const u = JSON.parse(rawUser);
+      if (!u || !u.id) return;
+
+      const missing = ![1, 2, 3, 4].includes(Number(u.year)) || !String(u.course || "").trim() || !String(u.branch || "").trim();
+      if (!missing) return;
+
+      const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+      const key = `btechx_profile_nudge_at_${u.id}`;
+      const last = Number(localStorage.getItem(key) || "0");
+      if (last && Date.now() - last < ONE_WEEK_MS) return;
+
+      setTimeout(() => {
+        if (document.getElementById("btechxProfileNudge")) return;
+        localStorage.setItem(key, String(Date.now()));
+        const isSubDir = /\/(1stYearSub|2ndYearSub)\//i.test(window.location.pathname);
+        const targetHref = isSubDir ? "../profile.html" : "profile.html";
+
+        const toast = document.createElement("div");
+        toast.id = "btechxProfileNudge";
+        toast.setAttribute("role", "status");
+        toast.style.cssText = [
+          "position:fixed",
+          "right:18px",
+          "bottom:18px",
+          "z-index:9999",
+          "max-width:330px",
+          "padding:14px 16px",
+          "border-radius:14px",
+          "background:rgba(15,15,18,0.96)",
+          "border:1px solid rgba(255,255,255,0.18)",
+          "box-shadow:0 16px 40px rgba(0,0,0,0.55)",
+          "backdrop-filter:blur(12px)",
+          "color:#f4f4f5",
+          "font-family:Inter,Poppins,sans-serif",
+          "font-size:13px",
+          "line-height:1.45",
+        ].join(";");
+        toast.innerHTML = `
+          <div style="font-weight:700;color:#fff;margin-bottom:4px;">Complete your profile</div>
+          <div style="color:#a1a1aa;margin-bottom:10px;">Add your Year, Course, and Branch in Settings whenever you're ready.</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <a href="${targetHref}" style="padding:7px 12px;border-radius:8px;background:#fff;color:#09090b;font-weight:700;font-size:12px;text-decoration:none;">Update Profile</a>
+            <button type="button" id="btechxNudgeDismiss" style="padding:7px 11px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);color:#e4e4e7;font-size:12px;cursor:pointer;">Later</button>
+          </div>
+        `;
+        document.body.appendChild(toast);
+        const close = () => { if (toast.parentNode) toast.parentNode.removeChild(toast); };
+        const dismissBtn = toast.querySelector("#btechxNudgeDismiss");
+        if (dismissBtn) dismissBtn.addEventListener("click", close);
+      }, 1800);
+    } catch (e) {}
+  })();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

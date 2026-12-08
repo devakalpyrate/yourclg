@@ -189,7 +189,7 @@
 
     <dialog id="googleTermsModal" aria-labelledby="googleTermsTitle">
       <h2 id="googleTermsTitle">Accept the terms to finish</h2>
-      <p>To finish signing in to BTechX, agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</p>
+      <p>To finish signing in to BTechX, agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
       <div class="actions">
         <button type="button" class="btn" id="googleTermsCancelBtn">Cancel</button>
         <button type="button" class="btn primary" id="googleTermsAgreeBtn">I agree</button>
@@ -432,12 +432,36 @@
             const agreeBtn = $("googleTermsAgreeBtn");
             agreeBtn.disabled = true;
             try {
-              await fetch("/api/auth/accept-terms", { method: "POST" });
-              if (data.user) data.user.terms_accepted = true;
-            } catch (e) {}
-            agreeBtn.disabled = false;
-            modal.close();
-            finish();
+              const headers = {};
+              const bearer = fallbackToken && fallbackToken !== "cookie" ? fallbackToken : data.access_token;
+              if (bearer && bearer !== "cookie") {
+                headers["Authorization"] = `Bearer ${bearer}`;
+              }
+              const res = await fetch("/api/auth/accept-terms", {
+                method: "POST",
+                credentials: "same-origin",
+                headers,
+              });
+              const resData = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                throw new Error(resData.detail || "Could not save Terms acceptance. Please try again.");
+              }
+              if (resData.user) {
+                data.user = resData.user;
+              } else if (data.user) {
+                data.user.terms_accepted = true;
+              }
+              if (resData.access_token) {
+                data.access_token = resData.access_token;
+              }
+              agreeBtn.disabled = false;
+              modal.close();
+              finish();
+            } catch (e) {
+              agreeBtn.disabled = false;
+              modal.close();
+              showMessage("error", (e && e.message) || "Could not save Terms acceptance. Please try again.");
+            }
           };
           $("googleTermsCancelBtn").onclick = decline;
           modal.oncancel = (e) => { e.preventDefault(); decline(); };

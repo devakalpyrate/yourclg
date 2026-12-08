@@ -2,16 +2,22 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import time
+import urllib.error
+import urllib.request
 from contextlib import contextmanager
 from typing import Optional
+from urllib.parse import quote
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
 
-from backend.config import LOCAL_AUTH_SECRET, SUPABASE_URL, is_supabase_configured
+from backend.config import LOCAL_AUTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, is_supabase_configured
+
+logger = logging.getLogger("btechx.db")
 
 _POOL: Optional[ThreadedConnectionPool] = None
 _SCHEMA_VERIFIED = False
@@ -71,33 +77,85 @@ def decrypt_payload(token: str) -> Optional[dict]:
         return None
 
 
+def _get_db_url() -> str:
+    return (os.getenv("SUPABASE_DB_URL", "") or os.getenv("DATABASE_URL", "")).strip()
+
+
 def _get_db_host() -> str:
     ref = SUPABASE_URL.replace("https://", "").replace("http://", "").split(".")[0].strip()
     return f"db.{ref}.supabase.co" if ref else ""
 
 
 def is_db_configured() -> bool:
+    if _get_db_url():
+        return True
+    pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
+    if is_supabase_configured() and pw and _get_db_host():
+        return True
+    return bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
+
+
+def _is_pg_configured() -> bool:
+    if _get_db_url():
+        return True
     pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
     return bool(is_supabase_configured() and pw and _get_db_host())
 
 
+def _is_rest_configured() -> bool:
+    return bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
+
+
+def _rest_request(
+    method: str,
+    path: str,
+    payload: Optional[dict] = None,
+    prefer: str = "",
+):
+    if not _is_rest_configured():
+        return None
+    url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{path.lstrip('/')}"
+    headers = {
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+    }
+    if prefer:
+        headers["Prefer"] = prefer
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    with urllib.request.urlopen(req, timeout=6) as resp:
+        raw = resp.read().decode("utf-8")
+        return json.loads(raw) if raw else None
+
+
 def _get_pool() -> Optional[ThreadedConnectionPool]:
     global _POOL
-    if not is_db_configured():
+    if not _is_pg_configured():
         return None
     if _POOL is None:
-        pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
-        _POOL = ThreadedConnectionPool(
-            1,
-            5,
-            host=_get_db_host(),
-            port=5432,
-            dbname="postgres",
-            user="postgres",
-            password=pw,
-            sslmode="require",
-            connect_timeout=5,
-        )
+        dsn = _get_db_url()
+        if dsn:
+            _POOL = ThreadedConnectionPool(
+                1,
+                5,
+                dsn=dsn,
+                sslmode="require",
+                connect_timeout=5,
+            )
+        else:
+            pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
+            _POOL = ThreadedConnectionPool(
+                1,
+                5,
+                host=_get_db_host(),
+                port=5432,
+                dbname="postgres",
+                user="postgres",
+                password=pw,
+                sslmode="require",
+                connect_timeout=5,
+            )
     return _POOL
 
 
@@ -137,14 +195,24 @@ def _ensure_two_table_schema(cur) -> None:
             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
             name TEXT NOT NULL DEFAULT '',
             email TEXT NOT NULL UNIQUE,
+            phone TEXT NOT NULL DEFAULT '',
+            college_name TEXT NOT NULL DEFAULT '',
+            course TEXT NOT NULL DEFAULT '',
+            branch TEXT NOT NULL DEFAULT '',
             google_login BOOLEAN NOT NULL DEFAULT FALSE,
-            year SMALLINT NOT NULL DEFAULT 1 CHECK (year BETWEEN 1 AND 4),
+            year SMALLINT DEFAULT NULL CHECK (year IS NULL OR year BETWEEN 1 AND 4),
             terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
             terms_accepted_at TIMESTAMPTZ,
             encrypted_prefs TEXT NOT NULL DEFAULT '',
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS college_name TEXT NOT NULL DEFAULT '';
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS course TEXT NOT NULL DEFAULT '';
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
+        ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
+        ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
         CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
         CREATE TABLE IF NOT EXISTS public.deleted_users (
             id BIGSERIAL PRIMARY KEY,
@@ -170,14 +238,14 @@ def upsert_user_on_login(
     email: str,
     name: str,
     google_login: bool,
-    year: int = 1,
+    year: Optional[int] = None,
 ) -> Optional[dict]:
-    """Create or update user in public.users. Preserves google_login from first login."""
+    """Create or update user in public.users. Leaves year/course/branch blank on new login."""
     if not is_db_configured() or not email:
         return None
     clean_email = email.strip().lower()
     clean_name = (name or clean_email.split("@")[0]).strip()[:80]
-    clean_year = max(1, min(4, int(year or 1)))
+    clean_year = max(1, min(4, int(year))) if year in (1, 2, 3, 4, "1", "2", "3", "4") else None
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -189,16 +257,49 @@ def upsert_user_on_login(
                     INSERT INTO public.users (name, email, google_login, year)
                     VALUES (%s, %s, %s, %s)
                     ON CONFLICT (email) DO UPDATE
-                      SET name = COALESCE(NULLIF(EXCLUDED.name, ''), public.users.name),
+                      SET name = COALESCE(NULLIF(public.users.name, ''), EXCLUDED.name),
                           updated_at = NOW()
-                    RETURNING id::text, name, email, google_login, year, terms_accepted, encrypted_prefs;
+                    RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
                     """,
                     (clean_name, clean_email, bool(google_login), clean_year),
                 )
                 row = cur.fetchone()
                 return dict(row) if row else None
-    except Exception:
-        return None
+    except Exception as exc:
+        logger.warning("upsert_user_on_login pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            q_email = quote(clean_email, safe="")
+            existing = _rest_request(
+                "GET",
+                f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs&email=ilike.{q_email}&limit=1",
+            )
+            if isinstance(existing, list) and existing:
+                row = existing[0]
+                if clean_name and clean_name != row.get("name"):
+                    _rest_request(
+                        "PATCH",
+                        f"users?id=eq.{quote(str(row['id']), safe='')}",
+                        {"name": clean_name},
+                    )
+                    row["name"] = clean_name
+                return dict(row)
+            created = _rest_request(
+                "POST",
+                "users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs",
+                {
+                    "name": clean_name,
+                    "email": clean_email,
+                    "google_login": bool(google_login),
+                    "year": clean_year,
+                },
+                prefer="return=representation",
+            )
+            if isinstance(created, list) and created:
+                return dict(created[0])
+        except Exception as exc:
+            logger.warning("upsert_user_on_login rest failed: %s", exc)
+    return None
 
 
 def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
@@ -213,7 +314,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if user_id:
                     cur.execute(
                         """
-                        SELECT id::text, name, email, google_login, year, terms_accepted, terms_accepted_at
+                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
                         FROM public.users
                         WHERE id = %s::uuid
                         LIMIT 1;
@@ -226,7 +327,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if email:
                     cur.execute(
                         """
-                        SELECT id::text, name, email, google_login, year, terms_accepted, terms_accepted_at
+                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
                         FROM public.users
                         WHERE LOWER(email) = LOWER(%s)
                         LIMIT 1;
@@ -236,8 +337,26 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                     row = cur.fetchone()
                     if row:
                         return dict(row)
-    except Exception:
-        return None
+    except Exception as exc:
+        logger.warning("get_profile_auth_info pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            if user_id:
+                rows = _rest_request(
+                    "GET",
+                    f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&id=eq.{quote(str(user_id), safe='')}&limit=1",
+                )
+                if isinstance(rows, list) and rows:
+                    return dict(rows[0])
+            if email:
+                rows = _rest_request(
+                    "GET",
+                    f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&email=ilike.{quote(email.strip(), safe='')}&limit=1",
+                )
+                if isinstance(rows, list) and rows:
+                    return dict(rows[0])
+        except Exception as exc:
+            logger.warning("get_profile_auth_info rest failed: %s", exc)
     return None
 
 
@@ -283,8 +402,150 @@ def mark_terms_accepted(
                         (user_id,),
                     )
         return True
-    except Exception:
-        return False
+    except Exception as exc:
+        logger.warning("mark_terms_accepted pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+
+            now_iso = datetime.now(timezone.utc).isoformat()
+            if clean_email:
+                existing = _rest_request(
+                    "GET",
+                    f"users?select=id,terms_accepted_at&email=ilike.{quote(clean_email, safe='')}&limit=1",
+                )
+                if isinstance(existing, list) and existing:
+                    row = existing[0]
+                    _rest_request(
+                        "PATCH",
+                        f"users?id=eq.{quote(str(row['id']), safe='')}",
+                        {
+                            "terms_accepted": True,
+                            "terms_accepted_at": row.get("terms_accepted_at") or now_iso,
+                            "updated_at": now_iso,
+                        },
+                    )
+                else:
+                    _rest_request(
+                        "POST",
+                        "users",
+                        {
+                            "name": clean_name,
+                            "email": clean_email,
+                            "google_login": bool(google_login),
+                            "year": max(1, min(4, int(year or 1))),
+                            "terms_accepted": True,
+                            "terms_accepted_at": now_iso,
+                        },
+                    )
+                return True
+            if user_id:
+                _rest_request(
+                    "PATCH",
+                    f"users?id=eq.{quote(str(user_id), safe='')}",
+                    {
+                        "terms_accepted": True,
+                        "terms_accepted_at": now_iso,
+                        "updated_at": now_iso,
+                    },
+                )
+                return True
+        except Exception as exc:
+            logger.warning("mark_terms_accepted rest failed: %s", exc)
+    return False
+
+
+def update_user_profile(
+    user_id: str,
+    email: str,
+    name: str,
+    year: Optional[int] = None,
+    phone: str = "",
+    college_name: str = "",
+    course: str = "",
+    branch: str = "",
+) -> Optional[dict]:
+    """Update editable user profile fields (name, year, phone, college_name, course, branch). Email stays locked."""
+    if not is_db_configured() or (not user_id and not email):
+        return None
+    clean_email = (email or "").strip().lower()
+    clean_name = (name or "").strip()[:80]
+    clean_year = max(1, min(4, int(year))) if year in (1, 2, 3, 4, "1", "2", "3", "4") else None
+    clean_phone = (phone or "").strip()[:20]
+    clean_college = (college_name or "").strip()[:120]
+    clean_course = (course or "").strip()[:80]
+    clean_branch = (branch or "").strip()[:80]
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return None
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _ensure_two_table_schema(cur)
+                if clean_email:
+                    cur.execute(
+                        """
+                        UPDATE public.users
+                        SET name = COALESCE(NULLIF(%s, ''), name),
+                            year = %s,
+                            phone = %s,
+                            college_name = %s,
+                            course = %s,
+                            branch = %s,
+                            updated_at = NOW()
+                        WHERE LOWER(email) = LOWER(%s)
+                        RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted;
+                        """,
+                        (clean_name, clean_year, clean_phone, clean_college, clean_course, clean_branch, clean_email),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE public.users
+                        SET name = COALESCE(NULLIF(%s, ''), name),
+                            year = %s,
+                            phone = %s,
+                            college_name = %s,
+                            course = %s,
+                            branch = %s,
+                            updated_at = NOW()
+                        WHERE id = %s::uuid
+                        RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted;
+                        """,
+                        (clean_name, clean_year, clean_phone, clean_college, clean_course, clean_branch, user_id),
+                    )
+                row = cur.fetchone()
+                if row:
+                    _PREFS_CACHE.pop(str(row["id"]), None)
+                    return dict(row)
+    except Exception as exc:
+        logger.warning("update_user_profile pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+
+            patch_data = {
+                "year": clean_year,
+                "phone": clean_phone,
+                "college_name": clean_college,
+                "course": clean_course,
+                "branch": clean_branch,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+            if clean_name:
+                patch_data["name"] = clean_name
+            filter_q = f"email=ilike.{quote(clean_email, safe='')}" if clean_email else f"id=eq.{quote(str(user_id), safe='')}"
+            rows = _rest_request(
+                "PATCH",
+                f"users?{filter_q}&select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted",
+                patch_data,
+                prefer="return=representation",
+            )
+            if isinstance(rows, list) and rows:
+                _PREFS_CACHE.pop(str(rows[0]["id"]), None)
+                return dict(rows[0])
+        except Exception as exc:
+            logger.warning("update_user_profile rest failed: %s", exc)
+    return None
 
 
 def save_user_preferences(user_id: str, prefs: dict) -> bool:
@@ -317,8 +578,28 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
             _PREFS_CACHE.clear()
         _PREFS_CACHE[user_id] = (time.time() + _PREFS_CACHE_TTL_S, clean_prefs)
         return True
-    except Exception:
-        return False
+    except Exception as exc:
+        logger.warning("save_user_preferences pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+
+            _rest_request(
+                "PATCH",
+                f"users?id=eq.{quote(str(user_id), safe='')}",
+                {
+                    "year": clean_prefs["selected_year"],
+                    "encrypted_prefs": encrypted,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+            )
+            if len(_PREFS_CACHE) > 500:
+                _PREFS_CACHE.clear()
+            _PREFS_CACHE[user_id] = (time.time() + _PREFS_CACHE_TTL_S, clean_prefs)
+            return True
+        except Exception as exc:
+            logger.warning("save_user_preferences rest failed: %s", exc)
+    return False
 
 
 def get_user_preferences(user_id: str) -> dict:
@@ -358,8 +639,29 @@ def get_user_preferences(user_id: str) -> dict:
                     _PREFS_CACHE.clear()
                 _PREFS_CACHE[user_id] = (now + _PREFS_CACHE_TTL_S, result)
                 return dict(result)
-    except Exception:
-        return default_prefs
+    except Exception as exc:
+        logger.warning("get_user_preferences pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request(
+                "GET",
+                f"users?select=year,encrypted_prefs&id=eq.{quote(str(user_id), safe='')}&limit=1",
+            )
+            if isinstance(rows, list) and rows:
+                row = rows[0]
+                dec = decrypt_payload(row.get("encrypted_prefs") or "")
+                result = {
+                    "light_theme": bool(dec.get("light_theme", False)) if dec else False,
+                    "minimal_mode": bool(dec.get("minimal_mode", False)) if dec else False,
+                    "selected_year": int((dec.get("selected_year") if dec else None) or row.get("year") or 1),
+                }
+                if len(_PREFS_CACHE) > 500:
+                    _PREFS_CACHE.clear()
+                _PREFS_CACHE[user_id] = (now + _PREFS_CACHE_TTL_S, result)
+                return dict(result)
+        except Exception as exc:
+            logger.warning("get_user_preferences rest failed: %s", exc)
+    return default_prefs
 
 
 def archive_deleted_user(

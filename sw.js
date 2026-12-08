@@ -1,7 +1,7 @@
-const CACHE_NAME = "btechx-lite-v28";
+const CACHE_NAME = "btechx-lite-v30";
 const PRECACHE_URLS = [
   "/styles.css?v=25.2",
-  "/assets/js/nav.js?v=25.2",
+  "/assets/js/nav.js?v=25.4",
   "/images/dlm.png",
   "/logo.png?v=8",
 ];
@@ -10,6 +10,7 @@ const PROTECTED_PATHS = [
   "/paper.html",
   "/articles.html",
   "/settings.html",
+  "/profile.html",
   "/video-viewer.html",
 ];
 

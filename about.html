@@ -1093,7 +1093,7 @@
 
       .ai-burst-item .ai-role {
         margin: 8px 0 0;
-        min-height: 4.95em;
+        min-height: 8.5em;
         font-size: 13px;
         line-height: 1.65;
         color: rgba(255, 255, 255, 0.74);
@@ -1858,10 +1858,19 @@
               const roleEl = item.querySelector(".ai-role");
               const nameText = nameEl ? nameEl.textContent.trim() : "";
               const roleText = roleEl ? roleEl.textContent.trim() : "";
+              if (nameEl && nameEl.offsetHeight) {
+                nameEl.style.minHeight = nameEl.offsetHeight + "px";
+              }
+              if (roleEl && roleEl.offsetHeight) {
+                roleEl.style.minHeight = roleEl.offsetHeight + "px";
+              }
               if (nameEl) nameEl.textContent = "";
               if (roleEl) roleEl.textContent = "";
               return { nameEl, roleEl, nameText, roleText };
             });
+            if (grid && grid.offsetHeight) {
+              grid.style.minHeight = grid.offsetHeight + "px";
+            }
 
             hero.classList.add("is-living");
             requestAnimationFrame(() => {
@@ -2117,7 +2126,7 @@
     <button class="back-to-top" id="backToTop" title="Back to top">
       <i class="fas fa-chevron-up"></i>
     </button>
-    <script src="assets/js/nav.js?v=25.2"></script>
+    <script src="assets/js/nav.js?v=25.4"></script>
     <script src="assets/js/pdf-modal.js?v=19.6"></script>
     <script src="assets/js/version-check.js?v=16.7"></script>
   </body>

@@ -29,6 +29,7 @@
     { "src": "/articles\\.html", "dest": "api/index.py" },
     { "src": "/video-viewer\\.html", "dest": "api/index.py" },
     { "src": "/settings\\.html", "dest": "api/index.py" },
+    { "src": "/profile\\.html", "dest": "api/index.py" },
     { "src": "/assets/js/articles-data\\.js", "dest": "api/index.py" },
     { "src": "/Data/Questions/(.*)", "dest": "api/index.py" },
     { "src": "/Data/Subjects/(.*)", "dest": "api/index.py" },

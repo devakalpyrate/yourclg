@@ -5,11 +5,12 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set
 from urllib.parse import quote
 
-from fastapi import APIRouter, Cookie, HTTPException
+from fastapi import APIRouter, Cookie, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.auth import verify_access_token
 from backend.config import BASE_DIR
+from backend.rate_limit import check_rate_limit
 
 router = APIRouter(prefix="/api/paper", tags=["paper"])
 
@@ -464,6 +465,7 @@ def _build_set_html(
 @router.post("/generate")
 def generate_paper_sets(
     payload: GeneratePaperRequest,
+    request: Request,
     btechx_token: Optional[str] = Cookie(default=None),
     btechx_session: Optional[str] = Cookie(default=None),
     btechx_refresh: Optional[str] = Cookie(default=None),
@@ -471,6 +473,13 @@ def generate_paper_sets(
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
+    check_rate_limit(
+        request,
+        "paper_generate",
+        limit=15,
+        window_s=60,
+        subject=str(user.get("id") or user.get("email") or ""),
+    )
 
     subject_key = payload.subject_key.strip().lower()
     exam_mode = payload.exam_mode.strip().lower()

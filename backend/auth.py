@@ -39,8 +39,10 @@ from backend.db import (
     get_user_preferences,
     mark_terms_accepted,
     save_user_preferences,
+    update_user_profile,
     upsert_user_on_login,
 )
+from backend.rate_limit import check_rate_limit as _check_rate_limit
 from backend.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -56,24 +58,9 @@ LOCAL_DELETED_USERS_FILE = (
     else BASE_DIR / "backend" / ".deleted_users.json"
 )
 TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
-_RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
 _TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
 _TOKEN_CACHE_TTL_S = 60.0
 _LOCAL_OTPS: dict[str, tuple[str, float]] = {}
-
-
-def _check_rate_limit(request: Request, action: str, limit: int = 10, window_s: int = 60) -> None:
-    ip = request.client.host if request.client else "unknown"
-    key = f"{action}:{ip}"
-    now = time.time()
-    recent = [t for t in _RATE_BUCKETS[key] if now - t < window_s]
-    if len(recent) >= limit:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many attempts. Please wait a minute and try again.",
-        )
-    recent.append(now)
-    _RATE_BUCKETS[key] = recent
 
 
 def verify_access_token(
@@ -90,7 +77,11 @@ def verify_access_token(
                 "id": session_payload.get("id", ""),
                 "name": session_payload.get("name", ""),
                 "email": session_payload.get("email", ""),
-                "year": session_payload.get("year", 1),
+                "phone": session_payload.get("phone", ""),
+                "college_name": session_payload.get("college_name", ""),
+                "course": session_payload.get("course", ""),
+                "branch": session_payload.get("branch", ""),
+                "year": session_payload.get("year"),
                 "provider": provider,
                 "login_method": session_payload.get("login_method", provider),
                 "can_change_password": can_change,
@@ -135,6 +126,7 @@ def verify_access_token(
                         "login_method": provider,
                         "can_change_password": can_change,
                         "password_status": pw_status,
+                        "terms_accepted": bool(prof.get("terms_accepted", False)) if prof else False,
                     }
                     if len(_TOKEN_CACHE) > 500:
                         _TOKEN_CACHE.clear()
@@ -150,6 +142,8 @@ def verify_access_token(
                     "name": payload.get("name", ""),
                     "email": payload.get("email", ""),
                     "year": payload.get("year", 1),
+                    "provider": payload.get("provider", "email"),
+                    "terms_accepted": bool(payload.get("terms_accepted", False)),
                 }
 
     if refresh_cookie:
@@ -196,6 +190,15 @@ class PreferencesRequest(BaseModel):
 class DeleteAccountRequest(BaseModel):
     confirm_text: str = Field(default="", max_length=20)
     reason: str = Field(default="", max_length=300)
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    year: Optional[int] = Field(default=None, ge=1, le=4)
+    phone: str = Field(default="", max_length=20)
+    college_name: str = Field(default="", max_length=120)
+    course: str = Field(default="", max_length=80)
+    branch: str = Field(default="", max_length=80)
 
 
 def _normalize_email(email: str) -> str:
@@ -505,13 +508,21 @@ def verify_email_otp(
     response.delete_cookie(key="btechx_otp_challenge", path="/")
 
     name = email.split("@")[0] if email else "Student"
-    year_val = int(payload.year or 1)
+    year_val = int(payload.year) if payload.year in (1, 2, 3, 4) else None
 
     db_user = upsert_user_on_login(email, name, google_login=False, year=year_val)
+    phone_val = ""
+    college_val = ""
+    course_val = ""
+    branch_val = ""
     if db_user:
         uid = str(db_user["id"])
         name = str(db_user.get("name") or name)
-        year_val = int(db_user.get("year") or year_val)
+        year_val = int(db_user["year"]) if db_user.get("year") in (1, 2, 3, 4) else None
+        phone_val = str(db_user.get("phone") or "")
+        college_val = str(db_user.get("college_name") or "")
+        course_val = str(db_user.get("course") or "")
+        branch_val = str(db_user.get("branch") or "")
         google_login = bool(db_user.get("google_login", False))
         terms_accepted = bool(db_user.get("terms_accepted", False))
     else:
@@ -520,7 +531,11 @@ def verify_email_otp(
         if local_rec:
             uid = str(local_rec.get("id") or uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
             name = str(local_rec.get("name") or name)
-            year_val = int(local_rec.get("year") or year_val)
+            year_val = int(local_rec["year"]) if local_rec.get("year") in (1, 2, 3, 4) else None
+            phone_val = str(local_rec.get("phone") or "")
+            college_val = str(local_rec.get("college_name") or "")
+            course_val = str(local_rec.get("course") or "")
+            branch_val = str(local_rec.get("branch") or "")
             google_login = bool(local_rec.get("google_login", local_rec.get("provider") == "google"))
             terms_accepted = bool(local_rec.get("terms_accepted", False))
         else:
@@ -532,6 +547,10 @@ def verify_email_otp(
                 "name": name,
                 "email": email,
                 "year": year_val,
+                "phone": "",
+                "college_name": "",
+                "course": "",
+                "branch": "",
                 "google_login": google_login,
                 "provider": "otp",
                 "password_status": "Email OTP",
@@ -549,6 +568,10 @@ def verify_email_otp(
         "id": uid,
         "name": name,
         "email": email,
+        "phone": phone_val,
+        "college_name": college_val,
+        "course": course_val,
+        "branch": branch_val,
         "year": year_val,
         "provider": origin_provider,
         "google_login": google_login,
@@ -570,21 +593,48 @@ def verify_email_otp(
 
 @router.get("/me")
 def me(
+    request: Request,
     response: Response,
     authorization: Optional[str] = Header(default=None),
     btechx_token: Optional[str] = Cookie(default=None),
     btechx_session: Optional[str] = Cookie(default=None),
     btechx_refresh: Optional[str] = Cookie(default=None),
 ):
+    _check_rate_limit(request, "auth_me", limit=60, window_s=60)
     token = _extract_token(authorization, btechx_token)
     user_data = verify_access_token(token, btechx_session, btechx_refresh)
     if not user_data:
         raise HTTPException(status_code=401, detail="Session expired or invalid.")
 
+    email_str = str(user_data.get("email", "")).strip().lower()
+    uid_str = str(user_data.get("id", ""))
+    local_rec = _load_local_users().get(email_str) if email_str else None
+    prof = get_profile_auth_info(email_str, uid_str) if email_str else None
+    if prof:
+        if prof.get("id"):
+            user_data["id"] = str(prof["id"])
+        if prof.get("name"):
+            user_data["name"] = str(prof["name"])
+        user_data["year"] = int(prof["year"]) if prof.get("year") in (1, 2, 3, 4) else None
+        user_data["phone"] = str(prof.get("phone") or user_data.get("phone") or "")
+        user_data["college_name"] = str(prof.get("college_name") or user_data.get("college_name") or "")
+        user_data["course"] = str(prof.get("course") or user_data.get("course") or "")
+        user_data["branch"] = str(prof.get("branch") or user_data.get("branch") or "")
+        if prof.get("terms_accepted"):
+            user_data["terms_accepted"] = True
+    elif local_rec:
+        user_data["phone"] = str(local_rec.get("phone") or user_data.get("phone") or "")
+        user_data["college_name"] = str(local_rec.get("college_name") or user_data.get("college_name") or "")
+        user_data["course"] = str(local_rec.get("course") or user_data.get("course") or "")
+        user_data["branch"] = str(local_rec.get("branch") or user_data.get("branch") or "")
+        if "year" in local_rec:
+            user_data["year"] = int(local_rec["year"]) if local_rec.get("year") in (1, 2, 3, 4) else None
+        if local_rec.get("terms_accepted"):
+            user_data["terms_accepted"] = True
+
     # Sliding renewal: keep extending the 365-day Session ID on every visit
     _set_auth_cookie(response, token or "", user_data)
     prefs = get_user_preferences(str(user_data.get("id", "")))
-    local_rec = _load_local_users().get(str(user_data.get("email", "")).strip().lower())
     if local_rec and isinstance(local_rec.get("preferences"), dict):
         prefs = {**prefs, **local_rec["preferences"]}
 
@@ -648,8 +698,101 @@ def update_preferences(
     return {"ok": True, "preferences": updated}
 
 
+@router.post("/profile")
+def update_profile(
+    payload: ProfileUpdateRequest,
+    request: Request,
+    response: Response,
+    authorization: Optional[str] = Header(default=None),
+    btechx_token: Optional[str] = Cookie(default=None),
+    btechx_session: Optional[str] = Cookie(default=None),
+    btechx_refresh: Optional[str] = Cookie(default=None),
+):
+    _check_rate_limit(request, "profile_update", limit=15, window_s=60)
+    token = _extract_token(authorization, btechx_token)
+    user_data = verify_access_token(token, btechx_session, btechx_refresh)
+    if not user_data or not user_data.get("email"):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    clean_name = payload.name.strip()[:80]
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Full name cannot be empty.")
+
+    clean_phone = payload.phone.strip()[:20]
+    if clean_phone and not re.fullmatch(r"[0-9+\-\s()]{7,20}", clean_phone):
+        raise HTTPException(status_code=400, detail="Please enter a valid phone number.")
+
+    clean_college = payload.college_name.strip()[:120]
+    clean_course = payload.course.strip()[:80]
+    clean_branch = payload.branch.strip()[:80]
+    clean_year = max(1, min(4, int(payload.year))) if payload.year in (1, 2, 3, 4) else None
+    uid = str(user_data.get("id", ""))
+    email = str(user_data.get("email", "")).strip().lower()
+
+    db_row = update_user_profile(
+        user_id=uid,
+        email=email,
+        name=clean_name,
+        year=clean_year,
+        phone=clean_phone,
+        college_name=clean_college,
+        course=clean_course,
+        branch=clean_branch,
+    )
+
+    users = _load_local_users()
+    if email not in users:
+        users[email] = {
+            "id": uid,
+            "name": clean_name,
+            "email": email,
+            "year": clean_year,
+            "google_login": bool(user_data.get("google_login", False)),
+            "provider": user_data.get("provider", "google"),
+            "terms_accepted": bool(user_data.get("terms_accepted", False)),
+        }
+    users[email]["name"] = clean_name
+    users[email]["year"] = clean_year
+    users[email]["phone"] = clean_phone
+    users[email]["college_name"] = clean_college
+    users[email]["course"] = clean_course
+    users[email]["branch"] = clean_branch
+    try:
+        _save_local_users(users)
+    except Exception:
+        pass
+
+    if clean_year is not None:
+        current_prefs = get_user_preferences(uid)
+        current_prefs["selected_year"] = clean_year
+        save_user_preferences(uid, current_prefs)
+
+    updated_user = dict(user_data)
+    updated_user["name"] = (db_row or {}).get("name") or clean_name
+    raw_yr = (db_row or {}).get("year") if db_row is not None else clean_year
+    updated_user["year"] = int(raw_yr) if raw_yr in (1, 2, 3, 4) else None
+    updated_user["phone"] = (db_row or {}).get("phone") if db_row is not None else clean_phone
+    updated_user["college_name"] = (db_row or {}).get("college_name") if db_row is not None else clean_college
+    updated_user["course"] = (db_row or {}).get("course") if db_row is not None else clean_course
+    updated_user["branch"] = (db_row or {}).get("branch") if db_row is not None else clean_branch
+    new_session_token = _create_local_token(updated_user)
+    _set_auth_cookie(response, token or new_session_token, updated_user)
+    if token:
+        _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
+            time.time() + _TOKEN_CACHE_TTL_S,
+            updated_user,
+        )
+    return {
+        "ok": True,
+        "db_saved": db_row is not None,
+        "user": updated_user,
+        "message": "Profile updated successfully.",
+    }
+
+
 @router.post("/logout")
-def logout(response: Response):
+def logout(request: Request, response: Response):
+    _check_rate_limit(request, "auth_logout", limit=20, window_s=60)
     response.delete_cookie(key="btechx_token", path="/")
     response.delete_cookie(key="btechx_session", path="/")
     response.delete_cookie(key="btechx_refresh", path="/")
@@ -674,6 +817,7 @@ def _sanitize_next_target(raw_next: str) -> str:
 
 @router.get("/google")
 def google_oauth_url(request: Request, response: Response, next: str = ""):
+    _check_rate_limit(request, "google_oauth", limit=20, window_s=60)
     if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
         base_url = _get_public_base_url(request)
         redirect_uri = f"{base_url}/api/auth/google/callback"
@@ -722,6 +866,7 @@ def google_oauth_callback(
     error: str = "",
     btechx_oauth_state: Optional[str] = Cookie(default=None),
 ):
+    _check_rate_limit(request, "google_callback", limit=20, window_s=60)
     if error or not code or not state or not btechx_oauth_state:
         resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
         resp.delete_cookie(key="btechx_oauth_state", path="/")
@@ -778,11 +923,19 @@ def google_oauth_callback(
         return resp
 
     name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
-    db_user = upsert_user_on_login(email, name, google_login=True, year=1)
+    db_user = upsert_user_on_login(email, name, google_login=True, year=None)
+    phone_val = ""
+    college_val = ""
+    course_val = ""
+    branch_val = ""
     if db_user:
         uid = str(db_user["id"])
         name = str(db_user.get("name") or name)
-        year_val = int(db_user.get("year") or 1)
+        year_val = int(db_user["year"]) if db_user.get("year") in (1, 2, 3, 4) else None
+        phone_val = str(db_user.get("phone") or "")
+        college_val = str(db_user.get("college_name") or "")
+        course_val = str(db_user.get("course") or "")
+        branch_val = str(db_user.get("branch") or "")
         google_login = bool(db_user.get("google_login", True))
         terms_accepted = bool(db_user.get("terms_accepted", False))
     else:
@@ -791,19 +944,27 @@ def google_oauth_callback(
         if local_rec:
             uid = str(local_rec.get("id") or uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
             name = str(local_rec.get("name") or name)
-            year_val = int(local_rec.get("year") or 1)
+            year_val = int(local_rec["year"]) if local_rec.get("year") in (1, 2, 3, 4) else None
+            phone_val = str(local_rec.get("phone") or "")
+            college_val = str(local_rec.get("college_name") or "")
+            course_val = str(local_rec.get("course") or "")
+            branch_val = str(local_rec.get("branch") or "")
             google_login = bool(local_rec.get("google_login", local_rec.get("provider") == "google"))
             terms_accepted = bool(local_rec.get("terms_accepted", False))
         else:
             uid = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"btechx:{email}"))
-            year_val = 1
+            year_val = None
             google_login = True
             terms_accepted = False
             users[email] = {
                 "id": uid,
                 "name": name,
                 "email": email,
-                "year": year_val,
+                "year": None,
+                "phone": "",
+                "college_name": "",
+                "course": "",
+                "branch": "",
                 "google_login": google_login,
                 "provider": "google",
                 "terms_accepted": False,
@@ -819,6 +980,10 @@ def google_oauth_callback(
         "id": uid,
         "name": name,
         "email": email,
+        "phone": phone_val,
+        "college_name": college_val,
+        "course": course_val,
+        "branch": branch_val,
         "year": year_val,
         "provider": origin_provider,
         "google_login": google_login,
@@ -847,6 +1012,7 @@ def oauth_session(
     response: Response,
     background_tasks: BackgroundTasks,
 ):
+    _check_rate_limit(request, "oauth_session", limit=15, window_s=60)
     sb = get_supabase_client()
     if sb is None:
         raise HTTPException(status_code=503, detail="Supabase is not configured.")
@@ -938,23 +1104,41 @@ def accept_terms(
     year = int(user.get("year") or 1)
     provider = str(user.get("provider", "google")).lower()
 
-    mark_terms_accepted(uid, email, name, year, google_login=(provider == "google"))
+    db_saved = mark_terms_accepted(uid, email, name, year, google_login=(provider == "google"))
 
     users = _load_local_users()
-    if email in users:
-        users[email]["terms_accepted"] = True
-        users[email]["terms_accepted_at"] = int(time.time())
+    if email not in users:
+        users[email] = {
+            "id": uid,
+            "name": name,
+            "email": email,
+            "year": year,
+            "google_login": provider == "google",
+            "provider": provider,
+        }
+    users[email]["terms_accepted"] = True
+    users[email]["terms_accepted_at"] = int(time.time())
+    try:
         _save_local_users(users)
+    except Exception:
+        pass
 
     updated_user = dict(user)
     updated_user["terms_accepted"] = True
-    _set_auth_cookie(response, token or "", updated_user)
+    new_session_token = _create_local_token(updated_user)
+    _set_auth_cookie(response, token or new_session_token, updated_user)
     if token:
         _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
             time.time() + _TOKEN_CACHE_TTL_S,
             updated_user,
         )
-    return {"ok": True, "terms_accepted": True}
+    return {
+        "ok": True,
+        "terms_accepted": True,
+        "db_saved": db_saved,
+        "user": updated_user,
+        "access_token": new_session_token,
+    }
 
 
 @router.post("/delete-account")

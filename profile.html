@@ -1,0 +1,1435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile &amp; Settings | BTechX</title>
+    <meta
+      name="description"
+      content="Manage your BTechX account, appearance, study preferences, and security."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css?v=25.2" />
+    <style>html:not(.btechx-authed) .navbar-links a[href*="paper.html"],html:not(.btechx-authed) .navbar-links a[href*="articles.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"]{display:none!important}</style>
+    <script>try{if(localStorage.getItem("btechx_user")&&localStorage.getItem("btechx_access_token")&&localStorage.getItem("btechx_guest")!=="1")document.documentElement.classList.add("btechx-authed");}catch(e){}</script>
+    <link rel="icon" type="image/png" href="logo.png?v=7" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden;
+        background: #000000;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Navbar zero-overlap flex header (matches paper.html) */
+      .navbar {
+        position: relative !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        z-index: 1000 !important;
+        background: rgba(8, 8, 12, 0.78) !important;
+        backdrop-filter: blur(16px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding: 14px 0 !important;
+        flex-shrink: 0 !important;
+      }
+
+      .settings-shell {
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+
+      /* Full-bleed ChatGPT / Model Paper style workspace */
+      .settings-layout {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        width: 100%;
+        overflow: hidden;
+        background: #000000;
+      }
+
+      /* Docked Left Sidebar (Pure Black, Always Open on Desktop) */
+      .profile-sidebar {
+        position: relative;
+        width: 280px;
+        min-width: 280px;
+        max-width: 280px;
+        height: 100%;
+        background: #000000;
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        z-index: 40;
+        overflow: hidden;
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .profile-sidebar-header {
+        padding: 14px 14px 12px;
+        border-bottom: 1px solid #1f1f23;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .sidebar-brand-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 0.96rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .sidebar-brand-back i {
+        font-size: 0.82rem;
+        color: #a1a1aa;
+      }
+
+      .sidebar-brand-back:hover i {
+        color: #ffffff;
+      }
+
+      .settings-user-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 0.72rem;
+        color: #d4d4d8;
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .settings-user-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4ade80;
+        flex-shrink: 0;
+      }
+
+      .settings-nav-boxes {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 10px;
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .settings-nav-boxes::-webkit-scrollbar {
+        display: none;
+      }
+
+      .settings-nav-box {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #b4b4bc;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition:
+          border-color 0.16s ease,
+          background 0.16s ease,
+          color 0.16s ease;
+      }
+
+      .settings-nav-box:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+
+      .settings-nav-box.active {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+      }
+
+      .profile-main {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        overflow-y: auto;
+        padding: 24px 36px 24px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .mobile-profile-bar {
+        display: none;
+      }
+
+      .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        z-index: 35;
+      }
+
+      .sidebar-backdrop.active {
+        display: block;
+      }
+
+      @media (max-width: 768px) {
+        .profile-sidebar {
+          position: fixed;
+          top: 56px;
+          bottom: 0;
+          left: 0;
+          height: auto;
+          z-index: 45;
+          transform: translateX(0);
+        }
+        .profile-sidebar.collapsed {
+          transform: translateX(-100%);
+        }
+        .profile-main {
+          padding: 14px 16px 28px;
+        }
+        .mobile-profile-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding-bottom: 12px;
+          margin-bottom: 14px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .mobile-menu-trigger {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 12px;
+          border-radius: 9px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(255, 255, 255, 0.05);
+          color: #ffffff;
+          font-family: inherit;
+          font-size: 0.84rem;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .mobile-home-link {
+          color: #a1a1aa;
+          text-decoration: none;
+          font-size: 0.84rem;
+          font-weight: 600;
+        }
+        .account-actions-row {
+          flex-direction: column;
+        }
+        .profile-save-btn,
+        .account-action-btn {
+          width: 100%;
+        }
+      }
+
+      .settings-nav-box.danger-box {
+        border-color: rgba(248, 113, 113, 0.22);
+        background: rgba(248, 113, 113, 0.04);
+      }
+
+      .settings-nav-box.danger-box:hover {
+        border-color: rgba(248, 113, 113, 0.45);
+        background: rgba(248, 113, 113, 0.08);
+      }
+
+      .settings-nav-box.danger-box.active {
+        border-color: #f87171;
+        background: rgba(248, 113, 113, 0.12);
+      }
+
+      .nav-box-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.92rem;
+        flex-shrink: 0;
+        color: #e4e4e7;
+      }
+
+      .settings-nav-box.active .nav-box-icon {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
+      .settings-nav-box.danger-box .nav-box-icon {
+        border-color: rgba(248, 113, 113, 0.3);
+        background: rgba(248, 113, 113, 0.1);
+        color: #fca5a5;
+      }
+
+      .settings-nav-box.danger-box.active .nav-box-icon {
+        background: #ef4444;
+        color: #ffffff;
+        border-color: #ef4444;
+      }
+
+      .nav-box-text {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .nav-box-text strong {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+
+      .nav-box-text span {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.75rem;
+        color: #a1a1aa;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .nav-box-chevron {
+        font-size: 0.74rem;
+        color: #71717a;
+        opacity: 0;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+
+      .settings-nav-box.active .nav-box-chevron {
+        opacity: 1;
+        color: #ffffff;
+      }
+
+      /* Right Content Area — open, no outer box */
+      .settings-content-panel {
+        border-radius: 0;
+        border: none;
+        background: transparent;
+        padding: 0;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        box-sizing: border-box;
+        width: 100%;
+      }
+
+      .settings-panel {
+        display: none;
+        animation: panelFade 0.2s ease;
+      }
+
+      .settings-panel.active {
+        display: block;
+      }
+
+      @keyframes panelFade {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .panel-header {
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .panel-header h2 {
+        margin: 0 0 6px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .panel-header p {
+        margin: 0;
+        font-size: 0.86rem;
+        color: #a1a1aa;
+        line-height: 1.55;
+      }
+
+      /* Account info grid */
+      .account-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .account-stat-card {
+        padding: 15px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .account-stat-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #71717a;
+        margin-bottom: 6px;
+      }
+
+      .account-stat-value {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #ffffff;
+        word-break: break-word;
+      }
+
+      .provider-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+
+      .provider-badge.google {
+        border-color: rgba(96, 165, 250, 0.35);
+        background: rgba(59, 130, 246, 0.12);
+        color: #93c5fd;
+      }
+
+      /* Toggle Rows */
+      .pref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 16px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .pref-row:last-of-type {
+        border-bottom: none;
+      }
+
+      .pref-info strong {
+        display: block;
+        font-size: 0.95rem;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+
+      .pref-info span {
+        display: block;
+        font-size: 0.83rem;
+        color: #a1a1aa;
+        line-height: 1.5;
+      }
+
+      .switch-btn {
+        position: relative;
+        width: 50px;
+        height: 28px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.08);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.22s ease, border-color 0.22s ease;
+      }
+
+      .switch-btn::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #a1a1aa;
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background 0.22s ease;
+      }
+
+      .switch-btn[aria-checked="true"] {
+        background: #ffffff;
+        border-color: #ffffff;
+      }
+
+      .switch-btn[aria-checked="true"]::after {
+        transform: translateX(22px);
+        background: #09090b;
+      }
+
+      /* Study Year Selector */
+      .year-selector-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .year-chip {
+        padding: 12px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        color: #d4d4d8;
+        font-family: inherit;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        transition: border-color 0.18s ease, background 0.18s ease;
+      }
+
+      .year-chip:hover {
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+
+      .year-chip.active {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
+      .settings-status {
+        margin-top: 16px;
+        font-size: 0.83rem;
+        color: #86efac;
+        min-height: 20px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .settings-status.visible {
+        opacity: 1;
+      }
+
+      .settings-note {
+        margin-top: 18px;
+        padding: 13px 15px;
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.03);
+        font-size: 0.82rem;
+        color: #a1a1aa;
+        line-height: 1.55;
+        border-radius: 0 10px 10px 0;
+      }
+
+      /* Password Form & Google Notice */
+      .pw-form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        max-width: 440px;
+      }
+
+      .pw-field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #d4d4d8;
+      }
+
+      .pw-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .pw-field input,
+      .danger-field input,
+      .danger-field select {
+        width: 100%;
+        padding: 11px 40px 11px 14px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.92rem;
+        outline: none;
+        transition: border-color 0.2s ease;
+      }
+
+      .danger-field input,
+      .danger-field select {
+        padding-right: 14px;
+      }
+
+      .danger-field select option {
+        background: #121216;
+        color: #ffffff;
+      }
+
+      .pw-field input:focus,
+      .danger-field input:focus,
+      .danger-field select:focus {
+        border-color: rgba(255, 255, 255, 0.6);
+      }
+
+      .pw-eye-btn {
+        position: absolute;
+        right: 10px;
+        background: transparent;
+        border: 0;
+        color: #a1a1aa;
+        cursor: pointer;
+        padding: 4px 6px;
+        font-size: 0.88rem;
+      }
+
+      .pw-eye-btn:hover {
+        color: #ffffff;
+      }
+
+      .pw-submit-btn {
+        align-self: flex-start;
+        padding: 11px 22px;
+        border: 0;
+        border-radius: 11px;
+        background: #ffffff;
+        color: #09090b;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+      }
+
+      .pw-submit-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .pw-msg,
+      .danger-msg {
+        font-size: 0.84rem;
+        line-height: 1.45;
+        display: none;
+      }
+
+      .pw-msg.error,
+      .danger-msg.error {
+        display: block;
+        color: #fca5a5;
+      }
+
+      .pw-msg.success,
+      .danger-msg.success {
+        display: block;
+        color: #86efac;
+      }
+
+      .google-pw-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 14px;
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        background: rgba(59, 130, 246, 0.08);
+      }
+
+      .google-pw-notice-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: rgba(59, 130, 246, 0.16);
+        color: #93c5fd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+      }
+
+      .google-pw-notice h3 {
+        margin: 0 0 6px;
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .google-pw-notice p {
+        margin: 0;
+        font-size: 0.86rem;
+        color: #d4d4d8;
+        line-height: 1.55;
+      }
+
+      /* Danger Zone */
+      .danger-warning-box {
+        padding: 16px 18px;
+        border-radius: 13px;
+        border: 1px solid rgba(248, 113, 113, 0.28);
+        background: rgba(248, 113, 113, 0.07);
+        margin-bottom: 18px;
+      }
+
+      .danger-warning-box strong {
+        display: block;
+        color: #fca5a5;
+        font-size: 0.92rem;
+        margin-bottom: 6px;
+      }
+
+      .danger-warning-box p {
+        margin: 0;
+        font-size: 0.83rem;
+        color: #d4d4d8;
+        line-height: 1.55;
+      }
+
+      .danger-form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 440px;
+      }
+
+      .danger-field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #d4d4d8;
+      }
+
+      .danger-delete-btn {
+        align-self: flex-start;
+        padding: 11px 22px;
+        border: 1px solid rgba(248, 113, 113, 0.45);
+        border-radius: 11px;
+        background: #dc2626;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, opacity 0.2s ease;
+      }
+
+      .danger-delete-btn:hover {
+        background: #b91c1c;
+      }
+
+      .danger-delete-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      @media (max-width: 768px) {
+        .profile-field input,
+        .danger-field input,
+        .danger-field select {
+          font-size: 16px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .danger-delete-btn {
+          width: 100%;
+          text-align: center;
+        }
+      }
+
+      .account-actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .account-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 18px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease;
+      }
+      .account-action-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.34);
+      }
+      .account-action-btn.signout {
+        border-color: rgba(248, 113, 113, 0.35);
+        color: #fecaca;
+        background: rgba(248, 113, 113, 0.08);
+      }
+      .account-action-btn.signout:hover {
+        background: rgba(248, 113, 113, 0.16);
+        border-color: rgba(248, 113, 113, 0.55);
+      }
+      .profile-edit-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 6px;
+      }
+      .profile-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .profile-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .profile-field.full {
+        grid-column: 1 / -1;
+      }
+      .profile-field label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #a1a1aa;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .profile-lock-tag {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #71717a;
+      }
+      .profile-field input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.9rem;
+        box-sizing: border-box;
+        transition: border-color 0.18s ease, background 0.18s ease;
+      }
+      .profile-field input:focus {
+        outline: none;
+        border-color: rgba(255, 255, 255, 0.55);
+        background: rgba(255, 255, 255, 0.07);
+      }
+      .profile-field input[readonly] {
+        opacity: 0.68;
+        cursor: not-allowed;
+        border-style: dashed;
+      }
+      .year-num-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .year-num-btn {
+        padding: 10px 0;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+        color: #d4d4d8;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      }
+      .year-num-btn:hover {
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+      .year-num-btn.active {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+      .profile-save-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 20px;
+        border-radius: 10px;
+        border: 1px solid #ffffff;
+        background: #ffffff;
+        color: #09090b;
+        font-family: inherit;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: opacity 0.18s ease;
+      }
+      .profile-save-btn:hover {
+        opacity: 0.92;
+      }
+      .profile-save-btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      @media (max-width: 640px) {
+        .profile-form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <div class="navbar-brand">
+          <button
+            class="apps-launcher-btn mobile-apps-btn"
+            id="mobileAppsLauncherBtn"
+            type="button"
+            title="Apps"
+            aria-label="Apps"
+          >
+            <span class="apps-icon-stack">
+              <svg
+                class="apps-matrix-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="2.5" cy="2.5" r="1.6"></circle>
+                <circle cx="8" cy="2.5" r="1.6"></circle>
+                <circle cx="13.5" cy="2.5" r="1.6"></circle>
+                <circle cx="2.5" cy="8" r="1.6"></circle>
+                <circle cx="8" cy="8" r="1.6"></circle>
+                <circle cx="13.5" cy="8" r="1.6"></circle>
+                <circle cx="2.5" cy="13.5" r="1.6"></circle>
+                <circle cx="8" cy="13.5" r="1.6"></circle>
+                <circle cx="13.5" cy="13.5" r="1.6"></circle>
+              </svg>
+            </span>
+          </button>
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
+            <span class="logo-text">BTechX</span>
+          </a>
+        </div>
+        <div class="navbar-links">
+          <a href="index.html">Home</a>
+          <a href="index.html#subjects">Subjects</a>
+          <a href="syllabus.html">Syllabus</a>
+          <a href="paper.html">Model Paper</a>
+          <a href="articles.html">Articles</a>
+          <a href="about.html">About &amp; Contact</a>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+      <div class="mobile-menu-panel">
+        <button class="mobile-menu-close" id="closeMenu" aria-label="Close menu">
+          <i class="fas fa-times"></i>
+        </button>
+        <a href="index.html">Home</a>
+        <a href="index.html#subjects">Subjects</a>
+        <a href="syllabus.html">Syllabus</a>
+        <a href="paper.html">Model Paper</a>
+        <a href="articles.html">Articles</a>
+        <a href="about.html">About &amp; Contact</a>
+      </div>
+    </div>
+
+    <main class="settings-shell">
+      <div class="settings-layout">
+        <div class="sidebar-backdrop" id="profileSidebarBackdrop"></div>
+
+        <aside class="profile-sidebar" id="profileSidebar" aria-label="Profile & Settings Sections">
+          <div class="settings-nav-boxes" style="padding-top: 18px;">
+            <button type="button" class="settings-nav-box active" data-tab="account">
+              <span class="nav-box-icon"><i class="fas fa-user"></i></span>
+              <span class="nav-box-text">
+                <strong>Account &amp; Study</strong>
+                <span>Name, year, course &amp; branch</span>
+              </span>
+              <i class="fas fa-chevron-right nav-box-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-nav-box" data-tab="appearance">
+              <span class="nav-box-icon"><i class="fas fa-palette"></i></span>
+              <span class="nav-box-text">
+                <strong>Appearance &amp; Theme</strong>
+                <span>Light mode &amp; minimal view</span>
+              </span>
+              <i class="fas fa-chevron-right nav-box-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-nav-box danger-box" data-tab="danger">
+              <span class="nav-box-icon"><i class="fas fa-trash-alt"></i></span>
+              <span class="nav-box-text">
+                <strong>Delete Account</strong>
+                <span>Archive &amp; deactivate</span>
+              </span>
+              <i class="fas fa-chevron-right nav-box-chevron"></i>
+            </button>
+          </div>
+        </aside>
+
+        <div class="profile-main">
+          <div class="mobile-profile-bar">
+            <button type="button" class="mobile-menu-trigger" id="mobileSidebarOpenBtn">
+              <i class="fas fa-bars"></i>
+              <span>Settings</span>
+            </button>
+            <a href="index.html" class="mobile-home-link"><i class="fas fa-arrow-left"></i> Home</a>
+          </div>
+          <section class="settings-content-panel" style="max-width: 760px;">
+          <div class="settings-panel active" id="panel-account">
+            <div class="panel-header">
+              <div>
+                <h2>Account &amp; Study Profile</h2>
+                <p>Update your name, year (1–4), course, branch, and optional contact info. Login email stays locked.</p>
+              </div>
+              <div id="accProviderBadge"></div>
+            </div>
+
+            <form class="profile-edit-form" id="profileEditForm">
+              <div class="profile-form-grid">
+                <div class="profile-field">
+                  <label for="accNameInput">Full Name</label>
+                  <input type="text" id="accNameInput" maxlength="80" placeholder="Your full name" required />
+                </div>
+                <div class="profile-field">
+                  <label for="accEmailInput">
+                    <span>Email Address</span>
+                    <span class="profile-lock-tag"><i class="fas fa-lock"></i> Locked</span>
+                  </label>
+                  <input type="email" id="accEmailInput" readonly aria-readonly="true" />
+                </div>
+                <div class="profile-field">
+                  <label>Academic Year <span class="profile-lock-tag">1 · 2 · 3 · 4</span></label>
+                  <div class="year-num-row" id="yearSelectorGrid">
+                    <button type="button" class="year-num-btn" data-year="1">1</button>
+                    <button type="button" class="year-num-btn" data-year="2">2</button>
+                    <button type="button" class="year-num-btn" data-year="3">3</button>
+                    <button type="button" class="year-num-btn" data-year="4">4</button>
+                  </div>
+                </div>
+                <div class="profile-field">
+                  <label for="accCourseInput">Course</label>
+                  <input type="text" id="accCourseInput" maxlength="80" placeholder="e.g. B.Tech, BCA, B.Sc" />
+                </div>
+                <div class="profile-field">
+                  <label for="accBranchInput">Branch</label>
+                  <input type="text" id="accBranchInput" maxlength="80" placeholder="e.g. CSE, ECE, Mechanical" />
+                </div>
+                <div class="profile-field">
+                  <label for="accPhoneInput">Phone Number <span class="profile-lock-tag">Optional</span></label>
+                  <input type="tel" id="accPhoneInput" maxlength="20" placeholder="+91 9876543210" />
+                </div>
+                <div class="profile-field full">
+                  <label for="accCollegeInput">College Name <span class="profile-lock-tag">Optional</span></label>
+                  <input type="text" id="accCollegeInput" maxlength="120" placeholder="e.g. C.V. Raman Global University" />
+                </div>
+              </div>
+
+              <div class="account-actions-row">
+                <button type="submit" class="profile-save-btn" id="saveProfileBtn"><i class="fas fa-check"></i> Save Changes</button>
+                <button type="button" class="account-action-btn signout" id="accountSignOutBtn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+              </div>
+              <div class="settings-status" id="profileSaveStatus" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <div class="settings-panel" id="panel-appearance">
+            <div class="panel-header">
+              <h2>Appearance &amp; Theme</h2>
+              <p>Customize how BTechX looks across all pages on this device.</p>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-info">
+                <strong>Invert Theme (Light Mode)</strong>
+                <span>Switches the monochrome dark interface into a clean light paper-style view across all pages.</span>
+              </div>
+              <button type="button" class="switch-btn" id="invertThemeToggle" role="switch" aria-checked="false" aria-label="Toggle Invert Light Theme"></button>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-info">
+                <strong>Minimal Mode (Distraction-Free)</strong>
+                <span>Disables decorative glows, pulsing dots, and flipping avatar animations for focused exam prep.</span>
+              </div>
+              <button type="button" class="switch-btn" id="minimalModeToggle" role="switch" aria-checked="false" aria-label="Toggle Minimal Distraction-Free Mode"></button>
+            </div>
+
+            <div class="settings-status" id="appearanceStatus" aria-live="polite"></div>
+          </div>
+
+          <div class="settings-panel" id="panel-danger">
+            <div class="panel-header">
+              <h2>Delete Account</h2>
+              <p>Deactivate your active BTechX account.</p>
+            </div>
+
+            <form class="danger-form" id="deleteAccountForm">
+              <div class="danger-field">
+                <label for="deleteReason">Reason for leaving (optional)</label>
+                <select id="deleteReason">
+                  <option value="">Select a reason (optional)</option>
+                  <option value="Graduated / Completed B.Tech">Graduated / Completed B.Tech</option>
+                  <option value="Switching to another email">Switching to another email</option>
+                  <option value="Privacy concerns">Privacy concerns</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="danger-field">
+                <label for="deleteConfirmInput">Type <strong>DELETE</strong> to confirm</label>
+                <input type="text" id="deleteConfirmInput" placeholder="Type DELETE" autocomplete="off" required />
+              </div>
+              <button type="submit" class="danger-delete-btn" id="deleteAccountBtn">Delete My Account</button>
+              <div class="danger-msg" id="dangerMsg" aria-live="polite"></div>
+            </form>
+          </div>
+        </section>
+        </div>
+      </div>
+    </main>
+
+    <script src="assets/js/nav.js?v=25.4"></script>
+    <script src="assets/js/version-check.js?v=21.2"></script>
+    <script>
+      (function () {
+        function getCachedUser() {
+          try { return JSON.parse(localStorage.getItem("btechx_user") || "null"); } catch (e) { return null; }
+        }
+        const cached = getCachedUser();
+        const uid = cached && cached.id ? String(cached.id) : "";
+        const MINIMAL_MODE_KEY = uid ? `btechx_minimal_mode_${uid}` : "btechx_minimal_mode_guest";
+        const THEME_MODE_KEY = uid ? `btechx_light_theme_${uid}` : "btechx_light_theme_guest";
+        const YEAR_PREF_KEY = uid ? `btechx_study_year_${uid}` : "btechx_study_year_guest";
+
+        const navBoxes = document.querySelectorAll(".settings-nav-box[data-tab]");
+        const panels = document.querySelectorAll(".settings-panel");
+        const sidebarEl = document.getElementById("profileSidebar");
+        const sidebarBackdrop = document.getElementById("profileSidebarBackdrop");
+
+        function setSidebarCollapsed(collapsed) {
+          if (!sidebarEl) return;
+          sidebarEl.classList.toggle("collapsed", collapsed && window.innerWidth <= 768);
+          if (sidebarBackdrop) {
+            sidebarBackdrop.classList.toggle("active", !collapsed && window.innerWidth <= 768);
+          }
+        }
+        const mobileSidebarOpenBtn = document.getElementById("mobileSidebarOpenBtn");
+        if (mobileSidebarOpenBtn) {
+          mobileSidebarOpenBtn.addEventListener("click", () => setSidebarCollapsed(false));
+        }
+        if (sidebarBackdrop) {
+          sidebarBackdrop.addEventListener("click", () => setSidebarCollapsed(true));
+        }
+        if (window.innerWidth <= 768) {
+          setSidebarCollapsed(true);
+        }
+
+        function activateTab(tabName) {
+          navBoxes.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+          panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${tabName}`));
+          if (window.innerWidth <= 768) setSidebarCollapsed(true);
+        }
+        navBoxes.forEach((box) => box.addEventListener("click", () => activateTab(box.dataset.tab)));
+        const initTab = new URLSearchParams(window.location.search).get("tab");
+        if (initTab && document.getElementById(`panel-${initTab}`)) activateTab(initTab);
+
+        function showStatus(el, msg, timerRef) {
+          el.textContent = msg;
+          el.classList.add("visible");
+          if (timerRef) clearTimeout(timerRef);
+          return setTimeout(() => el.classList.remove("visible"), 2400);
+        }
+
+        const themeBtn = document.getElementById("invertThemeToggle");
+        const minimalBtn = document.getElementById("minimalModeToggle");
+        const appearanceStatus = document.getElementById("appearanceStatus");
+        let appTimer = null;
+
+        function syncThemeUI() {
+          const enabled = localStorage.getItem(THEME_MODE_KEY) === "1";
+          themeBtn.setAttribute("aria-checked", enabled ? "true" : "false");
+          document.documentElement.classList.toggle("btechx-light-theme", enabled);
+        }
+        function syncMinimalModeUI() {
+          const enabled = localStorage.getItem(MINIMAL_MODE_KEY) === "1";
+          minimalBtn.setAttribute("aria-checked", enabled ? "true" : "false");
+          document.documentElement.classList.toggle("btechx-minimal", enabled);
+        }
+
+        let pendingPrefs = {};
+        let prefsDebounceTimer = null;
+        let lastSyncedPrefs = {
+          light_theme: localStorage.getItem(THEME_MODE_KEY) === "1",
+          minimal_mode: localStorage.getItem(MINIMAL_MODE_KEY) === "1",
+        };
+        function flushPrefsToServer(useKeepalive) {
+          if (prefsDebounceTimer) { clearTimeout(prefsDebounceTimer); prefsDebounceTimer = null; }
+          const delta = {};
+          Object.keys(pendingPrefs).forEach((k) => { if (pendingPrefs[k] !== lastSyncedPrefs[k]) delta[k] = pendingPrefs[k]; });
+          pendingPrefs = {};
+          if (!Object.keys(delta).length) return;
+          Object.assign(lastSyncedPrefs, delta);
+          fetch("/api/auth/preferences", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(delta),
+            keepalive: Boolean(useKeepalive),
+          }).catch(() => {});
+        }
+        function savePrefsToServer(partial) {
+          Object.assign(pendingPrefs, partial);
+          if (prefsDebounceTimer) clearTimeout(prefsDebounceTimer);
+          prefsDebounceTimer = setTimeout(() => flushPrefsToServer(false), 800);
+        }
+        window.addEventListener("pagehide", () => flushPrefsToServer(true));
+
+        themeBtn.addEventListener("click", () => {
+          const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
+          localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
+          syncThemeUI();
+          savePrefsToServer({ light_theme: next });
+          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.", appTimer);
+        });
+        minimalBtn.addEventListener("click", () => {
+          const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
+          localStorage.setItem(MINIMAL_MODE_KEY, next ? "1" : "0");
+          syncMinimalModeUI();
+          savePrefsToServer({ minimal_mode: next });
+          appTimer = showStatus(appearanceStatus, next ? "Minimal Mode enabled & synced." : "Minimal Mode disabled & synced.", appTimer);
+        });
+        syncThemeUI();
+        syncMinimalModeUI();
+
+        // Year 1..4 selector (blank by default until user picks one)
+        let selectedYear = null;
+        const yearBtns = document.querySelectorAll(".year-num-btn[data-year]");
+        function syncYearUI(yr) {
+          selectedYear = yr && [1, 2, 3, 4].includes(Number(yr)) ? Number(yr) : null;
+          yearBtns.forEach((btn) => btn.classList.toggle("active", selectedYear !== null && Number(btn.dataset.year) === selectedYear));
+        }
+        yearBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const yr = Number(btn.dataset.year);
+            syncYearUI(yr);
+          });
+        });
+
+        function applyUserToUI(userObj, prefsObj) {
+          if (!userObj) return;
+          const provider = String(userObj.provider || "otp").toLowerCase();
+          const isGoogle = provider === "google";
+          if (prefsObj && typeof prefsObj === "object") {
+            if (typeof prefsObj.light_theme === "boolean") {
+              localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
+              document.documentElement.classList.toggle("btechx-light-theme", prefsObj.light_theme);
+              lastSyncedPrefs.light_theme = prefsObj.light_theme;
+            }
+            if (typeof prefsObj.minimal_mode === "boolean") {
+              localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
+              document.documentElement.classList.toggle("btechx-minimal", prefsObj.minimal_mode);
+              lastSyncedPrefs.minimal_mode = prefsObj.minimal_mode;
+            }
+          }
+          const activeYear = [1, 2, 3, 4].includes(Number(userObj.year)) ? Number(userObj.year) : null;
+          document.getElementById("accNameInput").value = userObj.name || "";
+          document.getElementById("accEmailInput").value = userObj.email || "";
+          document.getElementById("accCourseInput").value = userObj.course || "";
+          document.getElementById("accBranchInput").value = userObj.branch || "";
+          document.getElementById("accPhoneInput").value = userObj.phone || "";
+          document.getElementById("accCollegeInput").value = userObj.college_name || "";
+          document.getElementById("accProviderBadge").innerHTML = isGoogle
+            ? '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>'
+            : '<span class="provider-badge"><i class="fas fa-envelope-open-text"></i> Email OTP</span>';
+          syncYearUI(activeYear);
+        }
+
+        if (cached) applyUserToUI(cached); else syncYearUI(null);
+        fetch("/api/auth/me")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && data.user) {
+              localStorage.setItem("btechx_user", JSON.stringify(data.user));
+              applyUserToUI(data.user, data.preferences || null);
+            }
+          })
+          .catch(() => {});
+
+        const profileForm = document.getElementById("profileEditForm");
+        const saveProfileBtn = document.getElementById("saveProfileBtn");
+        const profileSaveStatus = document.getElementById("profileSaveStatus");
+        let profileTimer = null;
+        if (profileForm) {
+          profileForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const nameVal = document.getElementById("accNameInput").value.trim();
+            const courseVal = document.getElementById("accCourseInput").value.trim();
+            const branchVal = document.getElementById("accBranchInput").value.trim();
+            const phoneVal = document.getElementById("accPhoneInput").value.trim();
+            const collegeVal = document.getElementById("accCollegeInput").value.trim();
+            if (!nameVal) {
+              profileTimer = showStatus(profileSaveStatus, "Full name cannot be empty.", profileTimer);
+              return;
+            }
+            saveProfileBtn.disabled = true;
+            try {
+              const res = await fetch("/api/auth/profile", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: nameVal,
+                  year: selectedYear,
+                  course: courseVal,
+                  branch: branchVal,
+                  phone: phoneVal,
+                  college_name: collegeVal,
+                }),
+              });
+              const resData = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(resData.detail || "Could not save profile.");
+              if (resData.user) {
+                localStorage.setItem("btechx_user", JSON.stringify(resData.user));
+                if (resData.user.year) {
+                  localStorage.setItem(YEAR_PREF_KEY, String(resData.user.year));
+                  localStorage.setItem("selectedAcademicYear", String(resData.user.year));
+                  localStorage.setItem("btechx_selected_year", `year-${resData.user.year}`);
+                }
+                applyUserToUI(resData.user, null);
+              }
+              profileTimer = showStatus(profileSaveStatus, "Profile saved to database.", profileTimer);
+            } catch (err) {
+              profileTimer = showStatus(profileSaveStatus, err.message || "Could not save profile.", profileTimer);
+            } finally {
+              saveProfileBtn.disabled = false;
+            }
+          });
+        }
+
+        const signOutBtn = document.getElementById("accountSignOutBtn");
+        if (signOutBtn) {
+          signOutBtn.addEventListener("click", async () => {
+            signOutBtn.disabled = true;
+            await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+            localStorage.removeItem("btechx_access_token");
+            localStorage.removeItem("btechx_user");
+            window.location.href = "login.html";
+          });
+        }
+
+        const deleteForm = document.getElementById("deleteAccountForm");
+        const deleteBtn = document.getElementById("deleteAccountBtn");
+        const dangerMsg = document.getElementById("dangerMsg");
+        if (deleteForm) {
+          deleteForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            dangerMsg.className = "danger-msg";
+            dangerMsg.textContent = "";
+            const confirm_text = document.getElementById("deleteConfirmInput").value.trim();
+            const reason = document.getElementById("deleteReason").value.trim();
+            if (confirm_text.toUpperCase() !== "DELETE") {
+              dangerMsg.className = "danger-msg error";
+              dangerMsg.textContent = "Please type DELETE in capital letters to confirm.";
+              return;
+            }
+            deleteBtn.disabled = true;
+            try {
+              const res = await fetch("/api/auth/delete-account", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ confirm_text, reason }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.detail || "Could not delete account.");
+              localStorage.removeItem("btechx_user");
+              localStorage.removeItem("btechx_access_token");
+              dangerMsg.className = "danger-msg success";
+              dangerMsg.textContent = data.message || "Account deleted and archived safely. Redirecting...";
+              setTimeout(() => { window.location.href = "login.html"; }, 1100);
+            } catch (err) {
+              dangerMsg.className = "danger-msg error";
+              dangerMsg.textContent = err.message || "Could not delete account.";
+              deleteBtn.disabled = false;
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
