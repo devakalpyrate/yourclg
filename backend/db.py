@@ -731,17 +731,24 @@ def get_db_tables() -> list[str]:
         return []
     try:
         with get_db_conn() as conn:
-            if conn is None:
-                return []
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT table_name
-                    FROM information_schema.tables
-                    WHERE table_schema = 'public'
-                    ORDER BY table_name;
-                    """
-                )
-                return [r[0] for r in cur.fetchall()]
-    except Exception:
-        return []
+            if conn is not None:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT table_name
+                        FROM information_schema.tables
+                        WHERE table_schema = 'public'
+                        ORDER BY table_name;
+                        """
+                    )
+                    return [r[0] for r in cur.fetchall()]
+    except Exception as exc:
+        logger.warning("get_db_tables pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request("GET", "users?select=id&limit=1")
+            if isinstance(rows, list):
+                return ["users", "deleted_users"]
+        except Exception as exc:
+            logger.warning("get_db_tables rest failed: %s", exc)
+    return []
