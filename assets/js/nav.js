@@ -224,34 +224,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function initStorageWidgets() {
-    // Mobile Drawer Injection (Bottom of drawer panel)
-    const mobilePanel = document.querySelector(".mobile-menu-panel");
-    if (mobilePanel && !document.getElementById("mobileStorageWidget")) {
-      const msw = document.createElement("div");
-      msw.className = "mobile-storage-widget";
-      msw.id = "mobileStorageWidget";
-      msw.innerHTML = `
-                <div class="msw-header">
-                    <div class="msw-avatar">
-                        <i class="fas fa-database"></i>
-                    </div>
-                    <div class="msw-info">
-                        <span class="msw-title">Browser Storage</span>
-                        <span class="msw-val" id="mobileFreeVal">5.00 MB Baaki</span>
-                    </div>
-                    <span class="msw-badge" id="mobileFreeBadge">100% Free</span>
-                </div>
-                <div class="msw-progress-bar">
-                    <div class="msw-progress-fill" id="mobileProgressFill" style="width: 100%;"></div>
-                </div>
-                <div class="msw-sub">
-                    <span>5 MB Maximum Allocated</span>
-                    <span>Highlights &amp; Offline Cache</span>
-                </div>
-            `;
-      mobilePanel.appendChild(msw);
-    }
-
     updateStorageUI();
   }
 
