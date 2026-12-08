@@ -811,26 +811,181 @@
       @media (max-width: 560px) {
         .wrap,
         .topbar {
-          padding-inline: 18px;
+          padding-inline: 16px;
+        }
+        .topbar {
+          padding-top: 12px;
+          padding-bottom: 12px;
+        }
+        .brand {
+          font-size: 1.05rem;
+          gap: 9px;
+        }
+        .brand img {
+          width: 30px;
+          height: 30px;
+          border-radius: 8px;
         }
         .topbar .mono-tag {
           display: none;
         }
+        .topbar .btn {
+          min-height: 38px;
+          padding: 8px 14px;
+          font-size: 0.84rem;
+        }
         .hero {
-          padding: 40px 0 48px;
+          padding: 24px 0 36px;
         }
         .hero-frame {
-          padding: 28px 20px;
+          padding: 24px 18px;
+          border-radius: 16px;
+        }
+        .hero-eyebrow {
+          padding: 5px 11px;
+          gap: 7px;
+          margin-bottom: 18px;
+          max-width: 100%;
+        }
+        .hero-eyebrow .mono-tag {
+          font-size: 0.62rem;
+          letter-spacing: 0.08em;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .hero-title {
+          margin-bottom: 16px;
+          gap: 2px;
+        }
+        .hero-kicker {
+          font-size: 1.85rem;
+        }
+        .hero-brand-line {
+          font-size: 2.95rem;
+        }
+        .hero-subgrid {
+          gap: 18px;
+          margin-top: 18px;
+          padding-top: 18px;
+        }
+        .lead {
+          font-size: 0.94rem;
+          line-height: 1.6;
+        }
+        .hero-actions {
+          width: 100%;
+          gap: 8px;
         }
         .hero-specs {
           grid-template-columns: 1fr;
+          gap: 10px;
+          margin-top: 20px;
+        }
+        .spec-pill {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 12px 14px;
+        }
+        .spec-pill .mono-tag {
+          font-size: 0.64rem;
+          letter-spacing: 0.1em;
+        }
+        .spec-pill strong {
+          font-size: 0.9rem;
+          text-align: right;
+        }
+        .scroll-cue {
+          margin-top: 18px;
+          font-size: 0.66rem;
+        }
+        .arch-features {
+          padding: 44px 0 12px;
+        }
+        .section-head {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+          margin-bottom: 18px;
+        }
+        .arch-card {
+          padding: 20px 18px;
+        }
+        .arch-card-index {
+          margin-bottom: 14px;
+          padding-bottom: 10px;
+        }
+        .picker {
+          margin-top: 36px;
+          padding: 36px 0 8px;
+        }
+        .years {
+          width: 100%;
+        }
+        .years button {
+          flex: 1;
+          padding: 0 14px;
+          font-size: 0.86rem;
+        }
+        .subjects a {
+          min-height: 56px;
+          padding: 12px 6px;
+          gap: 12px;
+          font-size: 0.92rem;
+        }
+        .subjects a:hover {
+          padding-inline: 10px;
+        }
+        .subjects small {
+          font-size: 0.68rem;
+          max-width: 38%;
+        }
+        section.block {
+          padding-top: 48px;
+          gap: 28px;
         }
         .paper {
-          padding: 24px 20px;
+          padding: 22px 18px;
+          box-shadow: 6px 6px 0 #3f3f46;
+        }
+        .paper:hover {
+          transform: none;
+          box-shadow: 6px 6px 0 #3f3f46;
+        }
+        .paper h3 {
+          font-size: 1.12rem;
+        }
+        .paper dl div {
+          padding: 13px 0;
+          font-size: 0.92rem;
+        }
+        .access {
+          padding: 48px 0;
+        }
+        table {
+          font-size: 0.86rem;
+          margin: 18px 0 24px;
+        }
+        th,
+        td {
+          padding: 12px 6px;
+        }
+        th:not(:first-child),
+        td {
+          width: 22%;
         }
         .actions .btn,
         .hero-actions .btn {
           width: 100%;
+        }
+        footer {
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 10px;
+          padding-bottom: 26px;
         }
       }
 

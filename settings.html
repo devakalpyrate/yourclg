@@ -854,19 +854,19 @@
             <div class="account-grid">
               <div class="account-stat-card">
                 <div class="account-stat-label">Full Name</div>
-                <div class="account-stat-value" id="accName">â€”</div>
+                <div class="account-stat-value" id="accName">—</div>
               </div>
               <div class="account-stat-card">
                 <div class="account-stat-label">Email Address</div>
-                <div class="account-stat-value" id="accEmail">â€”</div>
+                <div class="account-stat-value" id="accEmail">—</div>
               </div>
               <div class="account-stat-card">
                 <div class="account-stat-label">Sign-In Method</div>
-                <div class="account-stat-value" id="accProviderBadge">â€”</div>
+                <div class="account-stat-value" id="accProviderBadge">—</div>
               </div>
               <div class="account-stat-card">
                 <div class="account-stat-label">Academic Year</div>
-                <div class="account-stat-value" id="accYear">â€”</div>
+                <div class="account-stat-value" id="accYear">—</div>
               </div>
             </div>
 
@@ -1171,7 +1171,7 @@
           document.getElementById("headerUserLabel").textContent =
             userObj.name || userObj.email || "Student";
           document.getElementById("accName").textContent = userObj.name || "Student";
-          document.getElementById("accEmail").textContent = userObj.email || "â€”";
+          document.getElementById("accEmail").textContent = userObj.email || "—";
           document.getElementById("accYear").textContent = `Year ${activeYear}`;
 
           const badgeEl = document.getElementById("accProviderBadge");

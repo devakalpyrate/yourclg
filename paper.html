@@ -37,7 +37,7 @@
     ></script>
 
     <style>
-      /* â•â• PURE BLACK & WHITE MINIMAL WORKSPACE (NO OVERLAP) â•â• */
+      /* ══ PURE BLACK & WHITE MINIMAL WORKSPACE (NO OVERLAP) ══ */
       * {
         box-sizing: border-box;
         margin: 0;
@@ -170,7 +170,7 @@
         transform: rotate(180deg);
       }
 
-      /* â•â• FULL-BLEED DOT MATRIX LOADING SCREEN â•â• */
+      /* ══ FULL-BLEED DOT MATRIX LOADING SCREEN ══ */
       :root {
         --dot: #33d96f;
         --loader-bg: #070a08;
@@ -1327,7 +1327,7 @@
       </defs>
     </svg>
 
-    <!-- â•â• MAIN NAVBAR â•â• -->
+    <!-- ══ MAIN NAVBAR ══ -->
     <nav class="navbar">
       <div class="container navbar-inner">
         <div class="navbar-brand">
@@ -1552,7 +1552,7 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="alp-item"
-                  title="DukaanAI â€” Voice Operating System for Retail"
+                  title="DukaanAI — Voice Operating System for Retail"
                 >
                   <div class="alp-item-icon">
                     <img
@@ -1635,7 +1635,7 @@
       </div>
     </div>
 
-    <!-- â•â• SPLIT WORKSPACE: PURE BLACK & WHITE MINIMAL UI â•â• -->
+    <!-- ══ SPLIT WORKSPACE: PURE BLACK & WHITE MINIMAL UI ══ -->
     <div class="paper-workspace">
       <!-- Mobile / Tablet Drawer Backdrop -->
       <div
@@ -1853,7 +1853,7 @@
 
       <!-- RIGHT PANE: SCROLLABLE PDF DOCUMENT PREVIEW -->
       <main class="paper-preview-pane" id="paperPreviewPane">
-        <!-- â•â• FULL-BLEED DOT MATRIX LOADING SCREEN (COVERS RIGHT PREVIEW PANE ONLY) â•â• -->
+        <!-- ══ FULL-BLEED DOT MATRIX LOADING SCREEN (COVERS RIGHT PREVIEW PANE ONLY) ══ -->
         <div
           class="loader is-done"
           id="loader"
@@ -1900,7 +1900,7 @@
                 <div class="paper-uni-header">
                   <div class="paper-uni-title">BTechX MODEL QUESTION PAPER</div>
                   <div class="paper-exam-name" id="sheetExamName">
-                    MID-SEMESTER EXAMINATION â€” 2026
+                    MID-SEMESTER EXAMINATION — 2026
                   </div>
                 </div>
 
@@ -1913,7 +1913,7 @@
                       B.Tech &bull; 2nd Year (All Branches)
                     </div>
                   </div>
-                  <div class="paper-set-badge" id="sheetSetBadge">SET â€” I</div>
+                  <div class="paper-set-badge" id="sheetSetBadge">SET — I</div>
                 </div>
 
                 <div class="paper-meta-row">
@@ -1991,9 +1991,9 @@
     <script src="assets/js/html2pdf.bundle.min.js"></script>
     <script src="assets/js/nav.js?v=25.2"></script>
     <script>
-      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+      // ═══════════════════════════════════════════════════════════════
       // DYNAMIC PAPER GENERATOR ENGINE (Pure Client-side, Dynamic CSV)
-      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+      // ═══════════════════════════════════════════════════════════════
       const SUBJECT_METADATA = {
         // 1st Year
         bee: {
@@ -2472,9 +2472,9 @@
         }
       }
 
-      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+      // ═══════════════════════════════════════════════════════════════
       // FULL-BLEED DOT MATRIX LOADER CONTROLLER
-      // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+      // ═══════════════════════════════════════════════════════════════
       function buildMatrix() {
         const matrix = document.getElementById("matrix");
         const pane = document.getElementById("paperPreviewPane");
@@ -2704,11 +2704,11 @@
         }
         nodes.forEach((node) => {
           let v = node.nodeValue;
-          v = v.replace(/\$\\rightarrow\$/g, "â†’");
-          v = v.replace(/\$\\leftrightarrow\$/g, "â†”");
+          v = v.replace(/\$\\rightarrow\$/g, "→");
+          v = v.replace(/\$\\leftrightarrow\$/g, "↔");
           v = v.replace(/\$\\sigma_\{([^}]+)\}\$/g, "Ïƒ($1)");
           v = v.replace(/\$\\pi_\{([^}]+)\}\$/g, "Ï€($1)");
-          v = v.replace(/\$([PQR]) \\bowtie ([PQR])\$/g, "$1 â‹ˆ $2");
+          v = v.replace(/\$([PQR]) \\bowtie ([PQR])\$/g, "$1 ⋈ $2");
           v = v.replace(/\$(X|F)\^\+\$/g, "$1âº");
           node.nodeValue = v;
         });
@@ -2864,7 +2864,7 @@
           subDetailsEl.textContent = `Course: ${meta.name} (${meta.code})`;
 
         const badgeEl = document.getElementById("sheetSetBadge");
-        if (badgeEl) badgeEl.textContent = `SET â€” ${romanSet}`;
+        if (badgeEl) badgeEl.textContent = `SET — ${romanSet}`;
 
         const examNameEl = document.getElementById("sheetExamName");
         const timeAllowedEl = document.getElementById("sheetTimeAllowed");
@@ -2873,7 +2873,7 @@
 
         if (currentExamMode === "mid") {
           if (examNameEl)
-            examNameEl.textContent = "MID-SEMESTER EXAMINATION â€” 2026";
+            examNameEl.textContent = "MID-SEMESTER EXAMINATION — 2026";
           if (timeAllowedEl) timeAllowedEl.textContent = "1 Hour";
           if (maxMarksEl) maxMarksEl.textContent = "20 Marks";
           if (instructionsEl) {
@@ -2882,12 +2882,12 @@
           }
         } else {
           if (examNameEl)
-            examNameEl.textContent = "END-SEMESTER EXAMINATION â€” 2026";
+            examNameEl.textContent = "END-SEMESTER EXAMINATION — 2026";
           if (timeAllowedEl) timeAllowedEl.textContent = "3 Hours";
           if (maxMarksEl) maxMarksEl.textContent = "100 Marks";
           if (instructionsEl) {
             instructionsEl.textContent =
-              "Instructions: Part-A (30 Marks): Q1 â€” Answer ALL 15 bits (a) to (o) (2 marks each). Part-B (70 Marks): Answer any TWO sub-questions from Q2, Q3, Q4 (7M each); Q5 and Q6 are COMPULSORY (2 x 7M each).";
+              "Instructions: Part-A (30 Marks): Q1 — Answer ALL 15 bits (a) to (o) (2 marks each). Part-B (70 Marks): Answer any TWO sub-questions from Q2, Q3, Q4 (7M each); Q5 and Q6 are COMPULSORY (2 x 7M each).";
           }
         }
 
