@@ -3049,6 +3049,43 @@ html.btx-skip #btx-intro {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.mobile-auth-trigger {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.mobile-auth-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.mobile-auth-chevron {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #a1a1aa;
+  transition: transform 0.25s ease, color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mobile-auth-trigger[aria-expanded="true"] .mobile-auth-chevron {
+  transform: rotate(180deg);
+  color: #ffffff;
+}
+
+.mobile-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-auth-actions[hidden] {
+  display: none !important;
+}
+
 .mobile-auth-avatar {
   width: 36px;
   height: 36px;
@@ -3063,6 +3100,7 @@ html.btx-skip #btx-intro {
 }
 
 .mobile-auth-meta {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;

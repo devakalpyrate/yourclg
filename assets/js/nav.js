@@ -1039,15 +1039,18 @@ function getBTechXActiveUid() {
           .charAt(0)
           .toUpperCase();
         section.innerHTML = `
-          <div class="mobile-auth-card">
+          <div class="mobile-auth-actions" id="mobileAuthActions" hidden>
+            <a href="${settingsHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>
+            <button type="button" class="mobile-auth-signout" id="mobileSignOutBtn">Sign Out</button>
+          </div>
+          <button type="button" class="mobile-auth-card mobile-auth-trigger" id="mobileAuthTrigger" aria-expanded="false">
             <div class="mobile-auth-avatar">${createFlipAvatarHTML(initial)}</div>
             <div class="mobile-auth-meta">
               <strong>${escapeHTML(user.name || "Student")}</strong>
               <span>${escapeHTML(user.email || "")}</span>
             </div>
-          </div>
-          <a href="${settingsHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>
-          <button type="button" class="mobile-auth-signout" id="mobileSignOutBtn">Sign Out</button>
+            <i class="fas fa-chevron-up mobile-auth-chevron" aria-hidden="true"></i>
+          </button>
           <div class="mobile-legal-links">
             <a href="${termsHref}">Terms</a>
             <span>&middot;</span>
@@ -1055,6 +1058,15 @@ function getBTechXActiveUid() {
           </div>
         `;
         mobilePanel.appendChild(section);
+        const mTrigger = section.querySelector("#mobileAuthTrigger");
+        const mActions = section.querySelector("#mobileAuthActions");
+        if (mTrigger && mActions) {
+          mTrigger.addEventListener("click", () => {
+            const isOpen = mActions.hidden;
+            mActions.hidden = !isOpen;
+            mTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          });
+        }
         const mSignOut = section.querySelector("#mobileSignOutBtn");
         if (mSignOut) {
           mSignOut.addEventListener("click", async () => {
