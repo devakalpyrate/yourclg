@@ -2771,7 +2771,9 @@ html.btx-skip #btx-intro {
   font-weight: 600;
   text-decoration: none;
   margin-left: 6px;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .nav-signin-btn:hover {
@@ -2961,7 +2963,9 @@ html.btx-skip #btx-intro {
   font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .nav-profile-link:hover {
@@ -3067,7 +3071,9 @@ html.btx-skip #btx-intro {
   margin-left: auto;
   font-size: 0.78rem;
   color: #a1a1aa;
-  transition: transform 0.25s ease, color 0.2s ease;
+  transition:
+    transform 0.25s ease,
+    color 0.2s ease;
   flex-shrink: 0;
 }
 

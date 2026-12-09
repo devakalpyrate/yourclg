@@ -19,8 +19,24 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
     <link rel="stylesheet" href="styles.css?v=25.2" />
-    <style>html:not(.btechx-authed) .navbar-links a[href*="paper.html"],html:not(.btechx-authed) .navbar-links a[href*="articles.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"]{display:none!important}</style>
-    <script>try{if(localStorage.getItem("btechx_user")&&localStorage.getItem("btechx_access_token")&&localStorage.getItem("btechx_guest")!=="1")document.documentElement.classList.add("btechx-authed");}catch(e){}</script>
+    <style>
+      html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
+      html:not(.btechx-authed) .navbar-links a[href*="articles.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"] {
+        display: none !important;
+      }
+    </style>
+    <script>
+      try {
+        if (
+          localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_guest") !== "1"
+        )
+          document.documentElement.classList.add("btechx-authed");
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/png" href="logo.png?v=7" />
     <script
       src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.8.11/dist/dotlottie-wc.js"
@@ -781,7 +797,9 @@
             const raw = localStorage.getItem(ARTICLES_CACHE_KEY);
             if (!raw) return false;
             const parsed = JSON.parse(raw);
-            return Boolean(parsed && parsed.expiresAt && Date.now() < parsed.expiresAt);
+            return Boolean(
+              parsed && parsed.expiresAt && Date.now() < parsed.expiresAt,
+            );
           } catch (e) {
             return false;
           }
@@ -804,7 +822,9 @@
           const lottieEl = card.querySelector("dotlottie-wc");
           const glowEl = card.querySelector(".nb-cursor-glow");
           const playLink = card.querySelector(".nb-article-play");
-          const arrowLink = card.getAttribute("data-url") ? card.querySelector(".nb-article-arrow") : null;
+          const arrowLink = card.getAttribute("data-url")
+            ? card.querySelector(".nb-article-arrow")
+            : null;
           const targetUrl = card.getAttribute("data-url");
           const videoUrl = card.getAttribute("data-video-url");
 

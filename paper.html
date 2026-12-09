@@ -18,8 +18,24 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
     <link rel="stylesheet" href="styles.css?v=25.2" />
-    <style>html:not(.btechx-authed) .navbar-links a[href*="paper.html"],html:not(.btechx-authed) .navbar-links a[href*="articles.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"]{display:none!important}</style>
-    <script>try{if(localStorage.getItem("btechx_user")&&localStorage.getItem("btechx_access_token")&&localStorage.getItem("btechx_guest")!=="1")document.documentElement.classList.add("btechx-authed");}catch(e){}</script>
+    <style>
+      html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
+      html:not(.btechx-authed) .navbar-links a[href*="articles.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"] {
+        display: none !important;
+      }
+    </style>
+    <script>
+      try {
+        if (
+          localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_guest") !== "1"
+        )
+          document.documentElement.classList.add("btechx-authed");
+      } catch (e) {}
+    </script>
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
@@ -2180,7 +2196,8 @@
         if (!subjectKey || !examMode) return null;
         const store = readPaperCacheStore();
         const entry = store.entries[`${subjectKey}_${examMode}`];
-        if (!entry || !entry.sets || (!entry.sets["1"] && !entry.sets[1])) return null;
+        if (!entry || !entry.sets || (!entry.sets["1"] && !entry.sets[1]))
+          return null;
         if (!entry.expiresAt || Date.now() >= entry.expiresAt) return null;
         return entry;
       }
@@ -2194,7 +2211,12 @@
           const now = Date.now();
           const existing = store.entries[key];
 
-          if (existing && existing.expiresAt && now < existing.expiresAt && existing.sets) {
+          if (
+            existing &&
+            existing.expiresAt &&
+            now < existing.expiresAt &&
+            existing.sets
+          ) {
             existing.setIndex = currentSetIndex;
           } else {
             store.entries[key] = {
@@ -2210,7 +2232,11 @@
           const keys = Object.keys(store.entries);
           if (keys.length > PAPER_CACHE_MAX_ENTRIES) {
             keys
-              .sort((a, b) => (store.entries[a].createdAt || 0) - (store.entries[b].createdAt || 0))
+              .sort(
+                (a, b) =>
+                  (store.entries[a].createdAt || 0) -
+                  (store.entries[b].createdAt || 0),
+              )
               .slice(0, keys.length - PAPER_CACHE_MAX_ENTRIES)
               .forEach((oldKey) => {
                 delete store.entries[oldKey];
@@ -2223,7 +2249,11 @@
           } catch (quotaErr) {
             const oldest = Object.keys(store.entries)
               .filter((k) => k !== key)
-              .sort((a, b) => (store.entries[a].createdAt || 0) - (store.entries[b].createdAt || 0));
+              .sort(
+                (a, b) =>
+                  (store.entries[a].createdAt || 0) -
+                  (store.entries[b].createdAt || 0),
+              );
             if (oldest.length) {
               delete store.entries[oldest[0]];
               localStorage.setItem(cacheKey, JSON.stringify(store));
@@ -2248,7 +2278,8 @@
           genBtn.disabled = true;
           genBtn.style.opacity = "0.68";
           genBtn.style.cursor = "not-allowed";
-          genBtn.title = "This model paper is locked and unchangeable for 24 hours.";
+          genBtn.title =
+            "This model paper is locked and unchangeable for 24 hours.";
           genBtn.innerHTML = `<i class="fas fa-lock"></i> Locked (${hrs}h ${mins}m)`;
         } else {
           genBtn.disabled = false;
