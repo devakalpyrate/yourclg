@@ -19,8 +19,24 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
     />
     <link rel="stylesheet" href="styles.css?v=25.2" />
-    <style>html:not(.btechx-authed) .navbar-links a[href*="paper.html"],html:not(.btechx-authed) .navbar-links a[href*="articles.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"]{display:none!important}</style>
-    <script>try{if(localStorage.getItem("btechx_user")&&localStorage.getItem("btechx_access_token")&&localStorage.getItem("btechx_guest")!=="1")document.documentElement.classList.add("btechx-authed");}catch(e){}</script>
+    <style>
+      html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
+      html:not(.btechx-authed) .navbar-links a[href*="articles.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"] {
+        display: none !important;
+      }
+    </style>
+    <script>
+      try {
+        if (
+          localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_guest") !== "1"
+        )
+          document.documentElement.classList.add("btechx-authed");
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/png" href="logo.png?v=7" />
     <style>
       html,
@@ -206,7 +222,9 @@
         font-size: 0.74rem;
         color: #71717a;
         opacity: 0;
-        transition: opacity 0.18s ease, transform 0.18s ease;
+        transition:
+          opacity 0.18s ease,
+          transform 0.18s ease;
       }
 
       .settings-nav-box.active .nav-box-chevron {
@@ -353,7 +371,9 @@
         background: rgba(255, 255, 255, 0.08);
         cursor: pointer;
         flex-shrink: 0;
-        transition: background 0.22s ease, border-color 0.22s ease;
+        transition:
+          background 0.22s ease,
+          border-color 0.22s ease;
       }
 
       .switch-btn::after {
@@ -365,7 +385,9 @@
         height: 20px;
         border-radius: 50%;
         background: #a1a1aa;
-        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background 0.22s ease;
+        transition:
+          transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+          background 0.22s ease;
       }
 
       .switch-btn[aria-checked="true"] {
@@ -397,7 +419,9 @@
         font-weight: 600;
         cursor: pointer;
         text-align: center;
-        transition: border-color 0.18s ease, background 0.18s ease;
+        transition:
+          border-color 0.18s ease,
+          background 0.18s ease;
       }
 
       .year-chip:hover {
@@ -626,7 +650,9 @@
         font-size: 0.9rem;
         font-weight: 700;
         cursor: pointer;
-        transition: background 0.2s ease, opacity 0.2s ease;
+        transition:
+          background 0.2s ease,
+          opacity 0.2s ease;
       }
 
       .danger-delete-btn:hover {
@@ -765,9 +791,44 @@
 
     <div class="mobile-menu" id="mobileMenu">
       <div class="mobile-menu-panel">
-        <button class="mobile-menu-close" id="closeMenu" aria-label="Close menu">
-          <i class="fas fa-times"></i>
-        </button>
+        <div class="sidebar-header" style="display: flex; align-items: center">
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span
+            style="
+              height: 18px;
+              width: 1px;
+              background: rgba(255, 255, 255, 0.15);
+              margin: 0 8px;
+              align-self: center;
+            "
+          ></span>
+          <a
+            href="https://itsme-blush.vercel.app"
+            target="_blank"
+            title="BTechX is powered by DLM"
+            style="display: flex; align-items: center"
+          >
+            <img
+              src="images/dlm.png"
+              alt="DLM Logo"
+              style="
+                height: 22px;
+                width: auto;
+                opacity: 0.9;
+                align-self: center;
+                display: block;
+              "
+            />
+          </a>
+          <button class="close-btn" id="closeMenu" aria-label="Close menu">
+            &times;
+          </button>
+        </div>
         <a href="index.html">Home</a>
         <a href="index.html#subjects">Subjects</a>
         <a href="syllabus.html">Syllabus</a>
@@ -802,11 +863,7 @@
             <i class="fas fa-chevron-right nav-box-chevron"></i>
           </button>
 
-          <button
-            type="button"
-            class="settings-nav-box"
-            data-tab="appearance"
-          >
+          <button type="button" class="settings-nav-box" data-tab="appearance">
             <span class="nav-box-icon"><i class="fas fa-palette"></i></span>
             <span class="nav-box-text">
               <strong>Appearance &amp; Theme</strong>
@@ -815,12 +872,10 @@
             <i class="fas fa-chevron-right nav-box-chevron"></i>
           </button>
 
-          <button
-            type="button"
-            class="settings-nav-box"
-            data-tab="study"
-          >
-            <span class="nav-box-icon"><i class="fas fa-graduation-cap"></i></span>
+          <button type="button" class="settings-nav-box" data-tab="study">
+            <span class="nav-box-icon"
+              ><i class="fas fa-graduation-cap"></i
+            ></span>
             <span class="nav-box-text">
               <strong>Study Preferences</strong>
               <span>Default year &amp; reader</span>
@@ -871,7 +926,8 @@
             </div>
 
             <div class="settings-note">
-              Your study data and bookmarks stay isolated to your account so nothing ever mixes across users.
+              Your study data and bookmarks stay isolated to your account so
+              nothing ever mixes across users.
             </div>
           </div>
 
@@ -884,9 +940,10 @@
 
             <div class="pref-row">
               <div class="pref-info">
-                <strong>Invert Theme (Light Mode)</strong>
+                <strong>Light Mode</strong>
                 <span>
-                  Switches the monochrome dark interface into a clean light paper-style view across all pages.
+                  Switches the monochrome dark interface into a clean light
+                  paper-style view across all pages.
                 </span>
               </div>
               <button
@@ -895,15 +952,16 @@
                 id="invertThemeToggle"
                 role="switch"
                 aria-checked="false"
-                aria-label="Toggle Invert Light Theme"
+                aria-label="Toggle Light Mode"
               ></button>
             </div>
 
             <div class="pref-row">
               <div class="pref-info">
-                <strong>Minimal Mode (Distraction-Free)</strong>
+                <strong>Minimal Mode</strong>
                 <span>
-                  Disables decorative glows, pulsing dots, and flipping avatar animations for focused exam prep.
+                  Disables decorative glows, pulsing dots, and flipping avatar
+                  animations for focused exam prep.
                 </span>
               </div>
               <button
@@ -912,38 +970,58 @@
                 id="minimalModeToggle"
                 role="switch"
                 aria-checked="false"
-                aria-label="Toggle Minimal Distraction-Free Mode"
+                aria-label="Toggle Minimal Mode"
               ></button>
             </div>
 
-            <div class="settings-status" id="appearanceStatus" aria-live="polite"></div>
+            <div
+              class="settings-status"
+              id="appearanceStatus"
+              aria-live="polite"
+            ></div>
           </div>
 
           <!-- 3. Study Preferences Panel -->
           <div class="settings-panel" id="panel-study">
             <div class="panel-header">
               <h2>Study Preferences</h2>
-              <p>Set your default B.Tech academic year for quick subject access.</p>
+              <p>
+                Set your default B.Tech academic year for quick subject access.
+              </p>
             </div>
 
             <div class="pref-info" style="margin-bottom: 8px">
               <strong>Default Academic Year</strong>
               <span>
-                Used to highlight your relevant subjects and notes automatically.
+                Used to highlight your relevant subjects and notes
+                automatically.
               </span>
             </div>
 
             <div class="year-selector-grid" id="yearSelectorGrid">
-              <button type="button" class="year-chip" data-year="1">1st Year</button>
-              <button type="button" class="year-chip" data-year="2">2nd Year</button>
-              <button type="button" class="year-chip" data-year="3">3rd Year</button>
-              <button type="button" class="year-chip" data-year="4">4th Year</button>
+              <button type="button" class="year-chip" data-year="1">
+                1st Year
+              </button>
+              <button type="button" class="year-chip" data-year="2">
+                2nd Year
+              </button>
+              <button type="button" class="year-chip" data-year="3">
+                3rd Year
+              </button>
+              <button type="button" class="year-chip" data-year="4">
+                4th Year
+              </button>
             </div>
 
-            <div class="settings-status" id="studyStatus" aria-live="polite"></div>
+            <div
+              class="settings-status"
+              id="studyStatus"
+              aria-live="polite"
+            ></div>
 
             <div class="settings-note">
-              Preferences are encrypted and saved to your BTechX account so they stay synced across devices.
+              Preferences are encrypted and saved to your BTechX account so they
+              stay synced across devices.
             </div>
           </div>
 
@@ -959,8 +1037,12 @@
                 <label for="deleteReason">Reason for leaving (optional)</label>
                 <select id="deleteReason">
                   <option value="">Select a reason (optional)</option>
-                  <option value="Graduated / Completed B.Tech">Graduated / Completed B.Tech</option>
-                  <option value="Switching to another email">Switching to another email</option>
+                  <option value="Graduated / Completed B.Tech">
+                    Graduated / Completed B.Tech
+                  </option>
+                  <option value="Switching to another email">
+                    Switching to another email
+                  </option>
                   <option value="Privacy concerns">Privacy concerns</option>
                   <option value="Other">Other</option>
                 </select>
@@ -977,7 +1059,11 @@
                   required
                 />
               </div>
-              <button type="submit" class="danger-delete-btn" id="deleteAccountBtn">
+              <button
+                type="submit"
+                class="danger-delete-btn"
+                id="deleteAccountBtn"
+              >
                 Delete My Account
               </button>
               <div class="danger-msg" id="dangerMsg" aria-live="polite"></div>
@@ -1001,12 +1087,20 @@
 
         const cached = getCachedUser();
         const uid = cached && cached.id ? String(cached.id) : "";
-        const MINIMAL_MODE_KEY = uid ? `btechx_minimal_mode_${uid}` : "btechx_minimal_mode_guest";
-        const THEME_MODE_KEY = uid ? `btechx_light_theme_${uid}` : "btechx_light_theme_guest";
-        const YEAR_PREF_KEY = uid ? `btechx_study_year_${uid}` : "btechx_study_year_guest";
+        const MINIMAL_MODE_KEY = uid
+          ? `btechx_minimal_mode_${uid}`
+          : "btechx_minimal_mode_guest";
+        const THEME_MODE_KEY = uid
+          ? `btechx_light_theme_${uid}`
+          : "btechx_light_theme_guest";
+        const YEAR_PREF_KEY = uid
+          ? `btechx_study_year_${uid}`
+          : "btechx_study_year_guest";
 
         // 1. Left-side box tab switching
-        const navBoxes = document.querySelectorAll(".settings-nav-box[data-tab]");
+        const navBoxes = document.querySelectorAll(
+          ".settings-nav-box[data-tab]",
+        );
         const panels = document.querySelectorAll(".settings-panel");
 
         function activateTab(tabName) {
@@ -1040,7 +1134,10 @@
         function syncThemeUI() {
           const enabled = localStorage.getItem(THEME_MODE_KEY) === "1";
           themeBtn.setAttribute("aria-checked", enabled ? "true" : "false");
-          document.documentElement.classList.toggle("btechx-light-theme", enabled);
+          document.documentElement.classList.toggle(
+            "btechx-light-theme",
+            enabled,
+          );
         }
 
         function syncMinimalModeUI() {
@@ -1054,7 +1151,9 @@
         let lastSyncedPrefs = {
           light_theme: localStorage.getItem(THEME_MODE_KEY) === "1",
           minimal_mode: localStorage.getItem(MINIMAL_MODE_KEY) === "1",
-          selected_year: Number(localStorage.getItem(YEAR_PREF_KEY) || (cached && cached.year) || 1),
+          selected_year: Number(
+            localStorage.getItem(YEAR_PREF_KEY) || (cached && cached.year) || 1,
+          ),
         };
 
         function flushPrefsToServer(useKeepalive) {
@@ -1083,7 +1182,10 @@
         function savePrefsToServer(partial) {
           Object.assign(pendingPrefs, partial);
           if (prefsDebounceTimer) clearTimeout(prefsDebounceTimer);
-          prefsDebounceTimer = setTimeout(() => flushPrefsToServer(false), 1200);
+          prefsDebounceTimer = setTimeout(
+            () => flushPrefsToServer(false),
+            1200,
+          );
         }
 
         window.addEventListener("pagehide", () => flushPrefsToServer(true));
@@ -1095,7 +1197,9 @@
           savePrefsToServer({ light_theme: next });
           appTimer = showStatus(
             appearanceStatus,
-            next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.",
+            next
+              ? "Light Mode enabled & synced."
+              : "Default Dark Mode restored & synced.",
             appTimer,
           );
         });
@@ -1107,7 +1211,9 @@
           savePrefsToServer({ minimal_mode: next });
           appTimer = showStatus(
             appearanceStatus,
-            next ? "Minimal Mode enabled & synced." : "Minimal Mode disabled & synced.",
+            next
+              ? "Minimal Mode enabled & synced."
+              : "Minimal Mode disabled & synced.",
             appTimer,
           );
         });
@@ -1121,7 +1227,8 @@
         let studyTimer = null;
 
         function syncYearUI(defaultYear) {
-          const saved = localStorage.getItem(YEAR_PREF_KEY) || String(defaultYear || "1");
+          const saved =
+            localStorage.getItem(YEAR_PREF_KEY) || String(defaultYear || "1");
           yearChips.forEach((chip) => {
             chip.classList.toggle("active", chip.dataset.year === saved);
           });
@@ -1152,26 +1259,38 @@
 
           if (prefsObj && typeof prefsObj === "object") {
             if (typeof prefsObj.light_theme === "boolean") {
-              localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
+              localStorage.setItem(
+                THEME_MODE_KEY,
+                prefsObj.light_theme ? "1" : "0",
+              );
               lastSyncedPrefs.light_theme = prefsObj.light_theme;
               syncThemeUI();
             }
             if (typeof prefsObj.minimal_mode === "boolean") {
-              localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
+              localStorage.setItem(
+                MINIMAL_MODE_KEY,
+                prefsObj.minimal_mode ? "1" : "0",
+              );
               lastSyncedPrefs.minimal_mode = prefsObj.minimal_mode;
               syncMinimalModeUI();
             }
             if (prefsObj.selected_year) {
-              localStorage.setItem(YEAR_PREF_KEY, String(prefsObj.selected_year));
+              localStorage.setItem(
+                YEAR_PREF_KEY,
+                String(prefsObj.selected_year),
+              );
               lastSyncedPrefs.selected_year = Number(prefsObj.selected_year);
             }
           }
 
-          const activeYear = (prefsObj && prefsObj.selected_year) || userObj.year || 1;
+          const activeYear =
+            (prefsObj && prefsObj.selected_year) || userObj.year || 1;
           document.getElementById("headerUserLabel").textContent =
             userObj.name || userObj.email || "Student";
-          document.getElementById("accName").textContent = userObj.name || "Student";
-          document.getElementById("accEmail").textContent = userObj.email || "—";
+          document.getElementById("accName").textContent =
+            userObj.name || "Student";
+          document.getElementById("accEmail").textContent =
+            userObj.email || "—";
           document.getElementById("accYear").textContent = `Year ${activeYear}`;
 
           const badgeEl = document.getElementById("accProviderBadge");
@@ -1209,12 +1328,15 @@
             dangerMsg.className = "danger-msg";
             dangerMsg.textContent = "";
 
-            const confirm_text = document.getElementById("deleteConfirmInput").value.trim();
+            const confirm_text = document
+              .getElementById("deleteConfirmInput")
+              .value.trim();
             const reason = document.getElementById("deleteReason").value.trim();
 
             if (confirm_text.toUpperCase() !== "DELETE") {
               dangerMsg.className = "danger-msg error";
-              dangerMsg.textContent = "Please type DELETE in capital letters to confirm.";
+              dangerMsg.textContent =
+                "Please type DELETE in capital letters to confirm.";
               return;
             }
 
@@ -1226,19 +1348,22 @@
                 body: JSON.stringify({ confirm_text, reason }),
               });
               const data = await res.json().catch(() => ({}));
-              if (!res.ok) throw new Error(data.detail || "Could not delete account.");
+              if (!res.ok)
+                throw new Error(data.detail || "Could not delete account.");
 
               localStorage.removeItem("btechx_user");
               localStorage.removeItem("btechx_token");
               dangerMsg.className = "danger-msg success";
               dangerMsg.textContent =
-                data.message || "Account deleted and archived safely. Redirecting...";
+                data.message ||
+                "Account deleted and archived safely. Redirecting...";
               setTimeout(() => {
                 window.location.href = "login.html";
               }, 1100);
             } catch (err) {
               dangerMsg.className = "danger-msg error";
-              dangerMsg.textContent = err.message || "Could not delete account.";
+              dangerMsg.textContent =
+                err.message || "Could not delete account.";
               deleteBtn.disabled = false;
             }
           });

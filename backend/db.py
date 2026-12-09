@@ -98,6 +98,10 @@ def is_db_configured() -> bool:
 def _is_pg_configured() -> bool:
     if _get_db_url():
         return True
+    # Vercel serverless is IPv4-only; db.<ref>.supabase.co is IPv6-only.
+    # If REST service role is available on Vercel without a pooler URL, skip 5s IPv6 timeout.
+    if os.getenv("VERCEL") and _is_rest_configured():
+        return False
     pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
     return bool(is_supabase_configured() and pw and _get_db_host())
 

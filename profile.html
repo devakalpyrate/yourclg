@@ -910,11 +910,14 @@
         border-color: #ffffff;
       }
       .profile-save-btn {
+        position: relative;
+        overflow: hidden;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        padding: 11px 20px;
+        min-width: 108px;
+        padding: 11px 22px;
         border-radius: 10px;
         border: 1px solid #ffffff;
         background: #ffffff;
@@ -923,14 +926,59 @@
         font-size: 0.88rem;
         font-weight: 700;
         cursor: pointer;
-        transition: opacity 0.18s ease;
+        transition: opacity 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
       }
-      .profile-save-btn:hover {
+      .profile-save-btn:hover:not(:disabled) {
         opacity: 0.92;
       }
       .profile-save-btn:disabled {
-        opacity: 0.6;
+        opacity: 0.38;
+        cursor: not-allowed;
+        border-color: rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.16);
+        color: rgba(255, 255, 255, 0.72);
+      }
+      .profile-save-btn.is-loading {
+        opacity: 1;
         cursor: wait;
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+      .profile-save-btn .save-btn-loader {
+        display: none;
+        width: 18px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background:
+          linear-gradient(0deg, rgb(0 0 0 / 50%) 30%, #0000 0 70%, rgb(0 0 0 / 100%) 0) 50% / 12% 100%,
+          linear-gradient(90deg, rgb(0 0 0 / 25%) 30%, #0000 0 70%, rgb(0 0 0 / 75%) 0) 50% / 100% 12%;
+        background-repeat: no-repeat;
+        animation: l23 1s infinite steps(12);
+      }
+      .profile-save-btn .save-btn-loader::before,
+      .profile-save-btn .save-btn-loader::after {
+        content: "";
+        grid-area: 1 / 1;
+        border-radius: 50%;
+        background: inherit;
+        opacity: 0.915;
+        transform: rotate(30deg);
+      }
+      .profile-save-btn .save-btn-loader::after {
+        opacity: 0.83;
+        transform: rotate(60deg);
+      }
+      .profile-save-btn.is-loading .save-btn-label {
+        display: none;
+      }
+      .profile-save-btn.is-loading .save-btn-loader {
+        display: grid;
+      }
+      @keyframes l23 {
+        100% {
+          transform: rotate(1turn);
+        }
       }
       @media (max-width: 640px) {
         .profile-form-grid {
@@ -997,9 +1045,42 @@
 
     <div class="mobile-menu" id="mobileMenu">
       <div class="mobile-menu-panel">
-        <button class="mobile-menu-close" id="closeMenu" aria-label="Close menu">
-          <i class="fas fa-times"></i>
-        </button>
+        <div class="sidebar-header" style="display: flex; align-items: center">
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span
+            style="
+              height: 18px;
+              width: 1px;
+              background: rgba(255, 255, 255, 0.15);
+              margin: 0 8px;
+              align-self: center;
+            "
+          ></span>
+          <a
+            href="https://itsme-blush.vercel.app"
+            target="_blank"
+            title="BTechX is powered by DLM"
+            style="display: flex; align-items: center"
+          >
+            <img
+              src="images/dlm.png"
+              alt="DLM Logo"
+              style="
+                height: 22px;
+                width: auto;
+                opacity: 0.9;
+                align-self: center;
+                display: block;
+              "
+            />
+          </a>
+          <button class="close-btn" id="closeMenu" aria-label="Close menu">&times;</button>
+        </div>
         <a href="index.html">Home</a>
         <a href="index.html#subjects">Subjects</a>
         <a href="syllabus.html">Syllabus</a>
@@ -1018,7 +1099,7 @@
             <button type="button" class="settings-nav-box active" data-tab="account">
               <span class="nav-box-icon"><i class="fas fa-user"></i></span>
               <span class="nav-box-text">
-                <strong>Account &amp; Study</strong>
+                <strong>Profile</strong>
                 <span>Name, year, course &amp; branch</span>
               </span>
               <i class="fas fa-chevron-right nav-box-chevron"></i>
@@ -1056,7 +1137,7 @@
           <div class="settings-panel active" id="panel-account">
             <div class="panel-header">
               <div>
-                <h2>Account &amp; Study Profile</h2>
+                <h2>Profile</h2>
                 <p>Update your name, year (1–4), course, branch, and optional contact info. Login email stays locked.</p>
               </div>
               <div id="accProviderBadge"></div>
@@ -1103,7 +1184,7 @@
               </div>
 
               <div class="account-actions-row">
-                <button type="submit" class="profile-save-btn" id="saveProfileBtn"><i class="fas fa-check"></i> Save Changes</button>
+                <button type="submit" class="profile-save-btn" id="saveProfileBtn" disabled><span class="save-btn-label">Save</span><span class="save-btn-loader" aria-hidden="true"></span></button>
                 <button type="button" class="account-action-btn signout" id="accountSignOutBtn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
               </div>
               <div class="settings-status" id="profileSaveStatus" aria-live="polite"></div>
@@ -1118,18 +1199,18 @@
 
             <div class="pref-row">
               <div class="pref-info">
-                <strong>Invert Theme (Light Mode)</strong>
+                <strong>Light Mode</strong>
                 <span>Switches the monochrome dark interface into a clean light paper-style view across all pages.</span>
               </div>
-              <button type="button" class="switch-btn" id="invertThemeToggle" role="switch" aria-checked="false" aria-label="Toggle Invert Light Theme"></button>
+              <button type="button" class="switch-btn" id="invertThemeToggle" role="switch" aria-checked="false" aria-label="Toggle Light Mode"></button>
             </div>
 
             <div class="pref-row">
               <div class="pref-info">
-                <strong>Minimal Mode (Distraction-Free)</strong>
+                <strong>Minimal Mode</strong>
                 <span>Disables decorative glows, pulsing dots, and flipping avatar animations for focused exam prep.</span>
               </div>
-              <button type="button" class="switch-btn" id="minimalModeToggle" role="switch" aria-checked="false" aria-label="Toggle Minimal Distraction-Free Mode"></button>
+              <button type="button" class="switch-btn" id="minimalModeToggle" role="switch" aria-checked="false" aria-label="Toggle Minimal Mode"></button>
             </div>
 
             <div class="settings-status" id="appearanceStatus" aria-live="polite"></div>
@@ -1277,12 +1358,62 @@
         syncThemeUI();
         syncMinimalModeUI();
 
-        // Year 1..4 selector (blank by default until user picks one)
+        // Year 1..4 selector + dirty-state tracking for Save button
         let selectedYear = null;
+        let savedProfileSnapshot = {
+          name: "",
+          year: null,
+          course: "",
+          branch: "",
+          phone: "",
+          college_name: "",
+        };
+        const profileForm = document.getElementById("profileEditForm");
+        const saveProfileBtn = document.getElementById("saveProfileBtn");
+        const profileSaveStatus = document.getElementById("profileSaveStatus");
+        const nameInputEl = document.getElementById("accNameInput");
+        const courseInputEl = document.getElementById("accCourseInput");
+        const branchInputEl = document.getElementById("accBranchInput");
+        const phoneInputEl = document.getElementById("accPhoneInput");
+        const collegeInputEl = document.getElementById("accCollegeInput");
+
+        function getCurrentProfileState() {
+          return {
+            name: (nameInputEl.value || "").trim(),
+            year: selectedYear,
+            course: (courseInputEl.value || "").trim(),
+            branch: (branchInputEl.value || "").trim(),
+            phone: (phoneInputEl.value || "").trim(),
+            college_name: (collegeInputEl.value || "").trim(),
+          };
+        }
+
+        function hasProfileChanges() {
+          const cur = getCurrentProfileState();
+          return (
+            cur.name !== savedProfileSnapshot.name ||
+            cur.year !== savedProfileSnapshot.year ||
+            cur.course !== savedProfileSnapshot.course ||
+            cur.branch !== savedProfileSnapshot.branch ||
+            cur.phone !== savedProfileSnapshot.phone ||
+            cur.college_name !== savedProfileSnapshot.college_name
+          );
+        }
+
+        function syncSaveButtonState() {
+          if (!saveProfileBtn || saveProfileBtn.classList.contains("is-loading")) return;
+          saveProfileBtn.disabled = !hasProfileChanges();
+        }
+
+        [nameInputEl, courseInputEl, branchInputEl, phoneInputEl, collegeInputEl].forEach((el) => {
+          if (el) el.addEventListener("input", syncSaveButtonState);
+        });
+
         const yearBtns = document.querySelectorAll(".year-num-btn[data-year]");
         function syncYearUI(yr) {
           selectedYear = yr && [1, 2, 3, 4].includes(Number(yr)) ? Number(yr) : null;
           yearBtns.forEach((btn) => btn.classList.toggle("active", selectedYear !== null && Number(btn.dataset.year) === selectedYear));
+          syncSaveButtonState();
         }
         yearBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -1308,15 +1439,23 @@
             }
           }
           const activeYear = [1, 2, 3, 4].includes(Number(userObj.year)) ? Number(userObj.year) : null;
-          document.getElementById("accNameInput").value = userObj.name || "";
+          nameInputEl.value = userObj.name || "";
           document.getElementById("accEmailInput").value = userObj.email || "";
-          document.getElementById("accCourseInput").value = userObj.course || "";
-          document.getElementById("accBranchInput").value = userObj.branch || "";
-          document.getElementById("accPhoneInput").value = userObj.phone || "";
-          document.getElementById("accCollegeInput").value = userObj.college_name || "";
+          courseInputEl.value = userObj.course || "";
+          branchInputEl.value = userObj.branch || "";
+          phoneInputEl.value = userObj.phone || "";
+          collegeInputEl.value = userObj.college_name || "";
           document.getElementById("accProviderBadge").innerHTML = isGoogle
             ? '<span class="provider-badge google"><i class="fab fa-google"></i> Google Login</span>'
             : '<span class="provider-badge"><i class="fas fa-envelope-open-text"></i> Email OTP</span>';
+          savedProfileSnapshot = {
+            name: (userObj.name || "").trim(),
+            year: activeYear,
+            course: (userObj.course || "").trim(),
+            branch: (userObj.branch || "").trim(),
+            phone: (userObj.phone || "").trim(),
+            college_name: (userObj.college_name || "").trim(),
+          };
           syncYearUI(activeYear);
         }
 
@@ -1331,35 +1470,33 @@
           })
           .catch(() => {});
 
-        const profileForm = document.getElementById("profileEditForm");
-        const saveProfileBtn = document.getElementById("saveProfileBtn");
-        const profileSaveStatus = document.getElementById("profileSaveStatus");
         let profileTimer = null;
         if (profileForm) {
           profileForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const nameVal = document.getElementById("accNameInput").value.trim();
-            const courseVal = document.getElementById("accCourseInput").value.trim();
-            const branchVal = document.getElementById("accBranchInput").value.trim();
-            const phoneVal = document.getElementById("accPhoneInput").value.trim();
-            const collegeVal = document.getElementById("accCollegeInput").value.trim();
-            if (!nameVal) {
+            if (!hasProfileChanges()) {
+              syncSaveButtonState();
+              return;
+            }
+            const cur = getCurrentProfileState();
+            if (!cur.name) {
               profileTimer = showStatus(profileSaveStatus, "Full name cannot be empty.", profileTimer);
               return;
             }
             saveProfileBtn.disabled = true;
+            saveProfileBtn.classList.add("is-loading");
             try {
               const res = await fetch("/api/auth/profile", {
                 method: "POST",
                 credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  name: nameVal,
-                  year: selectedYear,
-                  course: courseVal,
-                  branch: branchVal,
-                  phone: phoneVal,
-                  college_name: collegeVal,
+                  name: cur.name,
+                  year: cur.year,
+                  course: cur.course,
+                  branch: cur.branch,
+                  phone: cur.phone,
+                  college_name: cur.college_name,
                 }),
               });
               const resData = await res.json().catch(() => ({}));
@@ -1377,7 +1514,8 @@
             } catch (err) {
               profileTimer = showStatus(profileSaveStatus, err.message || "Could not save profile.", profileTimer);
             } finally {
-              saveProfileBtn.disabled = false;
+              saveProfileBtn.classList.remove("is-loading");
+              syncSaveButtonState();
             }
           });
         }
