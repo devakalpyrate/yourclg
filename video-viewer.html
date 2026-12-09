@@ -838,7 +838,7 @@
       </div>
     </main>
 
-    <script src="assets/js/nav.js?v=25.4"></script>
+    <script src="assets/js/nav.js?v=25.5"></script>
     <script src="assets/js/articles-data.js?v=2.3"></script>
     <script>
       (function () {
@@ -864,11 +864,23 @@
         if (typeof BTECHX_ARTICLES === "undefined" || !BTECHX_ARTICLES.length)
           return;
 
+        function btechxHexId(str) {
+          let h = 0x811c9dc5;
+          const s = String(str || "").trim();
+          for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+          }
+          return h.toString(16).padStart(8, "0");
+        }
+
         const params = new URLSearchParams(window.location.search);
-        const requested = params.get("v");
+        const requested = String(params.get("v") || "").trim();
 
         let currentIndex = BTECHX_ARTICLES.findIndex(
-          (item, idx) => String(item.id || idx) === String(requested),
+          (item, idx) =>
+            btechxHexId(item.id || idx) === requested.toLowerCase() ||
+            String(item.id || idx) === requested,
         );
         if (currentIndex === -1) {
           currentIndex = BTECHX_ARTICLES.findIndex((item) =>
@@ -943,7 +955,7 @@
           if (otherVideos.length > 0) {
             recEl.innerHTML = otherVideos
               .map(({ item, idx }) => {
-                const key = encodeURIComponent(item.id || idx);
+                const key = btechxHexId(item.id || idx);
                 const recTitle = item.videoTitle || item.title;
                 const thumb = item.thumbnail
                   ? `<div class="vv-rec-skeleton" aria-hidden="true"></div><img src="${item.thumbnail}" alt="${recTitle}" />`

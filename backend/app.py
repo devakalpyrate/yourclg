@@ -174,6 +174,17 @@ def protected_articles_data(
     return resp
 
 
+@app.get("/doc")
+def hidden_google_doc_redirect():
+    resp = RedirectResponse(
+        url="https://docs.google.com/document/d/1M5lLPt7skkmdENhcRH9hPJX8NWbkC0Vh/edit?usp=sharing&ouid=104923665099241157980&rtpof=true&sd=true",
+        status_code=302,
+    )
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @app.get("/Data/Subjects/{file_path:path}")
 @app.get("/Data/Syllabus/{file_path:path}")
 def block_local_pdfs(file_path: str):

@@ -961,14 +961,16 @@
           return "index.html";
         }
 
+        const PROTECTED_PAGE_RE =
+          /(paper|articles|settings|profile|video-viewer)\.html/i;
         const returnDest = getRedirectDestination();
+        const safePublicDest = PROTECTED_PAGE_RE.test(returnDest)
+          ? "index.html"
+          : returnDest;
         const backLinkEl = $("backLink");
-        if (backLinkEl) backLinkEl.href = returnDest;
+        if (backLinkEl) backLinkEl.href = safePublicDest;
 
-        if (
-          nextTarget &&
-          /(paper|articles|settings|video-viewer)\.html/i.test(nextTarget)
-        ) {
+        if (nextTarget && PROTECTED_PAGE_RE.test(nextTarget)) {
           $("authNotice").textContent =
             "Sign in to open that page. Model papers and articles need an account.";
           $("authNotice").hidden = false;
@@ -1244,7 +1246,7 @@
           store("btechx_user", null);
           store("btechx_onboarded", "1");
           store("btechx_guest", "1");
-          window.location.href = getRedirectDestination();
+          window.location.href = safePublicDest;
         });
 
         form.addEventListener("submit", async (e) => {

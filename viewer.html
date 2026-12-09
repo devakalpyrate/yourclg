@@ -1416,9 +1416,20 @@
     <script>
       // URL Parameters
       const params = new URLSearchParams(window.location.search);
+      const idParam = params.get("id");
       const fileParam = params.get("file");
       const titleParam = params.get("title");
       const refParam = params.get("ref");
+
+      function btechxHexId(str) {
+        let h = 0x811c9dc5;
+        const s = String(str || "").trim();
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return h.toString(16).padStart(8, "0");
+      }
 
       // DOM Elements
       const docTitle = document.getElementById("docTitle");
@@ -3052,11 +3063,88 @@
           );
         });
 
+        async function resolvePdfById(hexId) {
+          const cleanId = String(hexId || "").trim().toLowerCase();
+          if (!cleanId) return null;
+          let cached = null;
+          try {
+            const raw = sessionStorage.getItem("btechx_doc_" + cleanId);
+            if (raw) cached = JSON.parse(raw);
+          } catch (e) {}
+
+          if (cached && cached.url) {
+            if (cached.title && !titleParam) {
+              docTitle.innerText = cached.title;
+              document.title = `${cached.title} - BTechX Viewer`;
+            }
+            return cached.url;
+          }
+
+          try {
+            const res = await fetch(`Data/pdf-links.json?_v=${Date.now()}`);
+            if (!res.ok) return null;
+            const data = await res.json();
+            const allLists = [];
+            if (data.syllabus) {
+              Object.values(data.syllabus).forEach((arr) => {
+                if (Array.isArray(arr)) allLists.push(arr);
+              });
+            }
+            if (data.subjects) {
+              Object.values(data.subjects).forEach((yr) => {
+                if (yr && typeof yr === "object") {
+                  Object.values(yr).forEach((arr) => {
+                    if (Array.isArray(arr)) allLists.push(arr);
+                  });
+                }
+              });
+            }
+            if (Array.isArray(data.unlisted)) {
+              allLists.push(data.unlisted);
+            }
+            for (const list of allLists) {
+              for (const item of list) {
+                if (!item) continue;
+                const candidateId = String(item.id || "").trim().toLowerCase();
+                const candidateUrl = String(item.url || "").trim();
+                const candidatePath = String(item.local_path || "").trim();
+                if (
+                  (candidateId && candidateId === cleanId) ||
+                  (candidateUrl && btechxHexId(candidateUrl) === cleanId) ||
+                  (candidatePath && btechxHexId(candidatePath) === cleanId)
+                ) {
+                  if (item.name && !titleParam) {
+                    docTitle.innerText = item.name;
+                    document.title = `${item.name} - BTechX Viewer`;
+                  }
+                  if (item.notes_page) {
+                    try {
+                      if (!sessionStorage.getItem("btechx_viewer_return_url")) {
+                        sessionStorage.setItem(
+                          "btechx_viewer_return_url",
+                          item.notes_page,
+                        );
+                      }
+                    } catch (e) {}
+                  }
+                  return candidateUrl || candidatePath;
+                }
+              }
+            }
+          } catch (e) {}
+          return null;
+        }
+
+        let resolvedTarget = fileParam ? decodeURIComponent(fileParam) : "";
+        if (!resolvedTarget && idParam) {
+          resolvedTarget = (await resolvePdfById(idParam)) || "";
+        }
+
         if (
-          !fileParam ||
-          fileParam === "#" ||
-          fileParam.includes("javascript:void") ||
-          fileParam.trim() === ""
+          !resolvedTarget ||
+          resolvedTarget === "#" ||
+          resolvedTarget.includes("javascript:void") ||
+          resolvedTarget.trim() === ""
         ) {
           hideLoadingState();
           errorState.style.display = "flex";
@@ -3068,7 +3156,14 @@
           return;
         }
 
-        cleanPdfPath = decodeURIComponent(fileParam);
+        cleanPdfPath = resolvedTarget;
+
+        if (fileParam && !idParam && window.history && window.history.replaceState) {
+          try {
+            const shortHex = btechxHexId(cleanPdfPath);
+            window.history.replaceState(null, "", "viewer.html?id=" + shortHex);
+          } catch (e) {}
+        }
 
         async function resolveExternalPdfUrl(pathOrUrl) {
           const clean = String(pathOrUrl || "")
@@ -3138,9 +3233,16 @@
 
         const driveFileId = extractDriveFileId(cleanPdfPath);
         if (driveFileId) {
-          const previewUrl = `https://drive.google.com/file/d/${driveFileId}/preview`;
-          const directDownloadUrl = `https://drive.google.com/uc?export=download&id=${driveFileId}`;
-          const directViewUrl = `https://drive.google.com/file/d/${driveFileId}/view`;
+          const isGoogleDoc = cleanPdfPath.includes("docs.google.com/document/");
+          const previewUrl = isGoogleDoc
+            ? `https://docs.google.com/document/d/${driveFileId}/preview`
+            : `https://drive.google.com/file/d/${driveFileId}/preview`;
+          const directDownloadUrl = isGoogleDoc
+            ? `https://docs.google.com/document/d/${driveFileId}/export?format=pdf`
+            : `https://drive.google.com/uc?export=download&id=${driveFileId}`;
+          const directViewUrl = isGoogleDoc
+            ? `https://docs.google.com/document/d/${driveFileId}/edit?usp=sharing`
+            : `https://drive.google.com/file/d/${driveFileId}/view`;
 
           downloadBtn.href = directDownloadUrl;
           downloadBtn.target = "_blank";

@@ -270,10 +270,26 @@
         const viewerBase = isSubfolder ? "../viewer.html" : "viewer.html";
         const returnUrl = window.location.href;
 
+        function getDocHexId(str) {
+          let h = 0x811c9dc5;
+          const s = String(str || "").trim();
+          for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+          }
+          return h.toString(16).padStart(8, "0");
+        }
+
+        const hexId = getDocHexId(driveUrl);
+
         try {
           sessionStorage.setItem("btechx_viewer_return_url", returnUrl);
           sessionStorage.setItem("btechx_viewer_return_scroll", scrollY.toString());
           sessionStorage.setItem("btxLastInternalNav", Date.now().toString());
+          sessionStorage.setItem(
+            "btechx_doc_" + hexId,
+            JSON.stringify({ url: driveUrl, title: title, ref: returnUrl }),
+          );
           if (elemId) {
             sessionStorage.setItem("btechx_viewer_return_elem", elemId);
           } else {
@@ -281,7 +297,7 @@
           }
         } catch (err) {}
 
-        window.location.href = `${viewerBase}?file=${encodeURIComponent(driveUrl)}&title=${encodeURIComponent(title)}&ref=${encodeURIComponent(returnUrl)}`;
+        window.location.href = `${viewerBase}?id=${hexId}`;
       });
     });
   });

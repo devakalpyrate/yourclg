@@ -1281,8 +1281,8 @@
       </div>
     </footer>
 
-    <script src="assets/js/nav.js?v=25.4"></script>
-    <script src="assets/js/pdf-modal.js?v=19.6"></script>
+    <script src="assets/js/nav.js?v=25.5"></script>
+    <script src="assets/js/pdf-modal.js?v=19.7"></script>
     <script>
       // Year Filter Script
       function switchYear(yearId, btnElement) {
@@ -2567,6 +2567,13 @@
           document.documentElement.scrollTop ||
           window.scrollY ||
           0;
+        let h = 0x811c9dc5;
+        const cleanTarget = String(pdfPath || "").trim();
+        for (let i = 0; i < cleanTarget.length; i++) {
+          h ^= cleanTarget.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        const hexId = h.toString(16).padStart(8, "0");
         try {
           sessionStorage.setItem(
             "btechx_viewer_return_url",
@@ -2577,15 +2584,16 @@
             scrollY.toString(),
           );
           sessionStorage.setItem("btxLastInternalNav", Date.now().toString());
+          sessionStorage.setItem(
+            "btechx_doc_" + hexId,
+            JSON.stringify({
+              url: cleanTarget,
+              title: title,
+              ref: window.location.href,
+            }),
+          );
         } catch (err) {}
-        const viewerUrl =
-          "viewer.html?file=" +
-          encodeURIComponent(pdfPath) +
-          "&title=" +
-          encodeURIComponent(title) +
-          "&ref=" +
-          encodeURIComponent(window.location.href);
-        window.location.href = viewerUrl;
+        window.location.href = "viewer.html?id=" + hexId;
       }
 
       // Keyboard navigation
