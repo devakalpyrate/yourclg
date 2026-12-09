@@ -33,9 +33,17 @@
           localStorage.getItem("btechx_user") &&
           localStorage.getItem("btechx_access_token") &&
           localStorage.getItem("btechx_guest") !== "1"
-        )
+        ) {
           document.documentElement.classList.add("btechx-authed");
-      } catch (e) {}
+        } else {
+          window.location.replace(
+            "login.html?next=" +
+              encodeURIComponent("video-viewer.html" + window.location.search),
+          );
+        }
+      } catch (e) {
+        window.location.replace("login.html?next=video-viewer.html");
+      }
     </script>
     <link rel="icon" type="image/png" href="logo.png?v=7" />
     <style>
@@ -831,9 +839,16 @@
     </main>
 
     <script src="assets/js/nav.js?v=25.4"></script>
-    <script src="assets/js/articles-data.js?v=2.1"></script>
+    <script src="assets/js/articles-data.js?v=2.3"></script>
     <script>
       (function () {
+        if (!document.documentElement.classList.contains("btechx-authed")) {
+          window.location.replace(
+            "login.html?next=" +
+              encodeURIComponent("video-viewer.html" + window.location.search),
+          );
+          return;
+        }
         const navEl = document.querySelector(".navbar");
         const stageEl = document.querySelector(".vv-stage");
         function syncStageTop() {

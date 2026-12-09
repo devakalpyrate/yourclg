@@ -7,4 +7,12 @@ const BTECHX_ARTICLES = [
     thumbnail: "article/ai-security-related.png",
     videoEmbed: "https://www.youtube.com/embed/UP5fQxbGkkk?si=iZFSL7HuZyp3EOYZ",
   },
+  {
+    id: "ai-research-paper",
+    title: "AI Research Paper",
+    videoTitle: "AI Research Paper Video",
+    url: "https://notebook.google.com/notebook/9608c5a7-18cc-4234-b5fc-4c079555aed8",
+    thumbnail: "article/AIREP.png",
+    videoEmbed: "https://www.youtube.com/embed/3OO9iqQ9GPg",
+  },
 ];

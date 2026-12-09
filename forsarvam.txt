@@ -14,7 +14,6 @@ BTechX is a free, modern, monochrome academic resource and AI study platform bui
 - **Contact Portfolio:** https://itsme-blush.vercel.app/contact
 - **LinkedIn:** https://www.linkedin.com/in/subhammoharana2007/
 - **X (Twitter):** https://x.com/SubhamM17005388
-- **GitHub Repository:** https://github.com/devakalpyrate/yourclg
 
 ## Core Platform Pages
 - **Home Portal:** https://www.btechx.online/ — Main BTechX engineering notes hub for 1st & 2nd year subjects.

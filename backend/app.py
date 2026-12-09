@@ -91,14 +91,19 @@ def _serve_protected_page(
     btechx_token: str | None,
     btechx_session: str | None,
     btechx_refresh: str | None,
+    query: str = "",
 ):
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
     if not user:
-        return RedirectResponse(
-            url=f"/login.html?next={quote(filename)}",
+        next_target = f"{filename}?{query}" if query else filename
+        resp = RedirectResponse(
+            url=f"/login.html?next={quote(next_target)}",
             status_code=302,
         )
+        resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+        return resp
     resp = FileResponse(BASE_DIR / filename)
+    resp.headers["Cache-Control"] = "private, no-store, max-age=0"
     _set_auth_cookie(resp, btechx_token or "", user)
     return resp
 
@@ -123,11 +128,18 @@ def protected_articles(
 
 @app.get("/video-viewer.html")
 def protected_video_viewer(
+    request: Request,
     btechx_token: str | None = Cookie(default=None),
     btechx_session: str | None = Cookie(default=None),
     btechx_refresh: str | None = Cookie(default=None),
 ):
-    return _serve_protected_page("video-viewer.html", btechx_token, btechx_session, btechx_refresh)
+    return _serve_protected_page(
+        "video-viewer.html",
+        btechx_token,
+        btechx_session,
+        btechx_refresh,
+        query=request.url.query,
+    )
 
 
 @app.get("/settings.html")
@@ -157,7 +169,9 @@ def protected_articles_data(
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
-    return FileResponse(BASE_DIR / "assets" / "js" / "articles-data.js")
+    resp = FileResponse(BASE_DIR / "assets" / "js" / "articles-data.js")
+    resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+    return resp
 
 
 @app.get("/Data/Subjects/{file_path:path}")
