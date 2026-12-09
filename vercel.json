@@ -18,7 +18,12 @@
           "logo.png",
           "version.json",
           "robots.txt",
-          "sitemap.xml"
+          "btechxmap.xml",
+          "llms.txt",
+          "forgemini.txt",
+          "forclaude.txt",
+          "forsarvam.txt",
+          "forchatgpt.txt"
         ]
       }
     }

@@ -66,7 +66,7 @@
 - **🔄 Silent Auto-Update System**:
   - Client-side background version checker (`version.json`) that silently reloads updated assets without disrupting active study sessions.
 - **🔍 SEO & Search Console Ready**:
-  - Pre-configured `sitemap.xml`, `robots.txt`, open-graph tags, and clean semantic markup.
+  - Pre-configured `btechxmap.xml`, `robots.txt`, open-graph tags, and clean semantic markup.
 
 ---
 

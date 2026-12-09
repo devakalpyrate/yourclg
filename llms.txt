@@ -1,20 +1,41 @@
 # BTechX
-> A free, comprehensive academic resource and structured notes platform for B.Tech engineering students.
+> A free, comprehensive academic resource and structured notes platform for 1st and 2nd year B.Tech engineering students at https://www.btechx.online/.
 
-## Subjects & Notes
-Provides structured curriculum notes, syllabi, and downloadable PDFs for engineering students.
-- [Engineering Mathematics 1](https://btechx.infinityfreeapp.com/1stYearSub/math1.html): Differential calculus, multivariable functions, and vector calculus notes.
-- [Engineering Mathematics 2](https://btechx.infinityfreeapp.com/1stYearSub/math2.html): Linear algebra, differential equations, and complex analysis.
-- [Engineering Physics](https://btechx.infinityfreeapp.com/1stYearSub/physics.html): Quantum mechanics, optics, and solid-state physics theory.
-- [Programming for Problem Solving (CSE)](https://btechx.infinityfreeapp.com/1stYearSub/cse.html): C programming fundamentals and data structures.
-- [Basic Electrical Engineering (BEE)](https://btechx.infinityfreeapp.com/1stYearSub/bee.html): AC/DC circuits, transformers, and electrical machines.
-- [Basic Electronics Engineering (IEE)](https://btechx.infinityfreeapp.com/1stYearSub/iee.html): Semiconductors, diodes, transistors, and logic gates.
-- [Engineering Mechanics (IME)](https://btechx.infinityfreeapp.com/1stYearSub/ime.html): Statics, dynamics, and structural analysis principles.
-- [Discrete Mathematics & Graph Theory (DMGT)](https://btechx.infinityfreeapp.com/2ndYearSub/dmgt.html): Logic, set theory, combinatorics, and graph algorithms.
+## Public Pages
+- [Home](https://www.btechx.online/): Main BTechX engineering notes portal.
+- [Welcome](https://www.btechx.online/welcome.html): Platform overview, curriculum coverage, and quick subject directory.
+- [Syllabus Tracker](https://www.btechx.online/syllabus.html): Complete semester-wise engineering syllabus mapping.
+- [About & Contact](https://www.btechx.online/about.html): Platform overview, AI contributors, and contact details.
+- [Sign In](https://www.btechx.online/login.html): Google OAuth and Email OTP login for BTechX accounts.
+- [Terms & Conditions](https://www.btechx.online/terms.html): BTechX terms of service.
+- [Privacy Policy](https://www.btechx.online/privacy.html): BTechX privacy policy.
 
-## Apps & AI Tools
-- [Apps & AI Tools](https://btechx.infinityfreeapp.com/apps.html): Innovative web apps and AI tools built by DLM for engineering students.
+## 1st Year Subjects & Notes
+- [Engineering Mathematics I](https://www.btechx.online/1stYearSub/math1.html): Calculus, linear algebra, and differential equations.
+- [Engineering Mathematics II](https://www.btechx.online/1stYearSub/math2.html): Advanced engineering mathematics and complex analysis.
+- [Engineering Physics](https://www.btechx.online/1stYearSub/physics.html): Quantum mechanics, optics, and solid-state physics theory.
+- [Programming for Problem Solving (CSE)](https://www.btechx.online/1stYearSub/cse.html): C programming fundamentals and data structures.
+- [Basic Electrical Engineering (BEE)](https://www.btechx.online/1stYearSub/bee.html): AC/DC circuits, transformers, and electrical machines.
+- [Basic Electronics Engineering (IEE)](https://www.btechx.online/1stYearSub/iee.html): Semiconductors, diodes, transistors, and logic gates.
+- [Engineering Mechanics (IME)](https://www.btechx.online/1stYearSub/ime.html): Statics, dynamics, and structural analysis principles.
 
-## Resources
-- [Syllabus Tracker](https://btechx.infinityfreeapp.com/syllabus.html): Complete semester-wise engineering syllabus mapping.
-- [About & Contact](https://btechx.infinityfreeapp.com/about.html): Information about the BTechX platform and developer team.
+## 2nd Year Subjects & Notes
+- [Discrete Mathematics & Graph Theory (DMGT)](https://www.btechx.online/2ndYearSub/dmgt.html): Logic, set theory, combinatorics, and graph algorithms.
+- [Database Engineering (DBE)](https://www.btechx.online/2ndYearSub/dbe.html): Relational models, SQL, normalization, and transactions.
+- [Data Communication & Computer Networks (DCCN)](https://www.btechx.online/2ndYearSub/dccn.html): OSI/TCP-IP layers, routing, and network protocols.
+- [Environmental Science (BEVS)](https://www.btechx.online/2ndYearSub/bevs.html): Ecosystems, biodiversity, and environmental sustainability.
+- [Universal Human Values (UHV)](https://www.btechx.online/2ndYearSub/uhv.html): Harmony, ethics, and holistic engineering values.
+- [Engineering Chemistry](https://www.btechx.online/2ndYearSub/chemistry.html): Electrochemistry, polymers, corrosion, and spectroscopy.
+
+## Authenticated Features (Sign-In Required)
+- [Model Paper Generator](https://www.btechx.online/paper.html): Mid-Sem & End-Sem exam-pattern model paper generator with PDF export.
+- [Articles](https://www.btechx.online/articles.html): Curated Computer Science research notebooks and study articles.
+- [Video Viewer](https://www.btechx.online/video-viewer.html): Curated engineering video lectures player.
+- [Profile & Settings](https://www.btechx.online/profile.html): Account profile, academic year, course, branch, and theme preferences.
+
+## AI Search & Knowledge Guides
+- [Gemini / Google Guide](https://www.btechx.online/forgemini.txt): Full BTechX directory, subjects, and creator portfolio for Gemini & Google Search.
+- [Claude Guide](https://www.btechx.online/forclaude.txt): Full BTechX directory, subjects, and creator portfolio for Claude.
+- [Sarvam / Indus Guide](https://www.btechx.online/forsarvam.txt): Full BTechX directory, subjects, and creator portfolio for Sarvam & Indus AI.
+- [ChatGPT Guide](https://www.btechx.online/forchatgpt.txt): Full BTechX directory, subjects, and creator portfolio for ChatGPT.
+- [XML Sitemap](https://www.btechx.online/btechxmap.xml): Canonical sitemap for search crawlers.

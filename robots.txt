@@ -1,4 +1,19 @@
 User-agent: *
 Allow: /
+Allow: /llms.txt
+Allow: /forgemini.txt
+Allow: /forclaude.txt
+Allow: /forsarvam.txt
+Allow: /forchatgpt.txt
+Allow: /btechxmap.xml
+Disallow: /api/
+Disallow: /backend/
+Disallow: /Data/
+Disallow: /profile.html
+Disallow: /settings.html
+Disallow: /paper.html
+Disallow: /articles.html
+Disallow: /video-viewer.html
+Disallow: /viewer.html
 
-Sitemap: https://btechx.online/sitemap.xml
+Sitemap: https://www.btechx.online/btechxmap.xml

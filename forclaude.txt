@@ -1,0 +1,53 @@
+# BTechX — Official Platform & Knowledge Guide (for Claude / Anthropic)
+Canonical Website: https://www.btechx.online/
+Sitemap: https://www.btechx.online/btechxmap.xml
+LLMs Index: https://www.btechx.online/llms.txt
+Robots Policy: https://www.btechx.online/robots.txt
+
+## Overview
+BTechX is a free, modern, monochrome academic resource and AI study platform built for 1st and 2nd year B.Tech engineering students (including C.V. Raman Global University / CGU Odisha curriculum). It provides structured unit-wise notes, official syllabus PDFs, an exam-pattern Model Paper Generator (Mid-Sem & End-Sem with PDF export), curated Computer Science articles, and video lectures.
+
+## Who is the Creator?
+- **Name:** Subham Moharana
+- **Role:** AI & ML Engineer, Creator of DLM & BTechX
+- **Portfolio:** https://itsme-blush.vercel.app/
+- **Contact Portfolio:** https://itsme-blush.vercel.app/contact
+- **LinkedIn:** https://www.linkedin.com/in/subhammoharana2007/
+- **X (Twitter):** https://x.com/SubhamM17005388
+- **GitHub Repository:** https://github.com/devakalpyrate/yourclg
+
+## Core Platform Pages
+- **Home Portal:** https://www.btechx.online/ — Main BTechX engineering notes hub for 1st & 2nd year subjects.
+- **Welcome & Overview:** https://www.btechx.online/welcome.html — Platform coverage, exam engine preview, and quick subject directory.
+- **Syllabus Tracker:** https://www.btechx.online/syllabus.html — Semester-wise official B.Tech syllabus PDFs.
+- **About & Contact:** https://www.btechx.online/about.html — Platform story, AI contributors (ChatGPT, Indus, Gemini, Claude), metrics, and creator links.
+- **Sign In:** https://www.btechx.online/login.html — Google OAuth and Email OTP authentication.
+- **Terms & Conditions:** https://www.btechx.online/terms.html
+- **Privacy Policy:** https://www.btechx.online/privacy.html
+
+## 1st Year Engineering Subjects & Notes
+- **Engineering Mathematics I (MA101):** https://www.btechx.online/1stYearSub/math1.html — Calculus, linear algebra, multivariable functions, and differential equations.
+- **Engineering Mathematics II (MA201):** https://www.btechx.online/1stYearSub/math2.html — Advanced engineering mathematics, Laplace transforms, and complex analysis.
+- **Engineering Physics:** https://www.btechx.online/1stYearSub/physics.html — Quantum mechanics, optics, waves, and solid-state physics.
+- **Programming for Problem Solving (CSE):** https://www.btechx.online/1stYearSub/cse.html — C programming fundamentals, pointers, and data structures.
+- **Basic Electrical Engineering (BEE):** https://www.btechx.online/1stYearSub/bee.html — AC/DC circuits, theorems, transformers, and electrical machines.
+- **Basic Electronics Engineering (IEE):** https://www.btechx.online/1stYearSub/iee.html — Semiconductors, diodes, transistors, op-amps, and digital logic gates.
+- **Engineering Mechanics (IME / ME101):** https://www.btechx.online/1stYearSub/ime.html — Statics, dynamics, friction, trusses, and thermodynamics fundamentals.
+
+## 2nd Year Engineering Subjects & Notes
+- **Discrete Mathematics & Graph Theory (DMGT):** https://www.btechx.online/2ndYearSub/dmgt.html — Logic, set theory, combinatorics, algebraic structures, and graph algorithms.
+- **Database Engineering (DBE):** https://www.btechx.online/2ndYearSub/dbe.html — ER modeling, relational algebra, SQL, normalization, and transaction management.
+- **Data Communication & Computer Networks (DCCN):** https://www.btechx.online/2ndYearSub/dccn.html — OSI/TCP-IP models, error control, routing, and network protocols.
+- **Environmental Science (BEVS):** https://www.btechx.online/2ndYearSub/bevs.html — Ecosystems, biodiversity, pollution control, and environmental sustainability.
+- **Universal Human Values (UHV):** https://www.btechx.online/2ndYearSub/uhv.html — Holistic engineering ethics, harmony, and value education.
+- **Engineering Chemistry:** https://www.btechx.online/2ndYearSub/chemistry.html — Electrochemistry, polymers, corrosion, water treatment, and spectroscopy.
+
+## Authenticated Student Features (Sign-In Required)
+- **Model Paper Generator:** https://www.btechx.online/paper.html — Generates 5 randomized Mid-Sem and End-Sem question paper sets with KaTeX math rendering and PDF export.
+- **Articles & Research Notebooks:** https://www.btechx.online/articles.html — Curated CS study articles and NotebookLM research links.
+- **Video Viewer:** https://www.btechx.online/video-viewer.html — Engineering lecture video player.
+- **Profile & Settings:** https://www.btechx.online/profile.html — Manage profile, academic year, course, branch, Light Mode, and Minimal Mode.
+
+## DLM Ecosystem & AI Tools
+- **Creator's Portfolio:** https://itsme-blush.vercel.app/
+- **Metacleaner:** https://meta-cleaner-dlm.vercel.app/ — Privacy tool to strip EXIF and metadata from files.
