@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="business-profile-verification" content="ZKzZoDLgDnEG0BfekE5nd4ky9Qb69mKKGsF2LKGyZ4g" />
     <meta
       name="description"
       content="BTechX is a free academic resource platform for B.Tech students with engineering notes, syllabus resources, and student tools."
@@ -46,8 +47,24 @@
     />
     <link rel="stylesheet" href="styles.css?v=25.2" />
     <link rel="icon" type="image/png" href="logo.png?v=8" />
-    <style>html:not(.btechx-authed) .navbar-links a[href*="paper.html"],html:not(.btechx-authed) .navbar-links a[href*="articles.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"]{display:none!important}</style>
-    <script>try{if(localStorage.getItem("btechx_user")&&localStorage.getItem("btechx_access_token")&&localStorage.getItem("btechx_guest")!=="1")document.documentElement.classList.add("btechx-authed");}catch(e){}</script>
+    <style>
+      html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
+      html:not(.btechx-authed) .navbar-links a[href*="articles.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"] {
+        display: none !important;
+      }
+    </style>
+    <script>
+      try {
+        if (
+          localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_guest") !== "1"
+        )
+          document.documentElement.classList.add("btechx-authed");
+      } catch (e) {}
+    </script>
 
     <!-- Pre-render head check: smart intro gating for internal navigation and time cooldown -->
     <script>
@@ -1055,7 +1072,11 @@
               </div>
             </a>
 
-            <a href="javascript:void(0)" class="subject-card card-blurred" data-syllabus-id="syllabus_2nd_year_computer_organization">
+            <a
+              href="javascript:void(0)"
+              class="subject-card card-blurred"
+              data-syllabus-id="syllabus_2nd_year_computer_organization"
+            >
               <div class="subject-card-head">
                 <div class="subject-icon"><i class="fas fa-microchip"></i></div>
                 <span class="badge">CS243</span>
@@ -1073,7 +1094,11 @@
               </div>
             </a>
 
-            <a href="javascript:void(0)" class="subject-card card-blurred" data-syllabus-id="syllabus_2nd_year_design_analysis_of_algorithm">
+            <a
+              href="javascript:void(0)"
+              class="subject-card card-blurred"
+              data-syllabus-id="syllabus_2nd_year_design_analysis_of_algorithm"
+            >
               <div class="subject-card-head">
                 <div class="subject-icon">
                   <i class="fas fa-project-diagram"></i>
@@ -1093,7 +1118,11 @@
               </div>
             </a>
 
-            <a href="javascript:void(0)" class="subject-card card-blurred" data-syllabus-id="syllabus_2nd_year_object_oriented_programming_using_java">
+            <a
+              href="javascript:void(0)"
+              class="subject-card card-blurred"
+              data-syllabus-id="syllabus_2nd_year_object_oriented_programming_using_java"
+            >
               <div class="subject-card-head">
                 <div class="subject-icon"><i class="fab fa-java"></i></div>
                 <span class="badge">CS211</span>
@@ -1111,7 +1140,11 @@
               </div>
             </a>
 
-            <a href="javascript:void(0)" class="subject-card card-blurred" data-syllabus-id="syllabus_2nd_year_green_chemistry">
+            <a
+              href="javascript:void(0)"
+              class="subject-card card-blurred"
+              data-syllabus-id="syllabus_2nd_year_green_chemistry"
+            >
               <div class="subject-card-head">
                 <div class="subject-icon"><i class="fas fa-leaf"></i></div>
                 <span class="badge">CY201</span>
