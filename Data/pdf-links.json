@@ -103,7 +103,7 @@
         "name": "Computer Organization Syllabus",
         "local_path": "",
         "url": "https://drive.google.com/file/d/1rv_6KG3BzFgkQ641HWscJA9TD28RopKx/view?usp=sharing",
-        "notes_page": ""
+        "notes_page": "2ndYearSub/co.html"
       },
       {
         "id": "syllabus_2nd_year_design_analysis_of_algorithm",
@@ -1449,6 +1449,85 @@
           "type": "qna",
           "local_path": "",
           "url": ""
+        }
+      ],
+      "co": [
+        {
+          "id": "co_u1",
+          "name": "CO - Module 1 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna1",
+          "name": "CO - Module 1 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u2",
+          "name": "CO - Module 2 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna2",
+          "name": "CO - Module 2 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u3",
+          "name": "CO - Module 3 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna3",
+          "name": "CO - Module 3 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u4",
+          "name": "CO - Module 4 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna4",
+          "name": "CO - Module 4 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_u5",
+          "name": "CO - Module 5 - Download Notes",
+          "type": "notes",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_qna5",
+          "name": "CO - Module 5 - QNA",
+          "type": "qna",
+          "local_path": "",
+          "url": ""
+        },
+        {
+          "id": "co_syllabus",
+          "name": "CO - Syllabus",
+          "type": "syllabus",
+          "local_path": "",
+          "url": "https://drive.google.com/file/d/1rv_6KG3BzFgkQ641HWscJA9TD28RopKx/view?usp=sharing"
         }
       ]
     }

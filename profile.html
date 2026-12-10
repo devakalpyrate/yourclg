@@ -1429,13 +1429,13 @@
           if (prefsObj && typeof prefsObj === "object") {
             if (typeof prefsObj.light_theme === "boolean") {
               localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
-              document.documentElement.classList.toggle("btechx-light-theme", prefsObj.light_theme);
               lastSyncedPrefs.light_theme = prefsObj.light_theme;
+              syncThemeUI();
             }
             if (typeof prefsObj.minimal_mode === "boolean") {
               localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
-              document.documentElement.classList.toggle("btechx-minimal", prefsObj.minimal_mode);
               lastSyncedPrefs.minimal_mode = prefsObj.minimal_mode;
+              syncMinimalModeUI();
             }
           }
           const activeYear = [1, 2, 3, 4].includes(Number(userObj.year)) ? Number(userObj.year) : null;
