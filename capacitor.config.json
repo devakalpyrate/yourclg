@@ -1,0 +1,19 @@
+{
+  "appId": "online.btechx.app",
+  "appName": "BTechX",
+  "webDir": "cap-www",
+  "server": {
+    "url": "https://www.btechx.online",
+    "cleartext": false,
+    "allowNavigation": [
+      "www.btechx.online",
+      "btechx.online",
+      "accounts.google.com",
+      "*.googleusercontent.com",
+      "*.supabase.co"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

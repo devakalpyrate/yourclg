@@ -1,4 +1,5 @@
 import os
+import re
 from urllib.parse import quote
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,8 +10,10 @@ from fastapi.staticfiles import StaticFiles
 from backend.auth import _set_auth_cookie, router as auth_router, verify_access_token
 from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
 from backend.db import get_db_tables, is_db_configured
+from backend.drive_sync import router as drive_sync_router
 from backend.paper_engine import router as paper_router
 from backend.rate_limit import is_rate_limited
+from backend.xchat import router as xchat_router
 
 _IS_PROD = bool(os.getenv("VERCEL"))
 app = FastAPI(
@@ -32,6 +35,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(paper_router)
+app.include_router(xchat_router)
+app.include_router(drive_sync_router)
 
 
 @app.middleware("http")
@@ -124,6 +129,27 @@ def protected_articles(
     btechx_refresh: str | None = Cookie(default=None),
 ):
     return _serve_protected_page("articles.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/xchat.html")
+def protected_xchat(
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    return _serve_protected_page("xchat.html", btechx_token, btechx_session, btechx_refresh)
+
+
+@app.get("/xchat.html/c{chat_id}")
+def protected_xchat_thread(
+    chat_id: str,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    if not re.fullmatch(r"[0-9][A-Za-z0-9]{15,39}", chat_id):
+        raise HTTPException(status_code=404, detail="Not found")
+    return _serve_protected_page("xchat.html", btechx_token, btechx_session, btechx_refresh)
 
 
 @app.get("/video-viewer.html")

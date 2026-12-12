@@ -1,0 +1,371 @@
+import json
+import os
+import secrets
+import time
+import urllib.error
+import urllib.request
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
+
+from backend.auth import (
+    _create_local_token,
+    _get_public_base_url,
+    _verify_local_token,
+    verify_access_token,
+)
+from backend.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+from backend.rate_limit import is_rate_limited
+
+router = APIRouter(prefix="/api/xchat/drive", tags=["xchat-drive"])
+
+_DRIVE_COOKIE = "btechx_drive_token"
+_BACKUP_FILENAME = "btechx_xchat_backup.json"
+_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+_COOKIE_MAX_AGE = 60 * 60 * 24 * 90  # 90 days
+
+
+class DriveSyncPayload(BaseModel):
+    threads: List[Dict[str, Any]] = Field(default_factory=list, max_length=60)
+    memory: str = Field(default="", max_length=1500)
+
+
+def _require_user(
+    btechx_token: str | None,
+    btechx_session: str | None,
+    btechx_refresh: str | None,
+) -> dict:
+    user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please sign in first.")
+    return user
+
+
+def _set_drive_cookie(resp: Response, request: Request, payload: dict) -> None:
+    base_url = _get_public_base_url(request)
+    is_https = bool(os.getenv("VERCEL")) or base_url.startswith("https://")
+    token = _create_local_token(payload, ttl_seconds=_COOKIE_MAX_AGE)
+    resp.set_cookie(
+        key=_DRIVE_COOKIE,
+        value=token,
+        httponly=True,
+        secure=is_https,
+        samesite="lax",
+        max_age=_COOKIE_MAX_AGE,
+        path="/",
+    )
+
+
+def _refresh_google_access_token(refresh_token: str) -> Optional[dict]:
+    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET and refresh_token):
+        return None
+    req = urllib.request.Request(
+        "https://oauth2.googleapis.com/token",
+        data=urlencode(
+            {
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token",
+            }
+        ).encode("utf-8"),
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def _get_valid_drive_token(
+    request: Request,
+    response: Response,
+    drive_cookie: Optional[str],
+    user_id: str,
+) -> Optional[str]:
+    if not drive_cookie:
+        return None
+    data = _verify_local_token(drive_cookie)
+    if not data or str(data.get("uid", "")) != str(user_id):
+        return None
+
+    access_token = str(data.get("access_token") or "")
+    refresh_token = str(data.get("refresh_token") or "")
+    expires_at = float(data.get("drive_exp") or 0)
+
+    if access_token and time.time() < expires_at - 60:
+        return access_token
+
+    if refresh_token:
+        refreshed = _refresh_google_access_token(refresh_token)
+        if refreshed and refreshed.get("access_token"):
+            new_access = str(refreshed["access_token"])
+            new_exp = time.time() + int(refreshed.get("expires_in", 3500))
+            _set_drive_cookie(
+                response,
+                request,
+                {
+                    "uid": user_id,
+                    "access_token": new_access,
+                    "refresh_token": refresh_token,
+                    "drive_exp": new_exp,
+                },
+            )
+            return new_access
+    return None
+
+
+def _find_backup_file_id(access_token: str) -> Optional[str]:
+    query = urlencode(
+        {
+            "spaces": "appDataFolder",
+            "q": f"name='{_BACKUP_FILENAME}' and trashed=false",
+            "fields": "files(id,name,modifiedTime)",
+            "pageSize": 1,
+        }
+    )
+    req = urllib.request.Request(
+        f"https://www.googleapis.com/drive/v3/files?{query}",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    with urllib.request.urlopen(req, timeout=12) as r:
+        files = json.loads(r.read().decode("utf-8")).get("files") or []
+    return files[0]["id"] if files else None
+
+
+@router.get("/connect")
+def connect_drive(
+    request: Request,
+    response: Response,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
+    user = _require_user(btechx_token, btechx_session, btechx_refresh)
+    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+        raise HTTPException(status_code=503, detail="Google OAuth is not configured.")
+
+    base_url = _get_public_base_url(request)
+    redirect_uri = f"{base_url}/api/auth/google/callback"
+    nonce = secrets.token_hex(10)
+    state_token = _create_local_token(
+        {
+            "oauth_nonce": nonce,
+            "purpose": "drive_sync",
+            "uid": str(user.get("id") or user.get("email") or ""),
+        },
+        ttl_seconds=600,
+    )
+    is_https = bool(os.getenv("VERCEL")) or base_url.startswith("https://")
+    response.set_cookie(
+        key="btechx_oauth_state",
+        value=nonce,
+        httponly=True,
+        secure=is_https,
+        samesite="lax",
+        max_age=600,
+        path="/",
+    )
+    params = urlencode(
+        {
+            "client_id": GOOGLE_CLIENT_ID,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": _DRIVE_SCOPE,
+            "state": state_token,
+            "access_type": "offline",
+            "prompt": "consent",
+            "include_granted_scopes": "true",
+            "login_hint": str(user.get("email") or ""),
+        }
+    )
+    return {"ok": True, "url": f"https://accounts.google.com/o/oauth2/v2/auth?{params}"}
+
+
+def handle_drive_oauth_callback(
+    request: Request,
+    code: str,
+    redirect_uri: str,
+    uid: str,
+) -> RedirectResponse:
+    try:
+        token_req = urllib.request.Request(
+            "https://oauth2.googleapis.com/token",
+            data=urlencode(
+                {
+                    "code": code,
+                    "client_id": GOOGLE_CLIENT_ID,
+                    "client_secret": GOOGLE_CLIENT_SECRET,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
+                }
+            ).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(token_req, timeout=10) as r:
+            token_data = json.loads(r.read().decode("utf-8"))
+        access_token = str(token_data.get("access_token") or "")
+        refresh_token = str(token_data.get("refresh_token") or "")
+        if not access_token:
+            raise ValueError("Missing Drive access token")
+        exp = time.time() + int(token_data.get("expires_in", 3500))
+        resp = RedirectResponse(url="/xchat.html?drive=connected", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        _set_drive_cookie(
+            resp,
+            request,
+            {
+                "uid": uid,
+                "access_token": access_token,
+                "refresh_token": refresh_token,
+                "drive_exp": exp,
+            },
+        )
+        return resp
+    except Exception:
+        resp = RedirectResponse(url="/xchat.html?drive=error", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
+
+
+@router.get("/status")
+def drive_status(
+    request: Request,
+    response: Response,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+    btechx_drive_token: str | None = Cookie(default=None),
+):
+    user = _require_user(btechx_token, btechx_session, btechx_refresh)
+    uid = str(user.get("id") or user.get("email") or "")
+    tok = _get_valid_drive_token(request, response, btechx_drive_token, uid)
+    return {"ok": True, "connected": bool(tok)}
+
+
+@router.post("/disconnect")
+def disconnect_drive(response: Response):
+    response.delete_cookie(key=_DRIVE_COOKIE, path="/")
+    return {"ok": True}
+
+
+@router.get("/restore")
+def restore_from_drive(
+    request: Request,
+    response: Response,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+    btechx_drive_token: str | None = Cookie(default=None),
+):
+    user = _require_user(btechx_token, btechx_session, btechx_refresh)
+    uid = str(user.get("id") or user.get("email") or "")
+    tok = _get_valid_drive_token(request, response, btechx_drive_token, uid)
+    if not tok:
+        raise HTTPException(status_code=401, detail="Google Drive is not connected.")
+
+    try:
+        file_id = _find_backup_file_id(tok)
+        if not file_id:
+            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0}
+        dl_req = urllib.request.Request(
+            f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
+        with urllib.request.urlopen(dl_req, timeout=15) as r:
+            backup = json.loads(r.read().decode("utf-8"))
+        return {
+            "ok": True,
+            "threads": backup.get("threads") or [],
+            "memory": str(backup.get("memory") or ""),
+            "updatedAt": backup.get("updatedAt") or 0,
+        }
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            response.delete_cookie(key=_DRIVE_COOKIE, path="/")
+            raise HTTPException(status_code=401, detail="Google Drive permission expired. Reconnect Drive.")
+        raise HTTPException(status_code=502, detail="Could not read backup from Google Drive.")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not read backup from Google Drive.")
+
+
+@router.post("/sync")
+def sync_to_drive(
+    body: DriveSyncPayload,
+    request: Request,
+    response: Response,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+    btechx_drive_token: str | None = Cookie(default=None),
+):
+    user = _require_user(btechx_token, btechx_session, btechx_refresh)
+    uid = str(user.get("id") or user.get("email") or "")
+    limited, _ = is_rate_limited(request, "drive_sync", limit=30, window_s=60, subject=uid)
+    if limited:
+        raise HTTPException(status_code=429, detail="Syncing too frequently. Please wait.")
+
+    tok = _get_valid_drive_token(request, response, btechx_drive_token, uid)
+    if not tok:
+        raise HTTPException(status_code=401, detail="Google Drive is not connected.")
+
+    now_ms = int(time.time() * 1000)
+    content_json = json.dumps(
+        {
+            "version": 1,
+            "updatedAt": now_ms,
+            "threads": body.threads[:40],
+            "memory": body.memory,
+        },
+        ensure_ascii=False,
+    )
+
+    try:
+        file_id = _find_backup_file_id(tok)
+        boundary = f"btechx_{secrets.token_hex(8)}"
+        meta = {"name": _BACKUP_FILENAME}
+        if not file_id:
+            meta["parents"] = ["appDataFolder"]
+
+        multipart_body = (
+            f"--{boundary}\r\n"
+            f"Content-Type: application/json; charset=UTF-8\r\n\r\n"
+            f"{json.dumps(meta)}\r\n"
+            f"--{boundary}\r\n"
+            f"Content-Type: application/json; charset=UTF-8\r\n\r\n"
+            f"{content_json}\r\n"
+            f"--{boundary}--"
+        ).encode("utf-8")
+
+        if file_id:
+            upload_url = f"https://www.googleapis.com/upload/drive/v3/files/{file_id}?uploadType=multipart"
+            method = "PATCH"
+        else:
+            upload_url = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart"
+            method = "POST"
+
+        up_req = urllib.request.Request(
+            upload_url,
+            data=multipart_body,
+            headers={
+                "Authorization": f"Bearer {tok}",
+                "Content-Type": f"multipart/related; boundary={boundary}",
+            },
+            method=method,
+        )
+        with urllib.request.urlopen(up_req, timeout=20) as r:
+            r.read()
+        return {"ok": True, "syncedAt": now_ms}
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            response.delete_cookie(key=_DRIVE_COOKIE, path="/")
+            raise HTTPException(status_code=401, detail="Google Drive permission expired. Reconnect Drive.")
+        raise HTTPException(status_code=502, detail="Could not sync backup to Google Drive.")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not sync backup to Google Drive.")

@@ -884,6 +884,16 @@ def google_oauth_callback(
     base_url = _get_public_base_url(request)
     redirect_uri = f"{base_url}/api/auth/google/callback"
 
+    if state_payload.get("purpose") == "drive_sync":
+        from backend.drive_sync import handle_drive_oauth_callback
+
+        return handle_drive_oauth_callback(
+            request=request,
+            code=code,
+            redirect_uri=redirect_uri,
+            uid=str(state_payload.get("uid", "")),
+        )
+
     try:
         token_req = urllib.request.Request(
             "https://oauth2.googleapis.com/token",

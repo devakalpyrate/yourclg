@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <base href="/" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XChat - BTechX</title>
+    <meta
+      name="description"
+      content="XChat — BTechX study assistant for desktop."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="styles.css?v=25.2" />
+    <style>
+      html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
+      html:not(.btechx-authed) .navbar-links a[href*="articles.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],
+      html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"] {
+        display: none !important;
+      }
+    </style>
+    <script>
+      try {
+        if (
+          localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_guest") !== "1"
+        ) {
+          document.documentElement.classList.add("btechx-authed");
+        } else {
+          const targetPath = window.location.pathname.replace(/^\/+/, "") || "xchat.html";
+          window.location.replace(
+            "/login.html?next=" +
+              encodeURIComponent(targetPath + window.location.search),
+          );
+        }
+      } catch (e) {
+        window.location.replace("/login.html?next=xchat.html");
+      }
+    </script>
+    <link rel="icon" type="image/png" href="logo.png?v=7" />
+        <style>
+      html, body {
+        height: 100%;
+        margin: 0;
+        background: #000000;
+        color: #ffffff;
+        overflow: hidden;
+      }
+
+      .xchat-stage {
+        height: calc(100vh - 68px);
+        width: 100%;
+        display: flex;
+        background: #000000;
+        overflow: hidden;
+      }
+
+      .xchat-desktop-only {
+        display: none;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 32px 20px;
+      }
+
+      .xchat-desktop-card {
+        max-width: 440px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 18px;
+        padding: 32px 26px;
+      }
+
+      .xchat-desktop-card i {
+        font-size: 2.2rem;
+        margin-bottom: 14px;
+        color: #ffffff;
+      }
+
+      .xchat-desktop-card h1 {
+        font-size: 1.35rem;
+        margin-bottom: 8px;
+      }
+
+      .xchat-desktop-card p {
+        color: rgba(255, 255, 255, 0.68);
+        font-size: 0.92rem;
+        line-height: 1.55;
+        margin-bottom: 20px;
+      }
+
+      @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+        .xchat-workspace,
+        .xchat-drive-gate {
+          display: none !important;
+        }
+        .xchat-desktop-only {
+          display: flex !important;
+        }
+      }
+
+      .xchat-drive-gate {
+        display: none;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 32px 20px;
+      }
+
+      .xchat-workspace {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+      }
+
+      /* Left Sidebar — ChatGPT / Claude style */
+      .xchat-sidebar {
+        width: 268px;
+        flex-shrink: 0;
+        background: #060608;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        transition: width 0.2s ease, opacity 0.2s ease;
+      }
+
+      .xchat-sidebar.collapsed {
+        width: 58px;
+        overflow: hidden;
+      }
+
+      .xchat-sidebar.collapsed .xchat-sidebar-top {
+        flex-direction: column;
+        padding: 12px 10px;
+      }
+
+      .xchat-sidebar.collapsed .xchat-new-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .xchat-sidebar.collapsed .xchat-new-btn span,
+      .xchat-sidebar.collapsed .xchat-history-label,
+      .xchat-sidebar.collapsed .xchat-history-list,
+      .xchat-sidebar.collapsed .xchat-sidebar-foot {
+        display: none;
+      }
+
+      .xchat-sidebar.collapsed #xchatHideSidebarBtn i {
+        transform: rotate(180deg);
+      }
+
+      .xchat-sidebar-top {
+        padding: 14px 12px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .xchat-new-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .xchat-new-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .xchat-icon-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: 0.15s;
+        flex-shrink: 0;
+      }
+
+      .xchat-icon-btn:hover {
+        background: rgba(255, 255, 255, 0.09);
+        color: #ffffff;
+      }
+
+      .xchat-history-label {
+        padding: 8px 16px 6px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.42);
+      }
+
+      .xchat-history-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 4px 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .xchat-history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.84rem;
+        transition: background 0.15s ease;
+        border: 1px solid transparent;
+      }
+
+      .xchat-history-item:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+
+      .xchat-history-item.active {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+
+      .xchat-history-title {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .xchat-history-del {
+        background: transparent;
+        border: none;
+        color: rgba(255, 255, 255, 0.45);
+        cursor: pointer;
+        padding: 2px 4px;
+        font-size: 0.78rem;
+        opacity: 0;
+        transition: opacity 0.15s, color 0.15s;
+      }
+
+      .xchat-history-item:hover .xchat-history-del,
+      .xchat-history-item.active .xchat-history-del {
+        opacity: 1;
+      }
+
+      .xchat-history-del:hover {
+        color: #ff6b6b;
+      }
+
+      .xchat-history-empty {
+        padding: 18px 14px;
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.4);
+        text-align: center;
+      }
+
+      .xchat-sidebar-foot {
+        margin: 6px 10px 18px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.76rem;
+        color: rgba(255, 255, 255, 0.68);
+      }
+
+      .xchat-memory-trigger {
+        margin: 6px 10px 8px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.84);
+        font-size: 0.8rem;
+        font-family: inherit;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .xchat-memory-trigger:hover {
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      .xchat-memory-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .xchat-memory-modal.open {
+        display: flex;
+      }
+
+      .xchat-memory-card {
+        width: 100%;
+        max-width: 480px;
+        background: #0c0d11;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 16px;
+        padding: 22px;
+      }
+
+      .xchat-memory-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .xchat-memory-head h3 {
+        font-size: 1.05rem;
+        margin: 0;
+      }
+
+      .xchat-memory-body {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 14px;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.86);
+        min-height: 76px;
+        margin-bottom: 16px;
+      }
+
+      .xchat-memory-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .xchat-mem-btn {
+        padding: 8px 14px;
+        border-radius: 9px;
+        font-size: 0.82rem;
+        font-family: inherit;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: transparent;
+        color: #ffffff;
+      }
+
+      .xchat-mem-btn.primary {
+        background: #ffffff;
+        color: #000000;
+        border-color: #ffffff;
+        font-weight: 600;
+      }
+
+      .xchat-mem-btn.danger {
+        color: #ff7b7b;
+        border-color: rgba(255, 107, 107, 0.35);
+      }
+
+      /* Main Chat Area — Full Canvas */
+      .xchat-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: #000000;
+      }
+
+      .xchat-main-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 20px;
+        min-height: 52px;
+      }
+
+      .xchat-main-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .xchat-open-sidebar-btn {
+        display: none;
+      }
+
+      .xchat-sidebar.collapsed + .xchat-main .xchat-open-sidebar-btn {
+        display: inline-flex;
+      }
+
+      .xchat-title-pill {
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+      }
+
+      .xchat-select {
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.8rem;
+        font-family: inherit;
+        outline: none;
+        cursor: pointer;
+      }
+
+      .xchat-select option {
+        background: #0b0c10;
+        color: #ffffff;
+      }
+
+      .xchat-messages-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 24px 24px;
+      }
+
+      .xchat-main.is-empty .xchat-messages-scroll {
+        flex: 0 0 auto;
+        overflow: visible;
+        margin-top: auto;
+        padding: 0 24px 14px;
+      }
+
+      .xchat-main.is-empty .xchat-empty {
+        padding: 0;
+      }
+
+      .xchat-main.is-empty .xchat-empty h1 {
+        margin-bottom: 0;
+        font-size: 1.85rem;
+      }
+
+      .xchat-main.is-empty .xchat-composer-wrap {
+        margin-bottom: auto;
+        padding: 0 24px 64px;
+      }
+
+      .xchat-messages-inner {
+        max-width: 780px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-height: 100%;
+      }
+
+      .xchat-empty {
+        margin: auto;
+        text-align: center;
+        max-width: 600px;
+        padding: 24px 12px;
+      }
+
+      .xchat-empty h1 {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 10px;
+        letter-spacing: -0.02em;
+      }
+
+      .xchat-empty p {
+        color: rgba(255, 255, 255, 0.56);
+        font-size: 0.92rem;
+        margin-bottom: 24px;
+      }
+
+      .xchat-prompts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .xchat-prompt-chip {
+        text-align: left;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        padding: 13px 15px;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 0.84rem;
+        line-height: 1.42;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .xchat-prompt-chip:hover {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      /* Messages: ChatGPT / Claude clean layout */
+      .xchat-msg {
+        display: flex;
+        gap: 14px;
+        width: 100%;
+      }
+
+      .xchat-msg.user {
+        justify-content: flex-end;
+      }
+
+      .xchat-msg.assistant {
+        justify-content: flex-start;
+        align-items: flex-start;
+      }
+
+      .xchat-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: #ffffff;
+        color: #000000;
+        margin-top: 2px;
+      }
+
+      .xchat-msg.user .xchat-bubble {
+        max-width: 75%;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        padding: 11px 16px;
+        border-radius: 18px;
+        border-bottom-right-radius: 4px;
+        font-size: 0.94rem;
+        line-height: 1.55;
+        word-break: break-word;
+      }
+
+      .xchat-msg.assistant .xchat-bubble {
+        flex: 1;
+        min-width: 0;
+        color: rgba(255, 255, 255, 0.93);
+        font-size: 0.95rem;
+        line-height: 1.68;
+        word-break: break-word;
+        padding-top: 2px;
+      }
+
+      .xchat-code-wrap {
+        position: relative;
+        margin: 12px 0;
+      }
+
+      .xchat-copy-code {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-size: 0.72rem;
+        cursor: pointer;
+      }
+
+      .xchat-copy-code:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+
+      .xchat-bubble pre {
+        background: #0d0e12;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 14px 16px;
+        overflow-x: auto;
+        margin: 0;
+        font-size: 0.84rem;
+      }
+
+      .xchat-bubble code {
+        font-family: Consolas, Monaco, monospace;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 2px 5px;
+        border-radius: 5px;
+        font-size: 0.86em;
+      }
+
+      .xchat-bubble pre code {
+        background: transparent;
+        padding: 0;
+      }
+
+      .xchat-bubble h1,
+      .xchat-bubble h2,
+      .xchat-bubble h3 {
+        margin: 10px 0 6px;
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: #ffffff;
+      }
+
+      .xchat-bubble .katex-display {
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px 4px;
+        margin: 8px 0;
+      }
+
+      .xchat-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        margin: 12px 0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .xchat-bubble table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+        line-height: 1.5;
+      }
+
+      .xchat-bubble th,
+      .xchat-bubble td {
+        padding: 9px 13px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        border-right: 1px solid rgba(255, 255, 255, 0.07);
+        vertical-align: top;
+      }
+
+      .xchat-bubble th:last-child,
+      .xchat-bubble td:last-child {
+        border-right: none;
+      }
+
+      .xchat-bubble tr:last-child td {
+        border-bottom: none;
+      }
+
+      .xchat-bubble th {
+        background: rgba(255, 255, 255, 0.07);
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .xchat-bubble tbody tr:nth-child(even) td {
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .xchat-cursor {
+        display: inline-block;
+        width: 7px;
+        height: 1.05em;
+        background: #ffffff;
+        vertical-align: text-bottom;
+        margin-left: 3px;
+        border-radius: 2px;
+        animation: xchatBlink 0.8s steps(2, start) infinite;
+      }
+
+      @keyframes xchatBlink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+
+      /* Floating bottom composer */
+      .xchat-composer-wrap {
+        padding: 10px 24px 18px;
+      }
+
+      .xchat-composer {
+        max-width: 780px;
+        margin: 0 auto;
+        background: #121318;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 22px;
+        padding: 8px 10px 8px 18px;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        transition: border-color 0.15s ease;
+      }
+
+      .xchat-composer:focus-within {
+        border-color: rgba(255, 255, 255, 0.38);
+      }
+
+      .xchat-input {
+        flex: 1;
+        resize: none;
+        min-height: 26px;
+        max-height: 160px;
+        background: transparent;
+        color: #ffffff;
+        border: none;
+        padding: 6px 0;
+        font-family: inherit;
+        font-size: 0.94rem;
+        line-height: 1.5;
+        outline: none;
+      }
+
+      .xchat-send-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: none;
+        background: #ffffff;
+        color: #000000;
+        font-size: 0.88rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+      }
+
+      .xchat-send-btn:hover:not(:disabled) {
+        transform: scale(1.05);
+      }
+
+      .xchat-send-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+    </style>
+</head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      style="
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+        pointer-events: none;
+      "
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id="neonGradientNav"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
+          <stop offset="0%" stop-color="#00f2fe" />
+          <stop offset="50%" stop-color="#4facfe" />
+          <stop offset="100%" stop-color="#f093fb" />
+        </linearGradient>
+        <linearGradient
+          id="coreGradientNav"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="100%" stop-color="#e0f2fe" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <div class="navbar-brand">
+          <button
+            class="apps-launcher-btn mobile-apps-btn"
+            id="mobileAppsLauncherBtn"
+            type="button"
+            title="Apps"
+            aria-label="Apps"
+          >
+            <span class="apps-icon-stack">
+              <svg
+                class="apps-matrix-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="2.5" cy="2.5" r="1.6"></circle>
+                <circle cx="8" cy="2.5" r="1.6"></circle>
+                <circle cx="13.5" cy="2.5" r="1.6"></circle>
+                <circle cx="2.5" cy="8" r="1.6"></circle>
+                <circle cx="8" cy="8" r="1.6"></circle>
+                <circle cx="13.5" cy="8" r="1.6"></circle>
+                <circle cx="2.5" cy="13.5" r="1.6"></circle>
+                <circle cx="8" cy="13.5" r="1.6"></circle>
+                <circle cx="13.5" cy="13.5" r="1.6"></circle>
+              </svg>
+              <svg
+                class="apps-neon-icon"
+                width="16"
+                height="16"
+                viewBox="7 -35 1060 1060"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                  stroke="url(#neonGradientNav)"
+                  stroke-width="70"
+                  stroke-opacity="0.25"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="neon-laser-path"
+                  pathLength="1000"
+                  d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                  stroke="url(#neonGradientNav)"
+                  stroke-width="120"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="neon-core-path"
+                  pathLength="1000"
+                  d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                  stroke="url(#coreGradientNav)"
+                  stroke-width="50"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+          </button>
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span
+            style="
+              height: 18px;
+              width: 1px;
+              background: rgba(255, 255, 255, 0.15);
+              margin: 0 10px;
+              align-self: center;
+            "
+          ></span>
+          <a
+            href="https://itsme-blush.vercel.app"
+            target="_blank"
+            title="BTechX is powered by DLM"
+            style="display: flex; align-items: center"
+          >
+            <img
+              src="images/dlm.png"
+              alt="DLM Logo"
+              style="
+                height: 24px;
+                width: auto;
+                opacity: 0.9;
+                align-self: center;
+                display: block;
+              "
+              onerror="
+                this.onerror = null;
+                this.style.display = 'none';
+              "
+            />
+          </a>
+        </div>
+
+        <div class="navbar-links">
+          <a href="index.html">Home</a>
+          <a href="index.html#subjects">Subjects</a>
+          <a href="syllabus.html">Syllabus</a>
+          <a href="paper.html">Model Paper</a>
+          <a href="articles.html">Articles</a>
+          <a href="xchat.html" class="active">XChat</a>
+          <a href="about.html">About &amp; Contact</a>
+          <div class="apps-launcher-wrapper" id="appsLauncherWrapper">
+            <button
+              class="apps-launcher-btn"
+              id="appsLauncherBtn"
+              type="button"
+              title="Apps"
+              aria-label="Apps"
+              aria-expanded="false"
+            >
+              <span class="apps-icon-stack">
+                <svg
+                  class="apps-matrix-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <circle cx="2.5" cy="2.5" r="1.6"></circle>
+                  <circle cx="8" cy="2.5" r="1.6"></circle>
+                  <circle cx="13.5" cy="2.5" r="1.6"></circle>
+                  <circle cx="2.5" cy="8" r="1.6"></circle>
+                  <circle cx="8" cy="8" r="1.6"></circle>
+                  <circle cx="13.5" cy="8" r="1.6"></circle>
+                  <circle cx="2.5" cy="13.5" r="1.6"></circle>
+                  <circle cx="8" cy="13.5" r="1.6"></circle>
+                  <circle cx="13.5" cy="13.5" r="1.6"></circle>
+                </svg>
+                <svg
+                  class="apps-neon-icon"
+                  width="16"
+                  height="16"
+                  viewBox="7 -35 1060 1060"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                    stroke="url(#neonGradientNav)"
+                    stroke-width="70"
+                    stroke-opacity="0.25"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="neon-laser-path"
+                    pathLength="1000"
+                    d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                    stroke="url(#neonGradientNav)"
+                    stroke-width="120"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="neon-core-path"
+                    pathLength="1000"
+                    d="M 124 35 L 124 195 C 124 275, 165 305, 255 335 C 420 390, 560 442, 692 484 C 560 526, 420 582, 255 645 C 165 680, 124 715, 122 800 L 122 955 C 330 890, 535 765, 622 685 C 785 595, 895 520, 916 499 L 952 484 L 916 469 C 895 440, 785 350, 622 252 C 535 190, 330 95, 124 35 Z"
+                    stroke="url(#coreGradientNav)"
+                    stroke-width="50"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+            </button>
+            <div
+              class="apps-launcher-popover"
+              id="appsLauncherPopover"
+              role="dialog"
+              aria-label="DLM Apps Launcher"
+            >
+              <div class="alp-header">
+                <span class="alp-header-title">Apps</span>
+              </div>
+              <div class="alp-grid">
+                <a
+                  href="https://angkor-ai.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="alp-item"
+                  title="Angkor AI"
+                >
+                  <div class="alp-item-icon">
+                    <img
+                      src="images/angkor.png"
+                      alt="Angkor AI"
+                      onerror="
+                        this.onerror = null;
+                        this.src = 'https://angkor-ai.vercel.app/favicon.ico';
+                      "
+                    />
+                  </div>
+                  <span class="alp-item-name">Angkor AI</span>
+                </a>
+                <a
+                  href="https://meta-cleaner-dlm.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="alp-item"
+                  title="MetaCleaner"
+                >
+                  <div class="alp-item-icon">
+                    <img
+                      src="images/metacleaner.png"
+                      alt="MetaCleaner"
+                      onerror="
+                        this.onerror = null;
+                        this.src =
+                          'https://meta-cleaner-dlm.vercel.app/favicon.ico';
+                      "
+                    />
+                  </div>
+                  <span class="alp-item-name">MetaCleaner</span>
+                </a>
+                <a
+                  href="https://app-nine-mu-47.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="alp-item"
+                  title="DukaanAI — Voice Operating System for Retail"
+                >
+                  <div class="alp-item-icon">
+                    <img
+                      src="images/dukaan.png"
+                      alt="Dukaan AI"
+                      onerror="
+                        this.onerror = null;
+                        this.src =
+                          'https://app-nine-mu-47.vercel.app/favicon.ico';
+                      "
+                    />
+                  </div>
+                  <span class="alp-item-name">Dukaan AI</span>
+                </a>
+              </div>
+              <div
+                class="alp-storage-track"
+                id="appsStorageTrack"
+                title="Browser Storage"
+              >
+                <div
+                  class="alp-storage-fill"
+                  id="appsStorageFill"
+                  style="width: 100%"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+      <div class="mobile-menu-panel">
+        <div class="sidebar-header" style="display: flex; align-items: center">
+          <a
+            href="index.html"
+            style="text-decoration: none; display: flex; align-items: center"
+          >
+            <span class="logo-text">BTechX</span>
+          </a>
+          <span
+            style="
+              height: 18px;
+              width: 1px;
+              background: rgba(255, 255, 255, 0.15);
+              margin: 0 8px;
+              align-self: center;
+            "
+          ></span>
+          <a
+            href="https://itsme-blush.vercel.app"
+            target="_blank"
+            title="BTechX is powered by DLM"
+            style="display: flex; align-items: center"
+          >
+            <img
+              src="images/dlm.png"
+              alt="DLM Logo"
+              style="
+                height: 22px;
+                width: auto;
+                opacity: 0.9;
+                align-self: center;
+                display: block;
+              "
+            />
+          </a>
+          <button class="close-btn" id="closeMenu">&times;</button>
+        </div>
+        <a href="index.html">Home</a>
+        <a href="index.html#subjects">Subjects</a>
+        <a href="syllabus.html">Syllabus</a>
+        <a href="paper.html">Model Paper</a>
+        <a href="articles.html">Articles</a>
+        <a href="about.html">About &amp; Contact</a>
+      </div>
+    </div>
+
+        <main class="xchat-stage">
+      <div class="xchat-desktop-only" id="xchatDesktopOnly">
+        <div class="xchat-desktop-card">
+          <i class="fas fa-desktop"></i>
+          <h1>Desktop Only Feature</h1>
+          <p>
+            XChat is available exclusively on Desktop browsers. Please open
+            BTechX on a laptop or desktop computer to use XChat.
+          </p>
+          <a href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;background:#fff;color:#000;font-weight:600;">
+            <i class="fas fa-arrow-left" style="font-size:0.85rem;margin:0;color:#000;"></i> Back to Home
+          </a>
+        </div>
+      </div>
+
+      <div class="xchat-drive-gate" id="xchatDriveRequired">
+        <div class="xchat-desktop-card">
+          <i class="fab fa-google-drive"></i>
+          <h1>Google Drive Not Connected</h1>
+          <p>
+            You are not connected to the Google Drive. Connect Google Drive in
+            Settings (XChat Details) to enable auto-backup and unlock XChat.
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" id="xchatGateConnectBtn" style="border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;background:#fff;color:#000;font-weight:600;font-family:inherit;">
+              <i class="fab fa-google-drive" style="font-size:0.9rem;margin:0;color:#000;"></i> Connect Drive
+            </button>
+            <a href="profile.html?tab=xchat" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;background:rgba(255,255,255,0.1);color:#fff;font-weight:500;">
+              XChat Details
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="xchat-workspace" id="xchatWorkspace">
+        <aside class="xchat-sidebar" id="xchatSidebar" aria-label="Chat History">
+          <div class="xchat-sidebar-top">
+            <button type="button" class="xchat-new-btn" id="xchatNewBtn" title="New chat">
+              <i class="fas fa-pen-to-square"></i>
+              <span>New chat</span>
+            </button>
+            <button type="button" class="xchat-icon-btn" id="xchatHideSidebarBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+              <i class="fas fa-angles-left"></i>
+            </button>
+          </div>
+          <div class="xchat-history-label">Recent Chats</div>
+          <div class="xchat-history-list" id="xchatHistoryList"></div>
+          <div class="xchat-sidebar-foot">
+            <span>Messages (5h)</span>
+            <span id="xchatQuota">40 / 40 left</span>
+          </div>
+        </aside>
+
+        <section class="xchat-main is-empty" id="xchatMain" aria-label="XChat Conversation">
+
+          <div class="xchat-messages-scroll" id="xchatScroll">
+            <div class="xchat-messages-inner" id="xchatMessages">
+              <div class="xchat-empty" id="xchatEmpty">
+                <h1 id="xchatGreeting">What are you studying today?</h1>
+              </div>
+            </div>
+          </div>
+
+          <div class="xchat-composer-wrap">
+            <form class="xchat-composer" id="xchatForm">
+              <textarea
+                id="xchatInput"
+                class="xchat-input"
+                rows="1"
+                placeholder="Message XChat..."
+                maxlength="4000"
+              ></textarea>
+              <button type="submit" class="xchat-send-btn" id="xchatSendBtn" title="Send">
+                <i class="fas fa-arrow-up"></i>
+              </button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="assets/js/nav.js?v=25.5"></script>
+    <script>
+      (function () {
+        const isDesktop =
+          window.innerWidth > 1024 &&
+          !/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || "") &&
+          !window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
+        if (!isDesktop) return;
+
+        const workspaceEl = document.getElementById("xchatWorkspace");
+        const driveRequiredEl = document.getElementById("xchatDriveRequired");
+        const gateConnectBtn = document.getElementById("xchatGateConnectBtn");
+        const sidebarEl = document.getElementById("xchatSidebar");
+        const mainEl = document.getElementById("xchatMain");
+        const hideSidebarBtn = document.getElementById("xchatHideSidebarBtn");
+        const newBtn = document.getElementById("xchatNewBtn");
+        const historyListEl = document.getElementById("xchatHistoryList");
+        const scrollEl = document.getElementById("xchatScroll");
+        const messagesEl = document.getElementById("xchatMessages");
+        const emptyEl = document.getElementById("xchatEmpty");
+        const greetingEl = document.getElementById("xchatGreeting");
+        const formEl = document.getElementById("xchatForm");
+        const inputEl = document.getElementById("xchatInput");
+        const sendBtn = document.getElementById("xchatSendBtn");
+        const quotaEl = document.getElementById("xchatQuota");
+        const subjectEl = { value: "General B.Tech" };
+        function renderMemoryModal() {}
+
+        let storageKey = "btechx_xchat_threads_default";
+        let memoryKey = "btechx_xchat_memory_default";
+        try {
+          const u = JSON.parse(localStorage.getItem("btechx_user") || "null");
+          if (u && (u.email || u.id)) {
+            const uid = String(u.email || u.id).toLowerCase();
+            storageKey = "btechx_xchat_threads_" + uid;
+            memoryKey = "btechx_xchat_memory_" + uid;
+          }
+        } catch (e) {}
+
+        function loadMemory() {
+          try {
+            return String(localStorage.getItem(memoryKey) || "").trim();
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function saveMemory(text) {
+          try {
+            if (text) localStorage.setItem(memoryKey, text);
+            else localStorage.removeItem(memoryKey);
+          } catch (e) {}
+          renderMemoryModal();
+          scheduleDriveSync();
+        }
+
+        function renderMemoryModal() {
+          const m = loadMemory();
+          if (memoryBody) {
+            memoryBody.textContent = m || "No memory built yet. Start chatting and XChat will remember what you study and work on.";
+          }
+        }
+
+        function collectRecentMessagesForMemory() {
+          const collected = [];
+          threads.slice(0, 6).forEach((t) => {
+            (t.messages || []).slice(-6).forEach((m) => {
+              collected.push({ role: m.role, content: String(m.content || "").slice(0, 500) });
+            });
+          });
+          return collected.slice(-24);
+        }
+
+        async function updateMemoryFromChats() {
+          const recent = collectRecentMessagesForMemory();
+          if (!recent.length) return;
+          try {
+            const res = await fetch("/api/xchat/memory", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                existing_memory: loadMemory(),
+                recent_messages: recent,
+              }),
+            });
+            if (!res.ok) return;
+            const data = await res.json().catch(() => ({}));
+            if (data.memory) saveMemory(data.memory);
+          } catch (e) {}
+        }
+
+        let threads = [];
+        let activeThreadId = null;
+        let busy = false;
+
+        function generateChatId() {
+          const digits = "0123456789";
+          const alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+          const arr = new Uint8Array(30);
+          if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(arr);
+          } else {
+            for (let i = 0; i < 30; i++) arr[i] = Math.floor(Math.random() * 256);
+          }
+          let out = digits[arr[0] % digits.length];
+          for (let i = 1; i < 30; i++) out += alnum[arr[i] % alnum.length];
+          return out;
+        }
+
+        function syncUrlWithThread(id) {
+          if (!window.history || !window.history.replaceState) return;
+          try {
+            const target = id ? "/xchat.html/c" + id : "/xchat.html";
+            if (window.location.pathname !== target) {
+              window.history.replaceState(null, "", target);
+            }
+          } catch (e) {}
+        }
+
+        function loadThreads() {
+          try {
+            const raw = localStorage.getItem(storageKey);
+            const parsed = raw ? JSON.parse(raw) : [];
+            threads = Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            threads = [];
+          }
+          let migrated = false;
+          threads.forEach((t) => {
+            if (t && !/^[0-9][A-Za-z0-9]{15,39}$/.test(String(t.id || ""))) {
+              t.id = generateChatId();
+              migrated = true;
+            }
+          });
+          if (migrated) saveThreads();
+          const pathMatch = window.location.pathname.match(/^\/xchat\.html\/c([0-9][A-Za-z0-9]{15,39})$/);
+          if (pathMatch && threads.some((t) => t.id === pathMatch[1])) {
+            activeThreadId = pathMatch[1];
+          } else {
+            activeThreadId = null;
+          }
+        }
+
+        let driveConnected = false;
+        let driveSyncTimer = null;
+
+        function setDriveUI(connected) {
+          driveConnected = Boolean(connected);
+          if (workspaceEl) workspaceEl.style.display = driveConnected ? "flex" : "none";
+          if (driveRequiredEl) driveRequiredEl.style.display = driveConnected ? "none" : "flex";
+        }
+
+        async function syncToDriveNow() {
+          if (!driveConnected) return;
+          try {
+            const res = await fetch("/api/xchat/drive/sync", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ threads: threads.slice(0, 40), memory: loadMemory() }),
+            });
+            if (res.status === 401) {
+              setDriveUI(false);
+            }
+          } catch (e) {}
+        }
+
+        function scheduleDriveSync() {
+          if (!driveConnected) return;
+          if (driveSyncTimer) clearTimeout(driveSyncTimer);
+          driveSyncTimer = setTimeout(() => syncToDriveNow(), 1500);
+        }
+
+        async function initDriveSync() {
+          try {
+            const res = await fetch("/api/xchat/drive/status");
+            if (!res.ok) {
+              setDriveUI(false);
+              return;
+            }
+            const st = await res.json();
+            if (!st.connected) {
+              setDriveUI(false);
+              return;
+            }
+            setDriveUI(true);
+            const rRes = await fetch("/api/xchat/drive/restore");
+            if (rRes.ok) {
+              const backup = await rRes.json();
+              const remoteThreads = Array.isArray(backup.threads) ? backup.threads : [];
+              if (remoteThreads.length) {
+                const map = new Map();
+                threads.forEach((t) => map.set(t.id, t));
+                remoteThreads.forEach((rt) => {
+                  if (!rt || !rt.id) return;
+                  const loc = map.get(rt.id);
+                  if (!loc || (rt.updatedAt || 0) > (loc.updatedAt || 0)) {
+                    map.set(rt.id, rt);
+                  }
+                });
+                threads = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                try {
+                  localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+                } catch (e) {}
+                const pathMatch = window.location.pathname.match(/^\/xchat\.html\/c([0-9][A-Za-z0-9]{15,39})$/);
+                if (pathMatch && threads.some((t) => t.id === pathMatch[1])) {
+                  activeThreadId = pathMatch[1];
+                }
+                renderHistory();
+                renderMessages();
+              }
+              if (backup.memory && !loadMemory()) {
+                try {
+                  localStorage.setItem(memoryKey, backup.memory);
+                } catch (e) {}
+                renderMemoryModal();
+              }
+            }
+            if (new URLSearchParams(window.location.search).get("drive") === "connected") {
+              await syncToDriveNow();
+              window.history.replaceState(null, "", activeThreadId ? "/xchat.html/c" + activeThreadId : "/xchat.html");
+            }
+          } catch (e) {}
+        }
+
+        function saveThreads() {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+          } catch (e) {}
+          scheduleDriveSync();
+        }
+
+        function getActiveThread() {
+          return threads.find((t) => t.id === activeThreadId) || null;
+        }
+
+        function createThread(firstTitle, subject) {
+          const id = generateChatId();
+          const thread = {
+            id: id,
+            title: firstTitle ? firstTitle.slice(0, 46) : "New chat",
+            subject: subject || subjectEl.value,
+            messages: [],
+            updatedAt: Date.now(),
+          };
+          threads.unshift(thread);
+          activeThreadId = id;
+          saveThreads();
+          syncUrlWithThread(id);
+          return thread;
+        }
+
+        function escapeHtml(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function renderMath(el, attempt) {
+          if (!el) return;
+          if (typeof window.renderMathInElement !== "function") {
+            const tries = attempt || 0;
+            if (tries < 20) {
+              setTimeout(() => renderMath(el, tries + 1), 150);
+            }
+            return;
+          }
+          try {
+            window.renderMathInElement(el, {
+              delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "\\[", right: "\\]", display: true },
+                { left: "$", right: "$", display: false },
+                { left: "\\(", right: "\\)", display: false },
+              ],
+              ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+              throwOnError: false,
+            });
+          } catch (e) {}
+        }
+
+        window.addEventListener("load", () => renderMath(messagesEl));
+
+        function formatInline(s) {
+          return String(s || "")
+            .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+        }
+
+        function parseTableRow(line) {
+          let trimmed = String(line || "").trim();
+          if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+          if (trimmed.endsWith("|")) trimmed = trimmed.slice(0, -1);
+          return trimmed.split("|").map((c) => c.trim());
+        }
+
+        function isTableSep(line) {
+          return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(String(line || ""));
+        }
+
+        function formatMessage(text) {
+          const mathTokens = [];
+          const codeTokens = [];
+          const tableTokens = [];
+          let src = String(text || "");
+
+          src = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_, _lang, code) {
+            const idx = codeTokens.length;
+            codeTokens.push(
+              '<div class="xchat-code-wrap"><button type="button" class="xchat-copy-code">Copy</button><pre><code>' +
+                escapeHtml(code.trim()) +
+                "</code></pre></div>",
+            );
+            return "\n%%BTECHX_CODE_" + idx + "%%\n";
+          });
+
+          src = src.replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$(?!\s)([^\n$]*?[^\s$\\])\$(?!\d)/g, function (match) {
+            const idx = mathTokens.length;
+            mathTokens.push(match);
+            return "%%BTECHX_MATH_" + idx + "%%";
+          });
+
+          const lines = src.split("\n");
+          const outLines = [];
+          let i = 0;
+          while (i < lines.length) {
+            if (
+              i + 1 < lines.length &&
+              lines[i].includes("|") &&
+              isTableSep(lines[i + 1])
+            ) {
+              const headers = parseTableRow(lines[i]);
+              const aligns = parseTableRow(lines[i + 1]).map((sep) => {
+                if (sep.startsWith(":") && sep.endsWith(":")) return "center";
+                if (sep.endsWith(":")) return "right";
+                return "left";
+              });
+              const rows = [];
+              i += 2;
+              while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+                rows.push(parseTableRow(lines[i]));
+                i++;
+              }
+              let thHtml = headers
+                .map((h, ci) => `<th style="text-align:${aligns[ci] || "left"}">${formatInline(escapeHtml(h))}</th>`)
+                .join("");
+              let tbHtml = rows
+                .map((r) => {
+                  const tds = headers
+                    .map((_, ci) => `<td style="text-align:${aligns[ci] || "left"}">${formatInline(escapeHtml(r[ci] || ""))}</td>`)
+                    .join("");
+                  return `<tr>${tds}</tr>`;
+                })
+                .join("");
+              const tIdx = tableTokens.length;
+              tableTokens.push(`<div class="xchat-table-wrap"><table><thead><tr>${thHtml}</tr></thead><tbody>${tbHtml}</tbody></table></div>`);
+              outLines.push(`%%BTECHX_TABLE_${tIdx}%%`);
+              continue;
+            }
+            outLines.push(lines[i]);
+            i++;
+          }
+
+          let html = escapeHtml(outLines.join("\n"));
+          html = html.replace(/^###\s+(.+)$/gm, "<h3>$1</h3>");
+          html = html.replace(/^##\s+(.+)$/gm, "<h2>$1</h2>");
+          html = html.replace(/^#\s+(.+)$/gm, "<h1>$1</h1>");
+          html = formatInline(html);
+          html = html.replace(/\n/g, "<br>");
+
+          html = html.replace(/%%BTECHX_TABLE_(\d+)%%/g, function (_, idx) {
+            return tableTokens[Number(idx)] || "";
+          });
+          html = html.replace(/%%BTECHX_CODE_(\d+)%%/g, function (_, idx) {
+            return codeTokens[Number(idx)] || "";
+          });
+          html = html.replace(/%%BTECHX_MATH_(\d+)%%/g, function (_, idx) {
+            return escapeHtml(mathTokens[Number(idx)] || "");
+          });
+          return html;
+        }
+
+        function streamReplyIntoBubble(bubble, fullText) {
+          return new Promise((resolve) => {
+            const tokens = String(fullText || "").split(/(\s+)/);
+            if (tokens.length <= 1) {
+              bubble.innerHTML = formatMessage(fullText);
+              renderMath(bubble);
+              resolve();
+              return;
+            }
+            let pos = 0;
+            const stepSize = tokens.length > 260 ? 6 : tokens.length > 100 ? 4 : 2;
+            const timer = setInterval(() => {
+              pos = Math.min(tokens.length, pos + stepSize);
+              const partial = tokens.slice(0, pos).join("");
+              const isDone = pos >= tokens.length;
+              bubble.innerHTML =
+                formatMessage(partial) +
+                (isDone ? "" : '<span class="xchat-cursor" aria-hidden="true"></span>');
+              if (isDone) {
+                clearInterval(timer);
+                renderMath(bubble);
+                scrollEl.scrollTop = scrollEl.scrollHeight;
+                resolve();
+              } else {
+                scrollEl.scrollTop = scrollEl.scrollHeight;
+              }
+            }, 22);
+          });
+        }
+
+        function renderHistory() {
+          historyListEl.innerHTML = "";
+          if (!threads.length) {
+            historyListEl.innerHTML = '<div class="xchat-history-empty">No saved chats yet</div>';
+            return;
+          }
+          threads.forEach((t) => {
+            const item = document.createElement("div");
+            item.className = "xchat-history-item" + (t.id === activeThreadId ? " active" : "");
+
+            const titleSpan = document.createElement("span");
+            titleSpan.className = "xchat-history-title";
+            titleSpan.textContent = t.title || "New chat";
+            titleSpan.title = t.title || "New chat";
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "xchat-history-del";
+            delBtn.title = "Delete chat";
+            delBtn.innerHTML = '<i class="fas fa-trash"></i>';
+            delBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              threads = threads.filter((x) => x.id !== t.id);
+              if (activeThreadId === t.id) {
+                activeThreadId = threads.length ? threads[0].id : null;
+                syncUrlWithThread(activeThreadId);
+              }
+              saveThreads();
+              renderHistory();
+              renderMessages();
+            });
+
+            item.addEventListener("click", () => {
+              if (busy) return;
+              activeThreadId = t.id;
+              if (t.subject) subjectEl.value = t.subject;
+              syncUrlWithThread(activeThreadId);
+              renderHistory();
+              renderMessages();
+            });
+
+            item.appendChild(titleSpan);
+            item.appendChild(delBtn);
+            historyListEl.appendChild(item);
+          });
+        }
+
+        function appendBubble(role, text) {
+          if (emptyEl) emptyEl.style.display = "none";
+          if (mainEl) mainEl.classList.remove("is-empty");
+          const wrap = document.createElement("div");
+          wrap.className = "xchat-msg " + role;
+
+          if (role === "assistant") {
+            const avatar = document.createElement("div");
+            avatar.className = "xchat-avatar";
+            avatar.textContent = "X";
+            wrap.appendChild(avatar);
+          }
+
+          const bubble = document.createElement("div");
+          bubble.className = "xchat-bubble";
+          if (role === "user") {
+            bubble.textContent = text;
+          } else {
+            bubble.innerHTML = formatMessage(text);
+            renderMath(bubble);
+          }
+
+          wrap.appendChild(bubble);
+          messagesEl.appendChild(wrap);
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+          return bubble;
+        }
+
+        const GREETINGS = [
+          "What are you studying today?",
+          "What's on your mind today?",
+          "What are we solving today?",
+          "What are you building today?",
+          "Ready to crack the next topic?",
+        ];
+        function setRandomGreeting() {
+          if (!greetingEl) return;
+          greetingEl.textContent = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+        }
+
+        function renderMessages() {
+          messagesEl.querySelectorAll(".xchat-msg").forEach((m) => m.remove());
+          const thread = getActiveThread();
+          if (!thread || !thread.messages.length) {
+            setRandomGreeting();
+            if (emptyEl) emptyEl.style.display = "block";
+            if (mainEl) mainEl.classList.add("is-empty");
+            return;
+          }
+          if (emptyEl) emptyEl.style.display = "none";
+          if (mainEl) mainEl.classList.remove("is-empty");
+          thread.messages.forEach((m) => appendBubble(m.role, m.content));
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+        }
+
+        let lastServerQuotaText = "40 / 40 left";
+        let quotaExhausted = false;
+
+        function applyAuthoritativeQuota(remaining, limit, resetIn) {
+          if (typeof remaining !== "number" || typeof limit !== "number") return;
+          if (remaining <= 0 && resetIn) {
+            const hrs = Math.floor(resetIn / 3600);
+            const mins = Math.max(1, Math.floor((resetIn % 3600) / 60));
+            lastServerQuotaText = `0 / ${limit} (${hrs}h ${mins}m)`;
+            quotaExhausted = true;
+          } else {
+            lastServerQuotaText = `${remaining} / ${limit} left`;
+            quotaExhausted = remaining <= 0;
+          }
+          if (quotaEl && quotaEl.textContent !== lastServerQuotaText) {
+            quotaEl.textContent = lastServerQuotaText;
+          }
+          if (sendBtn) sendBtn.disabled = quotaExhausted || busy;
+          if (inputEl && quotaExhausted) {
+            inputEl.placeholder = "Message limit reached. Resets in a few hours.";
+          }
+        }
+
+        if (quotaEl && typeof MutationObserver !== "undefined") {
+          const qObserver = new MutationObserver(() => {
+            if (quotaEl.textContent !== lastServerQuotaText) {
+              quotaEl.textContent = lastServerQuotaText;
+            }
+          });
+          qObserver.observe(quotaEl, { childList: true, characterData: true, subtree: true });
+        }
+
+        async function loadStatus() {
+          try {
+            const res = await fetch("/api/xchat/status");
+            if (res.status === 401) {
+              window.location.replace("login.html?next=xchat.html");
+              return;
+            }
+            if (!res.ok) return;
+            const data = await res.json();
+            applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
+          } catch (e) {}
+        }
+
+        async function sendMessage(text) {
+          const clean = String(text || "").trim();
+          if (!clean || busy || quotaExhausted) return;
+
+          busy = true;
+          sendBtn.disabled = true;
+          inputEl.value = "";
+          inputEl.style.height = "auto";
+
+          let thread = getActiveThread();
+          if (!thread) {
+            thread = createThread(clean, subjectEl.value);
+          } else if (!thread.messages.length) {
+            thread.title = clean.slice(0, 46);
+            thread.subject = subjectEl.value;
+          }
+
+          thread.messages.push({ role: "user", content: clean });
+          thread.updatedAt = Date.now();
+          saveThreads();
+          renderHistory();
+          appendBubble("user", clean);
+
+          const thinkingBubble = appendBubble("assistant", "Thinking & checking notes...");
+
+          try {
+            const res = await fetch("/api/xchat/message", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                messages: thread.messages.slice(-12),
+                subject: subjectEl.value,
+                memory: loadMemory(),
+              }),
+            });
+
+            if (res.status === 401) {
+              window.location.replace("login.html?next=xchat.html");
+              return;
+            }
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              thinkingBubble.textContent = data.detail || "Unable to reply right now. Please try again.";
+              thread.messages.pop();
+              saveThreads();
+              if (res.status === 429) {
+                loadStatus();
+              }
+            } else {
+              const reply = data.reply || "No response received.";
+              thread.messages.push({ role: "assistant", content: reply });
+              thread.updatedAt = Date.now();
+              saveThreads();
+              applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
+              const userTurns = thread.messages.filter((m) => m.role === "user").length;
+              if (!loadMemory() || userTurns % 2 === 0) {
+                updateMemoryFromChats();
+              }
+              await streamReplyIntoBubble(thinkingBubble, reply);
+            }
+          } catch (err) {
+            thinkingBubble.textContent = "Network error. Please try again.";
+            thread.messages.pop();
+            saveThreads();
+          } finally {
+            busy = false;
+            sendBtn.disabled = quotaExhausted;
+            scrollEl.scrollTop = scrollEl.scrollHeight;
+            inputEl.focus();
+          }
+        }
+
+        messagesEl.addEventListener("click", (e) => {
+          const copyBtn = e.target.closest(".xchat-copy-code");
+          if (!copyBtn) return;
+          const codeEl = copyBtn.parentElement.querySelector("code");
+          if (!codeEl) return;
+          navigator.clipboard?.writeText(codeEl.textContent || "").then(() => {
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+          });
+        });
+
+        hideSidebarBtn.addEventListener("click", () => sidebarEl.classList.toggle("collapsed"));
+
+        newBtn.addEventListener("click", () => {
+          if (busy) return;
+          activeThreadId = null;
+          syncUrlWithThread(null);
+          renderHistory();
+          renderMessages();
+          inputEl.focus();
+        });
+
+        formEl.addEventListener("submit", (e) => {
+          e.preventDefault();
+          sendMessage(inputEl.value);
+        });
+
+        inputEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage(inputEl.value);
+          }
+        });
+
+        inputEl.addEventListener("input", () => {
+          inputEl.style.height = "auto";
+          inputEl.style.height = Math.min(160, inputEl.scrollHeight) + "px";
+        });
+
+        if (gateConnectBtn) {
+          gateConnectBtn.addEventListener("click", async () => {
+            gateConnectBtn.disabled = true;
+            try {
+              const res = await fetch("/api/xchat/drive/connect");
+              const data = await res.json().catch(() => ({}));
+              if (res.ok && data.url) window.location.href = data.url;
+            } finally {
+              gateConnectBtn.disabled = false;
+            }
+          });
+        }
+
+        loadThreads();
+        renderHistory();
+        renderMessages();
+        loadStatus();
+        initDriveSync();
+      })();
+    </script>
+    <script src="assets/js/version-check.js?v=16.7"></script>
+  </body>
+</html>

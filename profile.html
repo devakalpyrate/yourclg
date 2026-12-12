@@ -1033,6 +1033,7 @@
           <a href="syllabus.html">Syllabus</a>
           <a href="paper.html">Model Paper</a>
           <a href="articles.html">Articles</a>
+          <a href="xchat.html">XChat</a>
           <a href="about.html">About &amp; Contact</a>
         </div>
         <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
@@ -1110,6 +1111,15 @@
               <span class="nav-box-text">
                 <strong>Appearance &amp; Theme</strong>
                 <span>Light mode &amp; minimal view</span>
+              </span>
+              <i class="fas fa-chevron-right nav-box-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-nav-box" data-tab="xchat">
+              <span class="nav-box-icon"><i class="fas fa-robot"></i></span>
+              <span class="nav-box-text">
+                <strong>XChat Details</strong>
+                <span>Google Drive backup &amp; memory</span>
               </span>
               <i class="fas fa-chevron-right nav-box-chevron"></i>
             </button>
@@ -1216,6 +1226,43 @@
             <div class="settings-status" id="appearanceStatus" aria-live="polite"></div>
           </div>
 
+          <div class="settings-panel" id="panel-xchat">
+            <div class="panel-header">
+              <h2>XChat Details</h2>
+              <p>Manage Google Drive auto-backup and your personalized XChat study memory.</p>
+            </div>
+
+            <div class="pref-row" style="align-items:flex-start;flex-direction:column;gap:12px;">
+              <div style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div class="pref-info">
+                  <strong>Google Drive Connection <span id="xchatDriveBadge" style="font-size:12px;margin-left:8px;color:#a1a1aa;">Checking...</span></strong>
+                  <span>Auto-backs up all XChat conversations and memory to your private Google Drive appDataFolder.</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="account-action-btn" id="settingsDriveConnectBtn"><i class="fab fa-google-drive"></i> Connect Google Drive</button>
+                  <button type="button" class="account-action-btn" id="settingsDriveSyncBtn" style="display:none;"><i class="fas fa-sync-alt"></i> Backup Now</button>
+                  <button type="button" class="account-action-btn signout" id="settingsDriveDisconnectBtn" style="display:none;">Disconnect</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pref-row" style="align-items:flex-start;flex-direction:column;gap:12px;">
+              <div class="pref-info" style="width:100%;">
+                <strong>Study Memory</strong>
+                <span>Short summary generated from your chats so XChat remembers what you study across sessions.</span>
+                <div id="settingsMemoryText" style="margin-top:10px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);font-size:13px;line-height:1.55;color:#e4e4e7;">
+                  No memory built yet. Start chatting in XChat to build your study memory.
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="account-action-btn" id="settingsMemoryRefreshBtn"><i class="fas fa-brain"></i> Update from Chats</button>
+                <button type="button" class="account-action-btn signout" id="settingsMemoryClearBtn">Clear Memory</button>
+              </div>
+            </div>
+
+            <div class="settings-status" id="xchatSettingsStatus" aria-live="polite"></div>
+          </div>
+
           <div class="settings-panel" id="panel-danger">
             <div class="panel-header">
               <h2>Delete Account</h2>
@@ -1287,6 +1334,139 @@
           panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${tabName}`));
           if (window.innerWidth <= 768) setSidebarCollapsed(true);
         }
+
+        const initialTab = new URLSearchParams(window.location.search).get("tab");
+        if (initialTab && document.getElementById(`panel-${initialTab}`)) {
+          activateTab(initialTab);
+        }
+
+        // XChat Details: Google Drive Connection & Study Memory
+        (function initXChatSettings() {
+          const emailKey = cached && (cached.email || cached.id) ? String(cached.email || cached.id).toLowerCase() : "default";
+          const THREADS_KEY = `btechx_xchat_threads_${emailKey}`;
+          const MEMORY_KEY = `btechx_xchat_memory_${emailKey}`;
+
+          const badgeEl = document.getElementById("xchatDriveBadge");
+          const connBtn = document.getElementById("settingsDriveConnectBtn");
+          const syncBtn = document.getElementById("settingsDriveSyncBtn");
+          const discBtn = document.getElementById("settingsDriveDisconnectBtn");
+          const memBox = document.getElementById("settingsMemoryText");
+          const memRefBtn = document.getElementById("settingsMemoryRefreshBtn");
+          const memClrBtn = document.getElementById("settingsMemoryClearBtn");
+          const statusEl = document.getElementById("xchatSettingsStatus");
+          let xTimer = null;
+
+          function renderMem() {
+            let txt = "";
+            try { txt = String(localStorage.getItem(MEMORY_KEY) || "").trim(); } catch (e) {}
+            if (memBox) memBox.textContent = txt || "No memory built yet. Start chatting in XChat to build your study memory.";
+          }
+
+          async function refreshDriveStatus() {
+            try {
+              const res = await fetch("/api/xchat/drive/status");
+              if (!res.ok) return;
+              const d = await res.json();
+              const ok = Boolean(d.connected);
+              if (badgeEl) {
+                badgeEl.textContent = ok ? "Connected (Auto-Backup On)" : "Not Connected";
+                badgeEl.style.color = ok ? "#4ade80" : "#f87171";
+              }
+              if (connBtn) connBtn.style.display = ok ? "none" : "inline-flex";
+              if (syncBtn) syncBtn.style.display = ok ? "inline-flex" : "none";
+              if (discBtn) discBtn.style.display = ok ? "inline-flex" : "none";
+            } catch (e) {}
+          }
+
+          if (connBtn) {
+            connBtn.addEventListener("click", async () => {
+              connBtn.disabled = true;
+              try {
+                const res = await fetch("/api/xchat/drive/connect");
+                const d = await res.json().catch(() => ({}));
+                if (res.ok && d.url) window.location.href = d.url;
+              } finally {
+                connBtn.disabled = false;
+              }
+            });
+          }
+
+          if (syncBtn) {
+            syncBtn.addEventListener("click", async () => {
+              syncBtn.disabled = true;
+              try {
+                let threads = [];
+                let mem = "";
+                try { threads = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]"); } catch (e) {}
+                try { mem = String(localStorage.getItem(MEMORY_KEY) || ""); } catch (e) {}
+                const res = await fetch("/api/xchat/drive/sync", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ threads: Array.isArray(threads) ? threads.slice(0, 40) : [], memory: mem }),
+                });
+                xTimer = showStatus(statusEl, res.ok ? "Backed up to Google Drive." : "Backup failed. Reconnect Drive.", xTimer);
+              } finally {
+                syncBtn.disabled = false;
+              }
+            });
+          }
+
+          if (discBtn) {
+            discBtn.addEventListener("click", async () => {
+              await fetch("/api/xchat/drive/disconnect", { method: "POST" }).catch(() => {});
+              xTimer = showStatus(statusEl, "Google Drive disconnected.", xTimer);
+              refreshDriveStatus();
+            });
+          }
+
+          if (memClrBtn) {
+            memClrBtn.addEventListener("click", () => {
+              try { localStorage.removeItem(MEMORY_KEY); } catch (e) {}
+              renderMem();
+              xTimer = showStatus(statusEl, "Study memory cleared.", xTimer);
+            });
+          }
+
+          if (memRefBtn) {
+            memRefBtn.addEventListener("click", async () => {
+              let threads = [];
+              try { threads = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]"); } catch (e) {}
+              const recent = [];
+              (Array.isArray(threads) ? threads : []).slice(0, 6).forEach((t) => {
+                (t.messages || []).slice(-6).forEach((m) => {
+                  recent.push({ role: m.role, content: String(m.content || "").slice(0, 500) });
+                });
+              });
+              if (!recent.length) {
+                xTimer = showStatus(statusEl, "No chats found yet to analyze.", xTimer);
+                return;
+              }
+              memRefBtn.disabled = true;
+              try {
+                let existing = "";
+                try { existing = String(localStorage.getItem(MEMORY_KEY) || ""); } catch (e) {}
+                const res = await fetch("/api/xchat/memory", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ existing_memory: existing, recent_messages: recent.slice(-24) }),
+                });
+                const d = await res.json().catch(() => ({}));
+                if (res.ok && d.memory) {
+                  try { localStorage.setItem(MEMORY_KEY, d.memory); } catch (e) {}
+                  renderMem();
+                  xTimer = showStatus(statusEl, "Study memory updated from chats.", xTimer);
+                } else {
+                  xTimer = showStatus(statusEl, "Could not update memory right now.", xTimer);
+                }
+              } finally {
+                memRefBtn.disabled = false;
+              }
+            });
+          }
+
+          renderMem();
+          refreshDriveStatus();
+        })();
         navBoxes.forEach((box) => box.addEventListener("click", () => activateTab(box.dataset.tab)));
         const initTab = new URLSearchParams(window.location.search).get("tab");
         if (initTab && document.getElementById(`panel-${initTab}`)) activateTab(initTab);
@@ -1303,10 +1483,10 @@
         const appearanceStatus = document.getElementById("appearanceStatus");
         let appTimer = null;
 
+        let lightModeActive = false;
         function syncThemeUI() {
-          const enabled = localStorage.getItem(THEME_MODE_KEY) === "1";
-          themeBtn.setAttribute("aria-checked", enabled ? "true" : "false");
-          document.documentElement.classList.toggle("btechx-light-theme", enabled);
+          themeBtn.setAttribute("aria-checked", lightModeActive ? "true" : "false");
+          document.documentElement.classList.toggle("btechx-light-theme", lightModeActive);
         }
         function syncMinimalModeUI() {
           const enabled = localStorage.getItem(MINIMAL_MODE_KEY) === "1";
@@ -1342,11 +1522,11 @@
         window.addEventListener("pagehide", () => flushPrefsToServer(true));
 
         themeBtn.addEventListener("click", () => {
-          const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
-          localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
+          lightModeActive = !lightModeActive;
+          localStorage.setItem(THEME_MODE_KEY, lightModeActive ? "1" : "0");
           syncThemeUI();
-          savePrefsToServer({ light_theme: next });
-          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.", appTimer);
+          savePrefsToServer({ light_theme: lightModeActive });
+          appTimer = showStatus(appearanceStatus, lightModeActive ? "Light Mode enabled." : "Default Dark Mode restored.", appTimer);
         });
         minimalBtn.addEventListener("click", () => {
           const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
@@ -1428,9 +1608,7 @@
           const isGoogle = provider === "google";
           if (prefsObj && typeof prefsObj === "object") {
             if (typeof prefsObj.light_theme === "boolean") {
-              localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
               lastSyncedPrefs.light_theme = prefsObj.light_theme;
-              syncThemeUI();
             }
             if (typeof prefsObj.minimal_mode === "boolean") {
               localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");

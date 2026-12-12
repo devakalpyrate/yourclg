@@ -32,6 +32,8 @@
     { "src": "/api/(.*)", "dest": "api/index.py" },
     { "src": "/paper\\.html", "dest": "api/index.py" },
     { "src": "/articles\\.html", "dest": "api/index.py" },
+    { "src": "/xchat\\.html", "dest": "api/index.py" },
+    { "src": "/xchat\\.html/c[0-9][A-Za-z0-9]{15,39}", "dest": "api/index.py" },
     { "src": "/video-viewer\\.html", "dest": "api/index.py" },
     { "src": "/settings\\.html", "dest": "api/index.py" },
     { "src": "/profile\\.html", "dest": "api/index.py" },

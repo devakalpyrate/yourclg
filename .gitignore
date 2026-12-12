@@ -17,4 +17,9 @@ __pycache__/
 *.pyc
 backend/.local_users.json
 backend/.deleted_users.json
+node_modules/
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
 

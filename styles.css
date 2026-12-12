@@ -3275,3 +3275,16 @@ html.btechx-light-theme iframe,
 html.btechx-light-theme canvas {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* XChat: Desktop-only & Authenticated-only */
+html:not(.btechx-authed) .navbar-links a[href*="xchat.html"],
+html:not(.btechx-authed) .mobile-menu-panel a[href*="xchat.html"],
+.mobile-menu-panel a[href*="xchat.html"] {
+  display: none !important;
+}
+
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .navbar-links a[href*="xchat.html"] {
+    display: none !important;
+  }
+}

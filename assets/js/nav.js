@@ -573,9 +573,7 @@ function getBTechXActiveUid() {
       if (localStorage.getItem(`btechx_minimal_mode_${uid}`) === "1") {
         document.documentElement.classList.add("btechx-minimal");
       }
-      if (localStorage.getItem(`btechx_light_theme_${uid}`) === "1") {
-        document.documentElement.classList.add("btechx-light-theme");
-      }
+      document.documentElement.classList.remove("btechx-light-theme");
     }
     if (!window.__btechxScrollbarInit && !document.querySelector('script[src*="scrollbar.js"]')) {
       const isSub =
@@ -649,6 +647,7 @@ function getBTechXActiveUid() {
     return (
       clean.endsWith("paper.html") ||
       clean.endsWith("articles.html") ||
+      clean.endsWith("xchat.html") ||
       clean.endsWith("video-viewer.html") ||
       clean.endsWith("settings.html") ||
       clean.endsWith("profile.html")
@@ -718,7 +717,7 @@ function getBTechXActiveUid() {
     document.documentElement.classList.toggle("btechx-authed", Boolean(isLoggedIn));
     if (isLoggedIn) return;
     document
-      .querySelectorAll('a[href*="paper.html"], a[href*="articles.html"]')
+      .querySelectorAll('a[href*="paper.html"], a[href*="articles.html"], a[href*="xchat.html"]')
       .forEach((el) => {
         const li = el.closest("li");
         if (li) {
@@ -1119,7 +1118,7 @@ function getBTechXActiveUid() {
       if (url.origin !== window.location.origin) return;
       const p = url.pathname.toLowerCase();
       if (!p.endsWith(".html") && p !== "/") return;
-      if (/(paper|articles|settings|video-viewer)\.html$/.test(p)) return;
+      if (/(paper|articles|xchat|settings|video-viewer)\.html$/.test(p)) return;
       if (url.pathname === window.location.pathname) return;
       if (_prefetched.has(url.href)) return;
       _prefetched.add(url.href);
@@ -1247,6 +1246,147 @@ function getBTechXActiveUid() {
         const dismissBtn = toast.querySelector("#btechxNudgeDismiss");
         if (dismissBtn) dismissBtn.addEventListener("click", close);
       }, 1800);
+    } catch (e) {}
+  })();
+
+  (function maybeShowDriveBackupReminder() {
+    try {
+      if (window.innerWidth <= 1024) return;
+      if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || "")) return;
+      if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
+      const token = localStorage.getItem("btechx_access_token");
+      const rawUser = localStorage.getItem("btechx_user");
+      if (!token || !rawUser || localStorage.getItem("btechx_guest") === "1") return;
+      const user = JSON.parse(rawUser);
+      const uid = user && (user.id || user.email) ? String(user.id || user.email).toLowerCase() : "";
+      if (!uid) return;
+      if (window.location.pathname.toLowerCase().includes("login.html")) return;
+
+      const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
+      const remindKey = `btechx_drive_remind_${uid}`;
+
+      async function checkAndNotify() {
+        try {
+          if (document.getElementById("btechxDriveNudge") || document.getElementById("btechxProfileNudge")) return;
+          const lastShown = Number(localStorage.getItem(remindKey) || "0");
+          if (lastShown && Date.now() - lastShown < FIVE_HOURS_MS) return;
+
+          const res = await fetch("/api/xchat/drive/status");
+          if (!res.ok) return;
+          const st = await res.json().catch(() => ({}));
+          if (st.connected) return;
+
+          localStorage.setItem(remindKey, String(Date.now()));
+          const toast = document.createElement("div");
+          toast.id = "btechxDriveNudge";
+          toast.setAttribute("role", "status");
+          toast.style.cssText = [
+            "position:fixed",
+            "right:18px",
+            "bottom:18px",
+            "z-index:9999",
+            "max-width:340px",
+            "padding:14px 16px",
+            "border-radius:14px",
+            "background:rgba(15,15,18,0.96)",
+            "border:1px solid rgba(255,255,255,0.18)",
+            "box-shadow:0 16px 40px rgba(0,0,0,0.55)",
+            "backdrop-filter:blur(12px)",
+            "color:#f4f4f5",
+            "font-family:Inter,Poppins,sans-serif",
+            "font-size:13px",
+            "line-height:1.45",
+          ].join(";");
+          toast.innerHTML = `
+            <div style="font-weight:700;color:#fff;margin-bottom:4px;"><i class="fab fa-google-drive" style="margin-right:6px;"></i>Connect Google Drive for XChat</div>
+            <div style="color:#a1a1aa;margin-bottom:10px;">Link your Google Drive backup to keep receiving new XChat updates and never lose your chats.</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" id="btechxDriveConnectBtn" style="padding:7px 12px;border-radius:8px;background:#fff;color:#09090b;font-weight:700;font-size:12px;border:none;cursor:pointer;">Connect Drive</button>
+              <button type="button" id="btechxDriveDismissBtn" style="padding:7px 11px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);color:#e4e4e7;font-size:12px;cursor:pointer;">Later</button>
+            </div>
+          `;
+          document.body.appendChild(toast);
+          toast.querySelector("#btechxDriveDismissBtn")?.addEventListener("click", () => {
+            localStorage.setItem(remindKey, String(Date.now()));
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          });
+          toast.querySelector("#btechxDriveConnectBtn")?.addEventListener("click", async () => {
+            try {
+              const r = await fetch("/api/xchat/drive/connect");
+              const d = await r.json().catch(() => ({}));
+              if (r.ok && d.url) window.location.href = d.url;
+              else window.location.href = "/xchat.html";
+            } catch (e) {
+              window.location.href = "/xchat.html";
+            }
+          });
+        } catch (e) {}
+      }
+
+      setTimeout(checkAndNotify, 2600);
+      setInterval(checkAndNotify, FIVE_HOURS_MS);
+    } catch (e) {}
+  })();
+
+  (function maybeShowMobileApkPrompt() {
+    try {
+      if (window.Capacitor) return;
+      const ua = navigator.userAgent || "";
+      const isAndroidMobile = /Android/i.test(ua) && window.innerWidth <= 900;
+      if (!isAndroidMobile) return;
+      if (window.location.pathname.toLowerCase().includes("login.html")) return;
+
+      const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+      const key = "btechx_apk_prompt_ts";
+      const last = Number(localStorage.getItem(key) || "0");
+      if (last && Date.now() - last < ONE_DAY_MS) return;
+
+      setTimeout(() => {
+        try {
+          if (document.getElementById("btechxApkPrompt")) return;
+          localStorage.setItem(key, String(Date.now()));
+          const banner = document.createElement("div");
+          banner.id = "btechxApkPrompt";
+          banner.setAttribute("role", "dialog");
+          banner.style.cssText = [
+            "position:fixed",
+            "left:14px",
+            "right:14px",
+            "bottom:14px",
+            "z-index:9998",
+            "padding:14px 16px",
+            "border-radius:14px",
+            "background:rgba(15,15,18,0.97)",
+            "border:1px solid rgba(255,255,255,0.18)",
+            "box-shadow:0 16px 40px rgba(0,0,0,0.6)",
+            "backdrop-filter:blur(12px)",
+            "color:#f4f4f5",
+            "font-family:Inter,Poppins,sans-serif",
+            "font-size:13px",
+            "line-height:1.45",
+          ].join(";");
+          banner.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="font-weight:700;color:#fff;margin-bottom:3px;"><i class="fab fa-android" style="margin-right:6px;color:#4ade80;"></i>Get BTechX Android App</div>
+                <div style="color:#a1a1aa;font-size:12px;">Install the BTechX APK for faster access to notes, syllabus &amp; papers.</div>
+              </div>
+              <button type="button" id="btechxApkClose" aria-label="Close" style="background:transparent;border:none;color:#a1a1aa;font-size:18px;line-height:1;cursor:pointer;padding:2px;">&times;</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <a href="https://github.com/devakalpyrate/yourclg/releases/latest/download/BTechX.apk" download="BTechX.apk" style="padding:7px 14px;border-radius:8px;background:#fff;color:#09090b;font-weight:700;font-size:12px;text-decoration:none;">Download APK</a>
+              <button type="button" id="btechxApkLater" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);color:#e4e4e7;font-size:12px;cursor:pointer;">Later</button>
+            </div>
+          `;
+          document.body.appendChild(banner);
+          const closeBanner = () => {
+            localStorage.setItem(key, String(Date.now()));
+            if (banner.parentNode) banner.parentNode.removeChild(banner);
+          };
+          banner.querySelector("#btechxApkClose")?.addEventListener("click", closeBanner);
+          banner.querySelector("#btechxApkLater")?.addEventListener("click", closeBanner);
+        } catch (e) {}
+      }, 2200);
     } catch (e) {}
   })();
 
