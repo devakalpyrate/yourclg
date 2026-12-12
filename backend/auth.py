@@ -816,14 +816,17 @@ def _sanitize_next_target(raw_next: str) -> str:
 
 
 @router.get("/google")
-def google_oauth_url(request: Request, response: Response, next: str = ""):
+def google_oauth_url(request: Request, response: Response, next: str = "", app: int = 0):
     _check_rate_limit(request, "google_oauth", limit=20, window_s=60)
     if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
         base_url = _get_public_base_url(request)
         redirect_uri = f"{base_url}/api/auth/google/callback"
         safe_next = _sanitize_next_target(next)
         nonce = secrets.token_hex(10)
-        state_token = _create_local_token({"oauth_nonce": nonce, "next": safe_next}, ttl_seconds=600)
+        state_token = _create_local_token(
+            {"oauth_nonce": nonce, "next": safe_next, "app": bool(app)},
+            ttl_seconds=600,
+        )
         is_https = bool(os.getenv("VERCEL")) or base_url.startswith("https://")
         response.set_cookie(
             key="btechx_oauth_state",
@@ -867,14 +870,21 @@ def google_oauth_callback(
     btechx_oauth_state: Optional[str] = Cookie(default=None),
 ):
     _check_rate_limit(request, "google_callback", limit=20, window_s=60)
-    if error or not code or not state or not btechx_oauth_state:
+    if error or not code or not state:
         resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
         resp.delete_cookie(key="btechx_oauth_state", path="/")
         return resp
 
     state_payload = _verify_local_token(state)
-    if not state_payload or not hmac.compare_digest(
-        str(state_payload.get("oauth_nonce", "")), str(btechx_oauth_state)
+    is_app_flow = bool(state_payload and state_payload.get("app"))
+    if not state_payload or (
+        not is_app_flow
+        and (
+            not btechx_oauth_state
+            or not hmac.compare_digest(
+                str(state_payload.get("oauth_nonce", "")), str(btechx_oauth_state)
+            )
+        )
     ):
         resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
         resp.delete_cookie(key="btechx_oauth_state", path="/")
@@ -1001,6 +1011,12 @@ def google_oauth_callback(
         "terms_accepted": terms_accepted,
     }
     session_token = _create_local_token(user_data)
+    if is_app_flow:
+        deep_url = f"btechx://auth?token={quote(session_token, safe='')}"
+        if safe_next:
+            deep_url += f"&next={quote(safe_next, safe='')}"
+        return RedirectResponse(url=deep_url, status_code=302)
+
     target_url = "/login.html?google_done=1"
     if safe_next:
         target_url += f"&next={quote(safe_next, safe='')}"
@@ -1013,6 +1029,20 @@ def google_oauth_callback(
         user_data,
     )
     return resp
+
+
+@router.get("/app-session")
+def app_session_exchange(token: str, request: Request, response: Response):
+    _check_rate_limit(request, "app_session", limit=20, window_s=60)
+    user_data = _verify_local_token(token)
+    if not user_data or not user_data.get("email"):
+        raise HTTPException(status_code=401, detail="Invalid or expired app login token.")
+    _set_auth_cookie(response, token, user_data)
+    _TOKEN_CACHE[hashlib.sha256(token.encode("utf-8")).hexdigest()] = (
+        time.time() + _TOKEN_CACHE_TTL_S,
+        user_data,
+    )
+    return {"ok": True, "access_token": token, "user": user_data}
 
 
 @router.post("/oauth-session")

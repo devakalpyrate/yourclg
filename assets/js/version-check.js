@@ -1,7 +1,8 @@
 // BTechX - Non-Intrusive Smart Auto-Update & Cache Syncer (v16.7)
 (function () {
-  // Ignore local file:/// testing
+  // Ignore local file:/// testing & Capacitor native app (which loads live site directly)
   if (
+    window.Capacitor ||
     window.location.protocol.startsWith("file") ||
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1"

@@ -1390,7 +1390,7 @@ function getBTechXActiveUid() {
     } catch (e) {}
   })();
 
-  if ("serviceWorker" in navigator) {
+  if ("serviceWorker" in navigator && !window.Capacitor) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     });

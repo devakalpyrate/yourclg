@@ -1202,15 +1202,55 @@
           }
         }
 
+        const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+        const isCapApp = Boolean(capPlugins && capPlugins.Browser && capPlugins.App);
+
+        async function completeAppSession(appToken) {
+          if (!appToken) return;
+          try {
+            const data = await api(
+              `/api/auth/app-session?token=${encodeURIComponent(appToken)}`,
+              undefined,
+              "Could not complete Google sign in.",
+            );
+            if (data && data.user) {
+              saveSession(data, data.access_token || appToken);
+              showProfile(data.user);
+            }
+          } catch (err) {
+            showMessage("error", err.message);
+          } finally {
+            googleBtn.disabled = false;
+            googleBtn.removeAttribute("aria-busy");
+          }
+        }
+
+        if (isCapApp) {
+          capPlugins.App.addListener("appUrlOpen", ({ url }) => {
+            if (!url || !url.startsWith("btechx://auth")) return;
+            try { capPlugins.Browser.close().catch(() => {}); } catch (e) {}
+            try {
+              const parsed = new URL(url);
+              const tok = parsed.searchParams.get("token");
+              if (tok) completeAppSession(tok);
+            } catch (e) {}
+          });
+        }
+
+        const appTokenParam = new URLSearchParams(window.location.search).get("app_token");
+        if (appTokenParam) {
+          completeAppSession(appTokenParam);
+        }
+
         googleBtn.addEventListener("click", async () => {
           googleBtn.disabled = true;
           googleBtn.setAttribute("aria-busy", "true");
           try {
             const effectiveNext = getRedirectDestination();
-            const q =
-              effectiveNext && effectiveNext !== "index.html"
-                ? `?next=${encodeURIComponent(effectiveNext)}`
-                : "";
+            const qs = new URLSearchParams();
+            if (effectiveNext && effectiveNext !== "index.html") qs.set("next", effectiveNext);
+            if (isCapApp) qs.set("app", "1");
+            const q = qs.toString() ? `?${qs.toString()}` : "";
             const data = await api(
               `/api/auth/google${q}`,
               undefined,
@@ -1220,6 +1260,10 @@
               throw new Error(
                 "Google sign in is unavailable. Use your email instead.",
               );
+            if (isCapApp) {
+              await capPlugins.Browser.open({ url: data.url });
+              return;
+            }
             window.location.href = data.url;
           } catch (err) {
             showMessage("error", err.message);
