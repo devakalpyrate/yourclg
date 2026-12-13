@@ -5,8 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE-MIT)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE-APACHE)
 [![Website](https://img.shields.io/badge/Website-btechx.online-blue.svg)](https://btechx.online)
-[![Vercel App](https://img.shields.io/badge/Vercel%20Preview-yourclg.vercel.app-000000.svg?logo=vercel)](https://yourclg.vercel.app/)
-[![Build Status](https://img.shields.io/badge/Branch-advanced--log-success.svg)](https://github.com/devakalpyrate/yourclg/tree/advanced-log)
+[![Build Status](https://img.shields.io/badge/Branch-main-success.svg)](https://github.com/devakalpyrate/yourclg/tree/main)
 [![Tech Stack](https://img.shields.io/badge/Stack-FastAPI%20%7C%20Supabase%20%7C%20HTML5%20%7C%20CSS3%20%7C%20JS-informational.svg)](#tech-stack)
 
 ---
@@ -15,12 +14,11 @@
 
 **BTechX** is a state-of-the-art, open-source web application designed to simplify learning for undergraduate B.Tech engineering students. It provides instant access to organized branch-wise notes, syllabus documents, unit-wise reference PDFs, and custom developer/AI tools—all wrapped in a sleek, ultra-smooth monochrome dark interface.
 
-🌐 **Live Website (`main`)**: [btechx.online](https://btechx.online)  
-🚀 **Full-Stack Deployment (`advanced-log`)**: [https://yourclg.vercel.app/](https://yourclg.vercel.app/)
+🌐 **Live Website (`main`)**: [btechx.online](https://btechx.online)
 
 ---
 
-## 🚀 What's New in `advanced-log`
+## 🚀 Full-Stack Architecture & Highlights
 
 - **⚡ Python FastAPI Full-Stack Backend (`backend/`, `api/index.py`, `vercel.json`)**:
   - Serverless-ready FastAPI backend deployed on **Vercel** (`@vercel/python`), serving protected pages, auth APIs, and the server-side Model Paper Engine.
@@ -45,8 +43,12 @@
 - **📚 Organized B.Tech Curriculum**:
   - **1st Year Subjects**: Engineering Mathematics 1 & 2, Engineering Physics, Basic Electrical Engineering (BEE), Computer Science & Programming (CSE), Basic Electronics (IEE), Basic Mechanical Engineering (IME).
   - **2nd Year Subjects**: Discrete Mathematical Structures (DMGT), Database Engineering (DBE), Data Communication & Computer Networks (DCCN), Environmental Science (BEVS), Universal Human Values (UHV), and Engineering Chemistry.
-- **📰 Articles & AI Research Assistant**:
-  - Dedicated `articles.html` page with minimal NotebookLM-style cards, custom thumbnails (`article/`), hover-revealed Gemini Lottie watermark, and direct links to curated Computer Science research notebooks.
+- **🤖 XChat AI Tutor (`pages/xchat.html`, `backend/xchat.py`, `backend/drive_sync.py`)**:
+  - Desktop-exclusive RAG study assistant backed by Pinecone vector DB indexed with CGU syllabus & PYQs, KaTeX/LaTeX math & table rendering, streaming responses, and user memory summary.
+  - **40-Credit System**: Starts a 3-hour reset countdown only when 10% (4 credits) or fewer remain.
+  - **Zero-Cost Google Drive Backup**: Stores and syncs chat threads, deletions, and memory directly in each user's private Google Drive `appDataFolder`.
+- **📰 Articles & Interactive Websites (`pages/articles.html`, `assets/js/articles-data.js`)**:
+  - NotebookLM research cards with hover previews plus a compact **Interactive Websites** grid covering Cryptography, System Design, SQL, DSA, Electronics, Arduino, Wiring, and Mechanical 3D guides.
 - **🎬 YouTube-Style Video Viewer (`video-viewer.html`)**:
   - Single-page watch experience (`video-viewer.html?v=<id>`) with an unscrollable full-viewport desktop theater layout and a mobile YouTube-style sticky player + feed layout.
   - Smooth constant-speed (`linear`) dark shimmer skeleton loader while the embedded player initializes, plus `file://` preview fallback and dynamic recommendation sidebar.
@@ -75,7 +77,7 @@
 - **Frontend**: HTML5, Vanilla CSS3 (Custom Variables, Glassmorphism, GPU Acceleration), JavaScript (ES6+).
 - **Backend & Auth**: Python 3, FastAPI, Uvicorn, Pydantic, Supabase Auth & PostgreSQL (`psycopg2`).
 - **Fonts & Icons**: Google Fonts (Poppins, Inter, Dancing Script, Fira Code, Outfit), FontAwesome 6.5.1, dotLottie Web Component, KaTeX, html2pdf.js.
-- **Hosting & Deployment**: Vercel (`https://yourclg.vercel.app/` for `advanced-log` full-stack) & `btechx.online`.
+- **Hosting & Deployment**: Vercel (`btechx.online` on `main`).
 - **Version Control**: Git & GitHub.
 
 ---
@@ -84,44 +86,44 @@
 
 ```dir
 BTechX/
-├── api/                # Vercel serverless FastAPI entrypoint (index.py)
-├── backend/            # FastAPI app, auth, PostgreSQL DB, schema.sql & paper_engine.py
-├── 1stYearSub/         # 1st Year Subject pages (math1.html, cse.html, etc.)
-├── 2ndYearSub/         # 2nd Year Subject pages (dmgt.html, dbe.html, dccn.html, etc.)
-├── article/            # Article thumbnail images
-├── Data/               # pdf-links.json & Question Bank CSVs/diagrams
+├── api/                  # Vercel serverless FastAPI entrypoint (index.py)
+├── backend/              # FastAPI app, auth, DB, RAG XChat, Drive sync & paper engine
+├── pages/                # All HTML pages (except index.html)
+│   ├── 1stYearSub/       # 1st Year Subject pages (math1.html, cse.html, bee.html, etc.)
+│   ├── 2ndYearSub/       # 2nd Year Subject pages (dmgt.html, dbe.html, dccn.html, co.html, etc.)
+│   ├── login.html        # Sign In / OAuth + clickable circular paper stack
+│   ├── xchat.html        # XChat AI Tutor workspace
+│   ├── paper.html        # Model Paper generator
+│   ├── articles.html     # Articles & Interactive Websites
+│   ├── syllabus.html     # Syllabus directory (auto-synced with pdf-links.json)
+│   ├── profile.html      # Account, Appearance, XChat Details & Delete Account
+│   ├── video-viewer.html # Single-page video viewer
+│   ├── viewer.html       # Document / PDF viewer
+│   └── ...               # about.html, terms.html, privacy.html, welcome.html, settings.html
+├── images/               # Unified image assets (logo.png, previews & articles/)
 ├── assets/
-│   └── js/             # Client-side scripts (nav.js, pdf-modal.js, articles-data.js, version-check.js)
-├── images/             # Image assets and previews
-├── index.html          # Main Landing Homepage
-├── welcome.html        # Welcome & onboarding page
-├── login.html          # Sign In / Create Account / Google OAuth page
-├── settings.html       # Account, Theme, Password & Delete Account dashboard
-├── syllabus.html       # Syllabus directory (auto-synced with pdf-links.json)
-├── paper.html          # Model Paper generator
-├── articles.html       # Articles & NotebookLM cards page
-├── video-viewer.html   # YouTube-style single-page video viewer
-├── viewer.html         # Document / PDF viewer
-├── about.html          # About & Contact page
-├── terms.html          # Terms & Conditions
-├── privacy.html        # Privacy Policy
-├── styles.css          # Main Design System & Responsive Stylesheet
-├── main.py             # Local FastAPI/Uvicorn entry script
-├── vercel.json         # Vercel deployment & routing config
-├── .vercelignore       # Excludes local PDFs/office files from Vercel bundle
-├── requirements.txt    # Python dependencies
-├── .env.example        # Environment variables template
-├── version.json        # Live deployment version tracker
-└── README.md           # Project Documentation
+│   └── js/               # Client scripts (nav.js, pdf-modal.js, articles-data.js, version-check.js)
+├── Data/                 # pdf-links.json & Question Bank CSVs/diagrams
+├── docs/
+│   └── ai/               # AI context files (forchatgpt.txt, forclaude.txt, forgemini.txt, forsarvam.txt)
+├── android/              # Capacitor Android project
+├── index.html            # Main Landing Homepage (kept at root)
+├── styles.css            # Main Design System & Responsive Stylesheet
+├── main.py               # Local FastAPI/Uvicorn entry script
+├── vercel.json           # Vercel deployment & routing config
+├── requirements.txt      # Python dependencies
+├── .env.example          # Environment variables template
+├── version.json          # Live deployment version tracker
+└── README.md             # Project Documentation
 ```
 
 ---
 
 ## 💻 Local Setup & Development
 
-1. **Clone the Repository (`advanced-log`)**:
+1. **Clone the Repository**:
    ```bash
-   git clone -b advanced-log https://github.com/devakalpyrate/yourclg.git
+   git clone https://github.com/devakalpyrate/yourclg.git
    cd yourclg
    ```
 

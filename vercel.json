@@ -8,22 +8,16 @@
         "includeFiles": [
           "Data/Questions/**",
           "Data/pdf-links.json",
-          "*.html",
+          "index.html",
+          "pages/**",
           "styles.css",
           "assets/**",
-          "1stYearSub/**",
-          "2ndYearSub/**",
-          "article/**",
           "images/**",
-          "logo.png",
+          "docs/**",
           "version.json",
           "robots.txt",
           "btechxmap.xml",
-          "llms.txt",
-          "forgemini.txt",
-          "forclaude.txt",
-          "forsarvam.txt",
-          "forchatgpt.txt"
+          "llms.txt"
         ]
       }
     }

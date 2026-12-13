@@ -129,7 +129,10 @@ def _serve_protected_page(
         )
         resp.headers["Cache-Control"] = "private, no-store, max-age=0"
         return resp
-    resp = FileResponse(BASE_DIR / filename)
+    page_path = BASE_DIR / "pages" / filename
+    if not page_path.is_file():
+        page_path = BASE_DIR / filename
+    resp = FileResponse(page_path)
     resp.headers["Cache-Control"] = "private, no-store, max-age=0"
     _set_auth_cookie(resp, btechx_token or "", user)
     return resp
@@ -258,6 +261,64 @@ def protect_question_bank_files(
     target = (BASE_DIR / "Data" / "Questions" / file_path).resolve()
     questions_root = (BASE_DIR / "Data" / "Questions").resolve()
     if questions_root not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(target)
+
+
+@app.get("/logo.png")
+def serve_logo():
+    return FileResponse(BASE_DIR / "images" / "logo.png")
+
+
+@app.get("/article/{file_path:path}")
+def serve_article_images(file_path: str):
+    root = (BASE_DIR / "images" / "articles").resolve()
+    target = (root / file_path).resolve()
+    if root not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(target)
+
+
+@app.get("/1stYearSub/{file_path:path}")
+def serve_first_year_pages(file_path: str):
+    root = (BASE_DIR / "pages" / "1stYearSub").resolve()
+    target = (root / file_path).resolve()
+    if root not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(target)
+
+
+@app.get("/2ndYearSub/{file_path:path}")
+def serve_second_year_pages(file_path: str):
+    root = (BASE_DIR / "pages" / "2ndYearSub").resolve()
+    target = (root / file_path).resolve()
+    if root not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(target)
+
+
+@app.get("/pages/{rest:path}")
+def redirect_pages_prefix(rest: str):
+    return RedirectResponse(url=f"/{rest}", status_code=302)
+
+
+@app.get("/{ai_doc}.txt")
+def serve_ai_context_docs(ai_doc: str):
+    if ai_doc not in ("forchatgpt", "forclaude", "forgemini", "forsarvam"):
+        root_txt = (BASE_DIR / f"{ai_doc}.txt").resolve()
+        if root_txt.parent == BASE_DIR.resolve() and root_txt.is_file():
+            return FileResponse(root_txt)
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(BASE_DIR / "docs" / "ai" / f"{ai_doc}.txt")
+
+
+@app.get("/{page_name}.html")
+def serve_public_html_page(page_name: str):
+    if page_name == "index":
+        return FileResponse(BASE_DIR / "index.html")
+    target = (BASE_DIR / "pages" / f"{page_name}.html").resolve()
+    pages_root = (BASE_DIR / "pages").resolve()
+    if target.parent != pages_root or not target.is_file():
         raise HTTPException(status_code=404, detail="Not found.")
     return FileResponse(target)
 
