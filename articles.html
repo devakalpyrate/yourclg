@@ -267,6 +267,7 @@
         line-height: 1.35;
         color: rgba(255, 255, 255, 0.62);
         display: -webkit-box;
+        line-clamp: 2;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
@@ -360,6 +361,12 @@
       @media (hover: none), (pointer: coarse) {
         .nb-cursor-glow {
           display: none !important;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .articles-stage {
+          padding: 14px 0 12px;
         }
       }
 
@@ -796,7 +803,11 @@
                 <a
                   href="https://github.com/devakalpyrate/yourclg/releases/latest/download/BTechX.apk"
                   download="BTechX.apk"
-                  ><i class="fab fa-android" style="margin-right: 6px; color: #4ade80;"></i>Download Android App (APK)</a
+                  ><i
+                    class="fab fa-android"
+                    style="margin-right: 6px; color: #4ade80"
+                  ></i
+                  >Download Android App (APK)</a
                 >
               </li>
             </ul>
@@ -889,9 +900,19 @@
           `;
         }).join("");
 
-        if (guidesGridEl && Array.isArray(window.BTECHX_INTERACTIVE_GUIDES || BTECHX_INTERACTIVE_GUIDES)) {
-          const guides = typeof BTECHX_INTERACTIVE_GUIDES !== "undefined" ? BTECHX_INTERACTIVE_GUIDES : [];
-          guidesGridEl.innerHTML = guides.map((item) => `
+        if (
+          guidesGridEl &&
+          Array.isArray(
+            window.BTECHX_INTERACTIVE_GUIDES || BTECHX_INTERACTIVE_GUIDES,
+          )
+        ) {
+          const guides =
+            typeof BTECHX_INTERACTIVE_GUIDES !== "undefined"
+              ? BTECHX_INTERACTIVE_GUIDES
+              : [];
+          guidesGridEl.innerHTML = guides
+            .map(
+              (item) => `
             <div
               class="nb-article-card nb-guide-card"
               role="link"
@@ -923,7 +944,9 @@
                 </div>
               </div>
             </div>
-          `).join("");
+          `,
+            )
+            .join("");
         }
 
         const hasFinePointer = window.matchMedia(
