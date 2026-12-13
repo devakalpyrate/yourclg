@@ -1494,45 +1494,31 @@
           document.documentElement.classList.toggle("btechx-minimal", enabled);
         }
 
-        let pendingPrefs = {};
-        let prefsDebounceTimer = null;
-        let lastSyncedPrefs = {
-          light_theme: localStorage.getItem(THEME_MODE_KEY) === "1",
-          minimal_mode: localStorage.getItem(MINIMAL_MODE_KEY) === "1",
-        };
-        function flushPrefsToServer(useKeepalive) {
-          if (prefsDebounceTimer) { clearTimeout(prefsDebounceTimer); prefsDebounceTimer = null; }
-          const delta = {};
-          Object.keys(pendingPrefs).forEach((k) => { if (pendingPrefs[k] !== lastSyncedPrefs[k]) delta[k] = pendingPrefs[k]; });
-          pendingPrefs = {};
-          if (!Object.keys(delta).length) return;
-          Object.assign(lastSyncedPrefs, delta);
+        let userToggledTheme = false;
+        let userToggledMinimal = false;
+        function savePrefsNow(partial) {
           fetch("/api/auth/preferences", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(delta),
-            keepalive: Boolean(useKeepalive),
+            body: JSON.stringify(partial),
+            keepalive: true,
           }).catch(() => {});
         }
-        function savePrefsToServer(partial) {
-          Object.assign(pendingPrefs, partial);
-          if (prefsDebounceTimer) clearTimeout(prefsDebounceTimer);
-          prefsDebounceTimer = setTimeout(() => flushPrefsToServer(false), 800);
-        }
-        window.addEventListener("pagehide", () => flushPrefsToServer(true));
 
         themeBtn.addEventListener("click", () => {
+          userToggledTheme = true;
           const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
           localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
           syncThemeUI();
-          savePrefsToServer({ light_theme: next });
+          savePrefsNow({ light_theme: next });
           appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.", appTimer);
         });
         minimalBtn.addEventListener("click", () => {
+          userToggledMinimal = true;
           const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
           localStorage.setItem(MINIMAL_MODE_KEY, next ? "1" : "0");
           syncMinimalModeUI();
-          savePrefsToServer({ minimal_mode: next });
+          savePrefsNow({ minimal_mode: next });
           appTimer = showStatus(appearanceStatus, next ? "Minimal Mode enabled & synced." : "Minimal Mode disabled & synced.", appTimer);
         });
         syncThemeUI();
@@ -1607,14 +1593,12 @@
           const provider = String(userObj.provider || "otp").toLowerCase();
           const isGoogle = provider === "google";
           if (prefsObj && typeof prefsObj === "object") {
-            if (typeof prefsObj.light_theme === "boolean") {
+            if (typeof prefsObj.light_theme === "boolean" && !userToggledTheme) {
               localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
-              lastSyncedPrefs.light_theme = prefsObj.light_theme;
               syncThemeUI();
             }
-            if (typeof prefsObj.minimal_mode === "boolean") {
+            if (typeof prefsObj.minimal_mode === "boolean" && !userToggledMinimal) {
               localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
-              lastSyncedPrefs.minimal_mode = prefsObj.minimal_mode;
               syncMinimalModeUI();
             }
           }
