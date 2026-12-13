@@ -573,7 +573,9 @@ function getBTechXActiveUid() {
       if (localStorage.getItem(`btechx_minimal_mode_${uid}`) === "1") {
         document.documentElement.classList.add("btechx-minimal");
       }
-      document.documentElement.classList.remove("btechx-light-theme");
+      if (localStorage.getItem(`btechx_light_theme_${uid}`) === "1") {
+        document.documentElement.classList.add("btechx-light-theme");
+      }
     }
     if (!window.__btechxScrollbarInit && !document.querySelector('script[src*="scrollbar.js"]')) {
       const isSub =

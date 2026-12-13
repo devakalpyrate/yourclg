@@ -1483,10 +1483,10 @@
         const appearanceStatus = document.getElementById("appearanceStatus");
         let appTimer = null;
 
-        let lightModeActive = false;
         function syncThemeUI() {
-          themeBtn.setAttribute("aria-checked", lightModeActive ? "true" : "false");
-          document.documentElement.classList.toggle("btechx-light-theme", lightModeActive);
+          const enabled = localStorage.getItem(THEME_MODE_KEY) === "1";
+          themeBtn.setAttribute("aria-checked", enabled ? "true" : "false");
+          document.documentElement.classList.toggle("btechx-light-theme", enabled);
         }
         function syncMinimalModeUI() {
           const enabled = localStorage.getItem(MINIMAL_MODE_KEY) === "1";
@@ -1522,11 +1522,11 @@
         window.addEventListener("pagehide", () => flushPrefsToServer(true));
 
         themeBtn.addEventListener("click", () => {
-          lightModeActive = !lightModeActive;
-          localStorage.setItem(THEME_MODE_KEY, lightModeActive ? "1" : "0");
+          const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
+          localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
           syncThemeUI();
-          savePrefsToServer({ light_theme: lightModeActive });
-          appTimer = showStatus(appearanceStatus, lightModeActive ? "Light Mode enabled." : "Default Dark Mode restored.", appTimer);
+          savePrefsToServer({ light_theme: next });
+          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.", appTimer);
         });
         minimalBtn.addEventListener("click", () => {
           const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
@@ -1608,7 +1608,9 @@
           const isGoogle = provider === "google";
           if (prefsObj && typeof prefsObj === "object") {
             if (typeof prefsObj.light_theme === "boolean") {
+              localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
               lastSyncedPrefs.light_theme = prefsObj.light_theme;
+              syncThemeUI();
             }
             if (typeof prefsObj.minimal_mode === "boolean") {
               localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
