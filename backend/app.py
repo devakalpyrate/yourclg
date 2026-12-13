@@ -1,6 +1,7 @@
 import os
 import re
 from urllib.parse import quote
+from starlette.datastructures import MutableHeaders
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -39,47 +40,68 @@ app.include_router(xchat_router)
 app.include_router(drive_sync_router)
 
 
-@app.middleware("http")
-async def security_and_cache_middleware(request: Request, call_next):
-    raw_path = request.url.path.lower()
-    segments = [s for s in raw_path.split("/") if s]
-    if (
-        any(s.startswith(".") for s in segments)
-        or (segments and segments[0] in ("backend", "api") and not raw_path.startswith("/api/"))
-        or raw_path.startswith("/client_secret")
-        or raw_path in ("/main.py", "/requirements.txt", "/vercel.json", "/server.js", "/start-server.bat")
-        or raw_path.endswith((".py", ".sql", ".bak", ".log", ".env"))
-    ):
-        return JSONResponse({"detail": "Access denied."}, status_code=403)
+class SecurityAndCacheMiddleware:
+    def __init__(self, app):
+        self.app = app
 
-    if raw_path.startswith("/api/"):
-        limit = 60 if raw_path == "/api/health" else 120
-        action = "api_health" if raw_path == "/api/health" else "api_global"
-        limited, retry_after = is_rate_limited(request, action=action, limit=limit, window_s=60)
-        if limited:
-            return JSONResponse(
-                {"detail": "Too many requests. Please slow down and try again."},
-                status_code=429,
-                headers={"Retry-After": str(retry_after)},
-            )
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if raw_path.startswith("/api/") or raw_path == "/version.json":
-        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-        response.headers["CDN-Cache-Control"] = "no-store"
-        response.headers["Vercel-CDN-Cache-Control"] = "no-store"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-    elif raw_path.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".woff2")):
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif raw_path.endswith((".js", ".css")) and "v=" in request.url.query:
-        response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
-    elif raw_path == "/" or raw_path.endswith((".html", ".js", ".css", ".json")):
-        response.headers["Cache-Control"] = "no-cache, must-revalidate"
-    return response
+        raw_path = (scope.get("path") or "/").lower()
+        query = (scope.get("query_string") or b"").decode("latin-1")
+        segments = [s for s in raw_path.split("/") if s]
+        if (
+            any(s.startswith(".") for s in segments)
+            or (segments and segments[0] in ("backend", "api") and not raw_path.startswith("/api/"))
+            or raw_path.startswith("/client_secret")
+            or raw_path in ("/main.py", "/requirements.txt", "/vercel.json", "/server.js", "/start-server.bat")
+            or raw_path.endswith((".py", ".sql", ".bak", ".log", ".env"))
+        ):
+            resp = JSONResponse({"detail": "Access denied."}, status_code=403)
+            await resp(scope, receive, send)
+            return
+
+        if raw_path.startswith("/api/"):
+            limit = 60 if raw_path == "/api/health" else 120
+            action = "api_health" if raw_path == "/api/health" else "api_global"
+            limited, retry_after = is_rate_limited(Request(scope), action=action, limit=limit, window_s=60)
+            if limited:
+                resp = JSONResponse(
+                    {"detail": "Too many requests. Please slow down and try again."},
+                    status_code=429,
+                    headers={"Retry-After": str(retry_after)},
+                )
+                await resp(scope, receive, send)
+                return
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["X-Frame-Options"] = "SAMEORIGIN"
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                if raw_path.startswith("/api/") or raw_path == "/version.json":
+                    headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+                    headers["CDN-Cache-Control"] = "no-store"
+                    headers["Vercel-CDN-Cache-Control"] = "no-store"
+                    headers["Pragma"] = "no-cache"
+                    headers["Expires"] = "0"
+                elif raw_path.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".woff2")):
+                    headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                elif raw_path.endswith((".js", ".css")) and "v=" in query:
+                    headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
+                elif raw_path.endswith((".js", ".css")):
+                    headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400"
+                elif raw_path == "/" or raw_path.endswith((".html", ".json")):
+                    headers["Cache-Control"] = "no-cache, must-revalidate"
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+app.add_middleware(SecurityAndCacheMiddleware)
 
 
 @app.get("/api/health")

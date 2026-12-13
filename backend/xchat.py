@@ -21,32 +21,88 @@ from backend.config import (
     PINECONE_API_KEY,
     PINECONE_HOST,
 )
+from backend.db import get_user_xchat_quota, save_user_xchat_quota
 from backend.rate_limit import is_rate_limited
 
 router = APIRouter(prefix="/api/xchat", tags=["xchat"])
 
-_DAILY_LIMIT = 40
-_WINDOW_SECONDS = 5 * 3600  # 5-hour rolling reset window
+_CREDIT_LIMIT = 40
+_LOW_CREDIT_THRESHOLD = 4  # 10% of 40 credits
+_LOW_CREDIT_TRIGGER_COUNT = _CREDIT_LIMIT - _LOW_CREDIT_THRESHOLD  # 36
+_RESET_WINDOW_SECONDS = 3 * 3600  # 3-hour reset once <= 4 credits remain
+_QUOTA_COOKIE_TTL = 30 * 86400
 _QUOTA_COOKIE = "btechx_xchat_quota"
 _usage_by_user: dict[str, tuple[float, int]] = {}
+_quota_db_checked: dict[str, float] = {}
+_QUOTA_DB_CACHE_TTL_S = 60.0
 
 _NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions"
 _NVIDIA_EMBED_ENDPOINT = "https://integrate.api.nvidia.com/v1/embeddings"
 
+_FALLBACK_MODELS = [
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "minimaxai/minimax-m3.1-flash",
+    "moonshotai/kimi-k3.1-pro",
+]
+
+
+def _call_chat_completion_with_fallback(base_body: dict, timeout: int = 35) -> dict:
+    candidates = []
+    for m in [NVIDIA_MODEL] + _FALLBACK_MODELS:
+        if m and m not in candidates:
+            candidates.append(m)
+
+    last_err = None
+    for model_id in candidates:
+        req_payload = dict(base_body)
+        req_payload["model"] = model_id
+        req = urllib.request.Request(
+            _NVIDIA_ENDPOINT,
+            data=json.dumps(req_payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {NVIDIA_API_KEY}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            choices = data.get("choices") or []
+            msg = (choices[0].get("message") or {}) if choices and isinstance(choices[0], dict) else {}
+            if msg.get("content") or msg.get("tool_calls"):
+                return data
+            last_err = RuntimeError("Empty model response")
+        except Exception as exc:
+            last_err = exc
+            continue
+    raise last_err or RuntimeError("All models unavailable")
+
 _SYSTEM_PROMPT = (
-    "You are XChat, the built-in academic AI study assistant for BTechX (a B.Tech engineering "
-    "resource platform). Help students with clear, accurate, concise explanations, formulas, "
-    "step-by-step numericals, and clean code examples across 1st and 2nd year B.Tech subjects "
-    "(Mathematics I & II, Physics, Chemistry, BEE, IEE, IME, Programming in C/Python, DCCN, DBE, "
-    "DMGT, Computer Organization, BEVS, UHV). Format mathematical equations and expressions using "
-    "standard LaTeX ($...$ for inline math and $$...$$ for block equations).\n"
-    "You have access to `search_vector_db` to query BTechX's vector database of syllabus PDFs, "
-    "subject notes, and PYQs/question banks. For questions about BTechX syllabus, modules, notes, "
-    "or exam questions, call `search_vector_db` first. IMPORTANT self-verification rule: if the "
-    "retrieved chunks look incomplete (for example, only Modules 1-3 appear when a B.Tech syllabus "
-    "usually has 5 modules), call `search_vector_db` again with a targeted follow-up query "
-    "(such as Module 4, Module 5, or the subject/course code) to verify nothing was skipped before "
-    "answering. Never mention underlying API providers or model vendors."
+    "You are XChat, the study assistant for BTechX, strictly aligned with the C.V. Raman Global "
+    "University (CGU), Odisha B.Tech curriculum. Help students with clear, accurate explanations, "
+    "formulas, step-by-step numericals, and code examples across BTechX subjects (Mathematics-I, "
+    "Mathematics-II, Engineering Physics, Chemistry, BEE, IEE, IME, Programming in C/Python & Data "
+    "Structures, DCCN, DBE, DMGT, Computer Organization, BEVS, UHV).\n"
+    "Strict curriculum rules:\n"
+    "- Stay strictly within CGU / BTechX subjects and syllabus. Never bring in other universities' "
+    "syllabi, and never invent semester splits like 'Physics I / Physics II' or split a 5-module "
+    "subject into multiple semesters.\n"
+    "- When a student mentions a subject or asks what to study, use their User Memory if available "
+    "or look up the exact 5-module BTechX syllabus via `search_vector_db`, and ask which specific "
+    "subject or module they want to study.\n"
+    "- Silently format math equations with $...$ (inline) and $$...$$ (block) and use Markdown tables "
+    "when helpful.\n"
+    "Strict confidentiality rules:\n"
+    "- NEVER mention or expose any internal infrastructure, APIs, vector database, Pinecone, NVIDIA, "
+    "models, LaTeX, KaTeX, streaming animations, formatting mediums, or internal retrieval logic to "
+    "the user. Respond naturally as a human-friendly study assistant.\n"
+    "You have access to `search_vector_db` for BTechX syllabus, notes, and PYQs. Call it before "
+    "answering syllabus/notes/PYQ questions, and if results look partial (e.g. only Modules 1-3 "
+    "appear), run a follow-up query (like Module 4, Module 5, or course code) to verify all 5 modules."
 )
 
 _VECTOR_TOOLS = [
@@ -94,31 +150,64 @@ class XChatMemoryRequest(BaseModel):
     recent_messages: List[ChatTurn] = Field(..., min_length=1, max_length=30)
 
 
+def _normalize_quota_record(
+    s_ts: float, c_val: int, now: float
+) -> tuple[Optional[tuple[float, int]], bool]:
+    if c_val < 0:
+        return None, False
+    if c_val < _LOW_CREDIT_TRIGGER_COUNT:
+        return (0.0, c_val), False
+    if s_ts > 0:
+        if (now - s_ts) >= _RESET_WINDOW_SECONDS:
+            return None, True
+        return (s_ts, c_val), False
+    return (now, c_val), False
+
+
 def _read_quota_record(user_key: str, quota_cookie: Optional[str]) -> tuple[float, int]:
     now = time.time()
-    mem_rec = _usage_by_user.get(user_key)
-    mem_valid = mem_rec and (now - mem_rec[0]) < _WINDOW_SECONDS
+    candidates: list[tuple[float, int]] = []
+    saw_expired = False
 
-    cookie_rec = None
+    mem_rec = _usage_by_user.get(user_key)
+    if mem_rec:
+        norm, expired = _normalize_quota_record(mem_rec[0], mem_rec[1], now)
+        if norm:
+            candidates.append(norm)
+        elif expired:
+            saw_expired = True
+
     if quota_cookie:
         data = _verify_local_token(quota_cookie)
         if data and str(data.get("uid", "")) == user_key:
             s_ts = float(data.get("s") or 0)
             c_val = int(data.get("c") or 0)
-            if s_ts > 0 and (now - s_ts) < _WINDOW_SECONDS and c_val >= 0:
-                cookie_rec = (s_ts, c_val)
+            norm, expired = _normalize_quota_record(s_ts, c_val, now)
+            if norm:
+                candidates.append(norm)
+            elif expired:
+                saw_expired = True
 
-    if mem_valid and cookie_rec:
-        if mem_rec[1] >= cookie_rec[1]:
-            return mem_rec
-        _usage_by_user[user_key] = cookie_rec
-        return cookie_rec
-    if mem_valid:
-        return mem_rec
-    if cookie_rec:
-        _usage_by_user[user_key] = cookie_rec
-        return cookie_rec
-    return now, 0
+    last_db_check = _quota_db_checked.get(user_key, 0.0)
+    if (now - last_db_check) >= _QUOTA_DB_CACHE_TTL_S:
+        _quota_db_checked[user_key] = now
+        db_rec = get_user_xchat_quota(user_key)
+        if db_rec:
+            norm, expired = _normalize_quota_record(db_rec[0], db_rec[1], now)
+            if norm:
+                candidates.append(norm)
+            elif expired:
+                saw_expired = True
+
+    if candidates and not saw_expired:
+        best = max(candidates, key=lambda x: (x[1], x[0]))
+        _usage_by_user[user_key] = best
+        return best
+
+    _usage_by_user.pop(user_key, None)
+    if saw_expired:
+        save_user_xchat_quota(user_key, 0.0, 0)
+    return 0.0, 0
 
 
 def _write_quota_cookie(response: Response, request: Request, user_key: str, start_ts: float, count: int) -> None:
@@ -126,7 +215,7 @@ def _write_quota_cookie(response: Response, request: Request, user_key: str, sta
     is_https = bool(os.getenv("VERCEL")) or base_url.startswith("https://")
     token = _create_local_token(
         {"uid": user_key, "s": start_ts, "c": count},
-        ttl_seconds=_WINDOW_SECONDS,
+        ttl_seconds=_QUOTA_COOKIE_TTL,
     )
     response.set_cookie(
         key=_QUOTA_COOKIE,
@@ -134,7 +223,7 @@ def _write_quota_cookie(response: Response, request: Request, user_key: str, sta
         httponly=True,
         secure=is_https,
         samesite="lax",
-        max_age=_WINDOW_SECONDS,
+        max_age=_QUOTA_COOKIE_TTL,
         path="/",
     )
 
@@ -142,10 +231,11 @@ def _write_quota_cookie(response: Response, request: Request, user_key: str, sta
 def _get_quota_state(user_key: str, quota_cookie: Optional[str] = None) -> tuple[int, int]:
     now = time.time()
     start_ts, count = _read_quota_record(user_key, quota_cookie)
-    if count == 0:
-        return _DAILY_LIMIT, 0
-    remaining = max(0, _DAILY_LIMIT - count)
-    reset_in = max(0, int(_WINDOW_SECONDS - (now - start_ts)))
+    remaining = max(0, _CREDIT_LIMIT - count)
+    if remaining <= _LOW_CREDIT_THRESHOLD and start_ts > 0:
+        reset_in = max(0, int(_RESET_WINDOW_SECONDS - (now - start_ts)))
+    else:
+        reset_in = 0
     return remaining, reset_in
 
 
@@ -157,18 +247,26 @@ def _consume_quota(
 ) -> tuple[int, int]:
     now = time.time()
     start_ts, count = _read_quota_record(user_key, quota_cookie)
-    if count >= _DAILY_LIMIT:
-        reset_in = max(60, int(_WINDOW_SECONDS - (now - start_ts)))
+    if count >= _CREDIT_LIMIT:
+        reset_in = max(60, int(_RESET_WINDOW_SECONDS - (now - start_ts))) if start_ts > 0 else _RESET_WINDOW_SECONDS
         hrs, rem_m = divmod(reset_in // 60, 60)
         raise HTTPException(
             status_code=429,
-            detail=f"Message limit reached (40/40). Resets in {hrs}h {rem_m}m.",
+            detail=f"Credit limit reached (0/40). Resets in {hrs}h {rem_m}m.",
         )
     count += 1
+    remaining = max(0, _CREDIT_LIMIT - count)
+    if remaining <= _LOW_CREDIT_THRESHOLD and start_ts <= 0:
+        start_ts = now
     _usage_by_user[user_key] = (start_ts, count)
+    _quota_db_checked[user_key] = now
     _write_quota_cookie(response, request, user_key, start_ts, count)
-    reset_in = max(0, int(_WINDOW_SECONDS - (now - start_ts)))
-    return max(0, _DAILY_LIMIT - count), reset_in
+    save_user_xchat_quota(user_key, start_ts, count)
+    if remaining <= _LOW_CREDIT_THRESHOLD and start_ts > 0:
+        reset_in = max(0, int(_RESET_WINDOW_SECONDS - (now - start_ts)))
+    else:
+        reset_in = 0
+    return remaining, reset_in
 
 
 def _retrieve_pinecone_context(query_text: str, top_k: int = 7) -> str:
@@ -252,7 +350,7 @@ def xchat_status(
     return {
         "ok": True,
         "remaining": remaining,
-        "limit": _DAILY_LIMIT,
+        "limit": _CREDIT_LIMIT,
         "reset_in": reset_in,
     }
 
@@ -312,29 +410,12 @@ def xchat_message(
             req_body["tools"] = _VECTOR_TOOLS
             req_body["tool_choice"] = "auto"
 
-        req = urllib.request.Request(
-            _NVIDIA_ENDPOINT,
-            data=json.dumps(req_body).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {NVIDIA_API_KEY}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-            method="POST",
-        )
-
         try:
-            with urllib.request.urlopen(req, timeout=45) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError:
-            raise HTTPException(
-                status_code=502,
-                detail="XChat could not generate a response right now. Please try again.",
-            )
+            data = _call_chat_completion_with_fallback(req_body, timeout=35)
         except Exception:
             raise HTTPException(
                 status_code=502,
-                detail="XChat connection timed out. Please try again.",
+                detail="XChat could not generate a response right now. Please try again.",
             )
 
         choices = data.get("choices") or []
@@ -378,7 +459,7 @@ def xchat_message(
         "ok": True,
         "reply": reply,
         "remaining": remaining,
-        "limit": _DAILY_LIMIT,
+        "limit": _CREDIT_LIMIT,
         "reset_in": reset_in,
         "searches": searches_done,
     }
@@ -423,36 +504,22 @@ def xchat_update_memory(
         f"Recent chats:\n{transcript}"
     )
 
-    payload = json.dumps(
-        {
-            "model": NVIDIA_MODEL,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": "You summarize user profiles from chat history into one concise paragraph.",
-                },
-                {"role": "user", "content": prompt},
-            ],
-            "temperature": 0.3,
-            "max_tokens": 140,
-            "stream": False,
-        }
-    ).encode("utf-8")
-
-    req = urllib.request.Request(
-        _NVIDIA_ENDPOINT,
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {NVIDIA_API_KEY}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        method="POST",
-    )
+    req_body = {
+        "model": NVIDIA_MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": "You summarize user profiles from chat history into one concise paragraph.",
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.3,
+        "max_tokens": 140,
+        "stream": False,
+    }
 
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data = _call_chat_completion_with_fallback(req_body, timeout=25)
     except Exception:
         raise HTTPException(
             status_code=502,

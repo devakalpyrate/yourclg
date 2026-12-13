@@ -114,33 +114,84 @@
         padding: 40px 0;
       }
 
-      /* The question paper */
+      /* The question paper circular stack */
       .desk {
         position: relative;
         max-width: 500px;
         width: 100%;
+        min-height: 550px;
         justify-self: center;
+        cursor: pointer;
+        user-select: none;
+        outline: none;
       }
-      .desk::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: #6d6d70;
-        border-radius: 3px;
-        transform: rotate(2.6deg);
+      .desk:focus-visible .paper[data-pos="0"] {
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.75);
       }
       .paper {
-        position: relative;
+        position: absolute;
+        inset: 0;
         min-height: 540px;
         padding: 36px 40px 30px;
         background: var(--paper);
         color: var(--ink);
         border-radius: 3px;
         font-family: "STIX Two Text", Georgia, serif;
-        transform: rotate(-1.4deg);
         box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
         display: flex;
         flex-direction: column;
+        transform-origin: center center;
+        transition:
+          transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.28s ease,
+          background-color 0.35s ease;
+        will-change: transform, opacity;
+      }
+      .paper[data-pos="0"] {
+        z-index: 6;
+        transform: rotate(-1.4deg) translate(0, 0) scale(1);
+        opacity: 1;
+        background: var(--paper);
+      }
+      .paper[data-pos="1"] {
+        z-index: 5;
+        transform: rotate(2.4deg) translate(8px, 6px) scale(0.985);
+        opacity: 0.95;
+        background: #deded8;
+      }
+      .paper[data-pos="2"] {
+        z-index: 4;
+        transform: rotate(-3.6deg) translate(-10px, 10px) scale(0.97);
+        opacity: 0.88;
+        background: #c8c8c2;
+      }
+      .paper[data-pos="3"] {
+        z-index: 3;
+        transform: rotate(4.5deg) translate(12px, 14px) scale(0.955);
+        opacity: 0.8;
+        background: #b2b2ac;
+      }
+      .paper[data-pos="4"] {
+        z-index: 2;
+        transform: rotate(-5.2deg) translate(-12px, 17px) scale(0.94);
+        opacity: 0.72;
+        background: #9c9c96;
+      }
+      .paper[data-pos="5"] {
+        z-index: 1;
+        transform: rotate(5.8deg) translate(10px, 20px) scale(0.925);
+        opacity: 0.64;
+        background: #878781;
+      }
+      .paper.is-leaving {
+        z-index: 7;
+        transform: translate(-115%, -14px) rotate(-14deg) scale(0.92);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .paper:not([data-pos="0"]) .paper-body {
+        opacity: 0.22;
+        pointer-events: none;
       }
       .paper header {
         text-align: center;
@@ -620,9 +671,14 @@
       </header>
 
       <div class="stage">
-        <aside class="desk" aria-label="Sample practice questions">
-          <div class="paper"><div class="paper-body" id="paperBody"></div></div>
-        </aside>
+        <aside
+          class="desk"
+          id="paperDesk"
+          role="button"
+          tabindex="0"
+          aria-label="Sample practice questions. Click to view next subject paper."
+          title="Click to flip to next subject paper"
+        ></aside>
 
         <main class="panel">
           <h1 id="authHeading">Sign in to BTechX</h1>
@@ -780,9 +836,10 @@
           return null;
         }
 
-        /* Sample questions, copied from Data/Questions/*.csv */
-        const PAPERS = {
-          1: {
+        /* Sample questions circular deck (6 subjects) */
+        const PAPER_DECK = [
+          {
+            year: 1,
             subject: "Basic Electrical Engineering",
             unit: "Unit 1",
             questions: [
@@ -792,7 +849,41 @@
               "What is an ideal voltage source? Draw its V-I characteristic and state the value of its internal resistance.",
             ],
           },
-          2: {
+          {
+            year: 1,
+            subject: "Engineering Physics",
+            unit: "Unit 1",
+            questions: [
+              "State the conditions for sustained interference of light and derive the expression for fringe width in Young’s double-slit experiment.",
+              "Distinguish between Fresnel and Fraunhofer diffraction with suitable examples.",
+              "State Heisenberg’s uncertainty principle and apply it to show why electrons cannot exist inside the nucleus.",
+              "Derive the time-independent Schrödinger wave equation for a particle in a one-dimensional potential box.",
+            ],
+          },
+          {
+            year: 1,
+            subject: "Engineering Mathematics - I",
+            unit: "Unit 1",
+            questions: [
+              "State Rolle’s theorem and verify it for f(x) = x² − 5x + 6 on the interval [2, 3].",
+              "Expand f(x) = eˣ sin x in powers of x up to the term containing x⁴ using Maclaurin’s series.",
+              "State Euler’s theorem on homogeneous functions and verify it for u = (x² + y²) / (x + y).",
+              "Find the eigenvalues and corresponding eigenvectors of a 3×3 symmetric matrix.",
+            ],
+          },
+          {
+            year: 1,
+            subject: "Universal Human Values (UHV)",
+            unit: "Unit 1",
+            questions: [
+              "Define the value of an entity and illustrate it with one example.",
+              "What should be the content and scope of value education?",
+              "What are the two domains of education? State what each one addresses.",
+              "Distinguish between 'what to do' and 'how to do' in the context of education.",
+            ],
+          },
+          {
+            year: 2,
             subject: "Database Engineering",
             unit: "Unit 1",
             questions: [
@@ -802,7 +893,18 @@
               "A university stores student, examination and fee data in separate files. Discuss any five problems that may arise and explain how a DBMS can solve them.",
             ],
           },
-        };
+          {
+            year: 2,
+            subject: "Computer Organization",
+            unit: "Unit 1",
+            questions: [
+              "Explain the Von Neumann architecture with a neat block diagram showing the CPU, memory, and I/O units.",
+              "Describe the phases of an instruction cycle with a flowchart.",
+              "Explain Booth’s multiplication algorithm for signed binary numbers with an example.",
+              "Compare direct, associative, and set-associative cache memory mapping techniques.",
+            ],
+          },
+        ];
         const ORDINAL = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th" };
 
         function el(tag, text, className) {
@@ -812,37 +914,84 @@
           return node;
         }
 
-        function renderPaper(year) {
-          const body = $("paperBody"),
-            paper = PAPERS[year];
-          body.replaceChildren();
-          const head = el("header");
-          head.append(
-            el("h2", paper ? paper.subject : ORDINAL[year] + " year"),
-            el("p", "B.Tech, " + ORDINAL[year] + " year practice questions"),
-          );
-          body.append(head);
-          if (paper) {
+        const deskEl = $("paperDesk");
+        let activePaperIdx = 0;
+        let flippingPaper = false;
+        const paperCards = [];
+
+        function buildPaperDeck() {
+          if (!deskEl) return;
+          deskEl.replaceChildren();
+          paperCards.length = 0;
+
+          PAPER_DECK.forEach((paper, idx) => {
+            const card = el("div", "", "paper");
+            card.dataset.index = String(idx);
+
+            const body = el("div", "", "paper-body");
+            const head = el("header");
+            head.append(
+              el("h2", paper.subject),
+              el("p", "B.Tech, " + (ORDINAL[paper.year] || "1st") + " year practice questions"),
+            );
+
             const meta = el("div", "", "paper-meta");
             meta.append(
               el("span", paper.unit),
               el("span", "Short and long answer"),
             );
+
             const list = el("ol");
             paper.questions.forEach((q) => list.append(el("li", q)));
+
             body.append(
+              head,
               meta,
               list,
-              el("p", "Sign in to generate full model papers.", "paper-note"),
+              el("p", "Click paper to flip · Sign in for full model papers.", "paper-note"),
             );
-          } else {
-            body.append(
-              el("p", "No sample questions for this year yet.", "paper-empty"),
-            );
-          }
-          body.classList.remove("swap");
-          void body.offsetWidth;
-          body.classList.add("swap");
+            card.append(body);
+            deskEl.append(card);
+            paperCards.push(card);
+          });
+        }
+
+        function syncDeckPositions() {
+          const total = paperCards.length;
+          paperCards.forEach((card, idx) => {
+            const pos = (idx - activePaperIdx + total) % total;
+            card.dataset.pos = String(pos);
+          });
+        }
+
+        function cyclePaperDeck() {
+          if (flippingPaper || paperCards.length < 2) return;
+          flippingPaper = true;
+          const leavingCard = paperCards[activePaperIdx];
+          leavingCard.classList.add("is-leaving");
+          activePaperIdx = (activePaperIdx + 1) % paperCards.length;
+          syncDeckPositions();
+          setTimeout(() => {
+            leavingCard.classList.remove("is-leaving");
+            flippingPaper = false;
+          }, 300);
+        }
+
+        function renderPaper(year) {
+          const matchIdx = PAPER_DECK.findIndex((p) => p.year === Number(year));
+          activePaperIdx = matchIdx >= 0 ? matchIdx : 0;
+          syncDeckPositions();
+        }
+
+        buildPaperDeck();
+        if (deskEl) {
+          deskEl.addEventListener("click", cyclePaperDeck);
+          deskEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              cyclePaperDeck();
+            }
+          });
         }
 
         const savedYear = parseInt(store("selectedAcademicYear"), 10);

@@ -925,7 +925,12 @@ function getBTechXActiveUid() {
     if (isLoggedIn) {
       ensureFootprintDefs();
       const storedToken = localStorage.getItem("btechx_access_token");
-      if (storedToken) {
+      const lastSyncTs = Number(sessionStorage.getItem("btechx_me_ts") || "0");
+      const needsSync =
+        storedToken &&
+        (sessionStorage.getItem("btechx_cookie_synced") !== "1" ||
+          Date.now() - lastSyncTs > 5 * 60 * 1000);
+      if (needsSync) {
         fetch("/api/auth/me", {
           headers: { Authorization: `Bearer ${storedToken}` },
         })
@@ -934,9 +939,11 @@ function getBTechXActiveUid() {
               localStorage.removeItem("btechx_access_token");
               localStorage.removeItem("btechx_user");
               sessionStorage.removeItem("btechx_cookie_synced");
+              sessionStorage.removeItem("btechx_me_ts");
               window.location.reload();
             } else if (res.ok) {
               sessionStorage.setItem("btechx_cookie_synced", "1");
+              sessionStorage.setItem("btechx_me_ts", String(Date.now()));
             }
           })
           .catch(() => {});

@@ -23,8 +23,8 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
     />
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
     <link rel="stylesheet" href="styles.css?v=25.2" />
     <style>
       html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
@@ -149,18 +149,61 @@
         overflow: hidden;
       }
 
-      .xchat-sidebar.collapsed .xchat-sidebar-top {
-        flex-direction: column;
-        padding: 12px 10px;
+      .xchat-sidebar-head {
+        padding: 12px 12px 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
       }
 
-      .xchat-sidebar.collapsed .xchat-new-btn {
-        width: 36px;
-        height: 36px;
-        padding: 0;
+      .xchat-sidebar-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: auto;
+      }
+
+      .xchat-sidebar-search-wrap {
+        display: none;
+        padding: 4px 12px 6px;
+      }
+
+      .xchat-sidebar-search-wrap.open {
+        display: block;
+      }
+
+      .xchat-sidebar-search {
+        width: 100%;
+        box-sizing: border-box;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 9px;
+        padding: 7px 10px;
+        color: #ffffff;
+        font-size: 0.82rem;
+        font-family: inherit;
+        outline: none;
+      }
+
+      .xchat-sidebar-top {
+        padding: 6px 12px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .xchat-sidebar.collapsed .xchat-sidebar-head {
         justify-content: center;
+        padding: 12px 10px 4px;
       }
 
+      .xchat-sidebar.collapsed .xchat-sidebar-head-actions {
+        margin-left: 0;
+      }
+
+      .xchat-sidebar.collapsed #xchatSearchToggleBtn,
+      .xchat-sidebar.collapsed .xchat-sidebar-search-wrap,
       .xchat-sidebar.collapsed .xchat-new-btn span,
       .xchat-sidebar.collapsed .xchat-history-label,
       .xchat-sidebar.collapsed .xchat-history-list,
@@ -168,15 +211,18 @@
         display: none;
       }
 
-      .xchat-sidebar.collapsed #xchatHideSidebarBtn i {
-        transform: rotate(180deg);
+      .xchat-sidebar.collapsed .xchat-sidebar-top {
+        justify-content: center;
+        padding: 6px 10px 10px;
       }
 
-      .xchat-sidebar-top {
-        padding: 14px 12px 10px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
+      .xchat-sidebar.collapsed .xchat-new-btn {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 11px;
       }
 
       .xchat-new-btn {
@@ -304,10 +350,26 @@
         border-radius: 10px;
         background: rgba(255, 255, 255, 0.03);
         display: flex;
-        align-items: center;
-        justify-content: space-between;
+        flex-direction: column;
+        gap: 4px;
         font-size: 0.76rem;
         color: rgba(255, 255, 255, 0.68);
+      }
+
+      .xchat-sidebar-foot-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .xchat-quota-reset {
+        font-size: 0.7rem;
+        color: rgba(255, 196, 107, 0.9);
+      }
+
+      .xchat-quota-reset[hidden] {
+        display: none;
       }
 
       .xchat-memory-trigger {
@@ -659,6 +721,12 @@
         overflow-y: hidden;
         padding: 8px 4px;
         margin: 8px 0;
+      }
+
+      .xchat-hr {
+        border: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
+        margin: 14px 0;
       }
 
       .xchat-table-wrap {
@@ -1018,6 +1086,8 @@
                     <img
                       src="images/angkor.png"
                       alt="Angkor AI"
+                      loading="lazy"
+                      decoding="async"
                       onerror="
                         this.onerror = null;
                         this.src = 'https://angkor-ai.vercel.app/favicon.ico';
@@ -1037,6 +1107,8 @@
                     <img
                       src="images/metacleaner.png"
                       alt="MetaCleaner"
+                      loading="lazy"
+                      decoding="async"
                       onerror="
                         this.onerror = null;
                         this.src =
@@ -1057,6 +1129,8 @@
                     <img
                       src="images/dukaan.png"
                       alt="Dukaan AI"
+                      loading="lazy"
+                      decoding="async"
                       onerror="
                         this.onerror = null;
                         this.src =
@@ -1170,20 +1244,36 @@
 
       <div class="xchat-workspace" id="xchatWorkspace">
         <aside class="xchat-sidebar" id="xchatSidebar" aria-label="Chat History">
+          <div class="xchat-sidebar-head">
+            <div class="xchat-sidebar-head-actions">
+              <button type="button" class="xchat-icon-btn" id="xchatSearchToggleBtn" title="Search chats" aria-label="Search chats">
+                <i class="fas fa-search"></i>
+              </button>
+              <button type="button" class="xchat-icon-btn" id="xchatHideSidebarBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                  <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="xchat-sidebar-search-wrap" id="xchatSearchWrap">
+            <input type="text" class="xchat-sidebar-search" id="xchatSearchInput" placeholder="Search chats..." autocomplete="off" />
+          </div>
           <div class="xchat-sidebar-top">
             <button type="button" class="xchat-new-btn" id="xchatNewBtn" title="New chat">
               <i class="fas fa-pen-to-square"></i>
               <span>New chat</span>
             </button>
-            <button type="button" class="xchat-icon-btn" id="xchatHideSidebarBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
-              <i class="fas fa-angles-left"></i>
-            </button>
           </div>
           <div class="xchat-history-label">Recent Chats</div>
           <div class="xchat-history-list" id="xchatHistoryList"></div>
           <div class="xchat-sidebar-foot">
-            <span>Messages (5h)</span>
-            <span id="xchatQuota">40 / 40 left</span>
+            <div class="xchat-sidebar-foot-row">
+              <span>Credits</span>
+              <span id="xchatQuota">40 / 40</span>
+            </div>
+            <div class="xchat-quota-reset" id="xchatQuotaReset" hidden></div>
           </div>
         </aside>
 
@@ -1225,12 +1315,27 @@
 
         if (!isDesktop) return;
 
+        const navEl = document.querySelector(".navbar");
+        const stageEl = document.querySelector(".xchat-stage");
+        function syncStageTop() {
+          if (!navEl || !stageEl) return;
+          const h = Math.round(navEl.getBoundingClientRect().height);
+          if (h > 0) {
+            stageEl.style.height = "calc(100vh - " + h + "px)";
+          }
+        }
+        syncStageTop();
+        window.addEventListener("resize", syncStageTop);
+
         const workspaceEl = document.getElementById("xchatWorkspace");
         const driveRequiredEl = document.getElementById("xchatDriveRequired");
         const gateConnectBtn = document.getElementById("xchatGateConnectBtn");
         const sidebarEl = document.getElementById("xchatSidebar");
         const mainEl = document.getElementById("xchatMain");
         const hideSidebarBtn = document.getElementById("xchatHideSidebarBtn");
+        const searchToggleBtn = document.getElementById("xchatSearchToggleBtn");
+        const searchWrap = document.getElementById("xchatSearchWrap");
+        const searchInput = document.getElementById("xchatSearchInput");
         const newBtn = document.getElementById("xchatNewBtn");
         const historyListEl = document.getElementById("xchatHistoryList");
         const scrollEl = document.getElementById("xchatScroll");
@@ -1241,19 +1346,41 @@
         const inputEl = document.getElementById("xchatInput");
         const sendBtn = document.getElementById("xchatSendBtn");
         const quotaEl = document.getElementById("xchatQuota");
+        const quotaResetEl = document.getElementById("xchatQuotaReset");
         const subjectEl = { value: "General B.Tech" };
         function renderMemoryModal() {}
 
         let storageKey = "btechx_xchat_threads_default";
         let memoryKey = "btechx_xchat_memory_default";
+        let deletedKey = "btechx_xchat_deleted_default";
         try {
           const u = JSON.parse(localStorage.getItem("btechx_user") || "null");
           if (u && (u.email || u.id)) {
             const uid = String(u.email || u.id).toLowerCase();
             storageKey = "btechx_xchat_threads_" + uid;
             memoryKey = "btechx_xchat_memory_" + uid;
+            deletedKey = "btechx_xchat_deleted_" + uid;
           }
         } catch (e) {}
+
+        function loadDeletedIds() {
+          try {
+            const raw = localStorage.getItem(deletedKey);
+            const arr = raw ? JSON.parse(raw) : [];
+            return new Set(Array.isArray(arr) ? arr : []);
+          } catch (e) {
+            return new Set();
+          }
+        }
+
+        function markThreadDeleted(id) {
+          if (!id) return;
+          const set = loadDeletedIds();
+          set.add(id);
+          try {
+            localStorage.setItem(deletedKey, JSON.stringify(Array.from(set).slice(-120)));
+          } catch (e) {}
+        }
 
         function loadMemory() {
           try {
@@ -1336,10 +1463,11 @@
         }
 
         function loadThreads() {
+          const deleted = loadDeletedIds();
           try {
             const raw = localStorage.getItem(storageKey);
             const parsed = raw ? JSON.parse(raw) : [];
-            threads = Array.isArray(parsed) ? parsed : [];
+            threads = (Array.isArray(parsed) ? parsed : []).filter((t) => t && !deleted.has(t.id));
           } catch (e) {
             threads = [];
           }
@@ -1361,23 +1489,45 @@
 
         let driveConnected = false;
         let driveSyncTimer = null;
+        let restoringDriveChats = false;
 
         function setDriveUI(connected) {
           driveConnected = Boolean(connected);
+          try {
+            if (driveConnected) localStorage.setItem("btechx_drive_ok", "1");
+            else localStorage.removeItem("btechx_drive_ok");
+          } catch (e) {}
           if (workspaceEl) workspaceEl.style.display = driveConnected ? "flex" : "none";
           if (driveRequiredEl) driveRequiredEl.style.display = driveConnected ? "none" : "flex";
         }
 
-        async function syncToDriveNow() {
-          if (!driveConnected) return;
+        async function syncToDriveNow(useKeepalive) {
+          let isOk = driveConnected;
+          if (!isOk) {
+            try { isOk = localStorage.getItem("btechx_drive_ok") === "1"; } catch (e) {}
+          }
+          if (!isOk) return;
+          if (driveSyncTimer) {
+            clearTimeout(driveSyncTimer);
+            driveSyncTimer = null;
+          }
           try {
+            const deleted = loadDeletedIds();
+            const cleanThreads = threads.filter((t) => t && !deleted.has(t.id)).slice(0, 40);
             const res = await fetch("/api/xchat/drive/sync", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ threads: threads.slice(0, 40), memory: loadMemory() }),
+              body: JSON.stringify({
+                threads: cleanThreads,
+                memory: loadMemory(),
+                deleted_ids: Array.from(deleted).slice(-150),
+              }),
+              keepalive: Boolean(useKeepalive),
             });
             if (res.status === 401) {
               setDriveUI(false);
+            } else if (res.ok) {
+              try { sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now())); } catch (e) {}
             }
           } catch (e) {}
         }
@@ -1390,6 +1540,12 @@
 
         async function initDriveSync() {
           try {
+            if (localStorage.getItem("btechx_drive_ok") === "1") {
+              setDriveUI(true);
+            }
+          } catch (e) {}
+
+          try {
             const res = await fetch("/api/xchat/drive/status");
             if (!res.ok) {
               setDriveUI(false);
@@ -1401,43 +1557,66 @@
               return;
             }
             setDriveUI(true);
-            const rRes = await fetch("/api/xchat/drive/restore");
-            if (rRes.ok) {
-              const backup = await rRes.json();
-              const remoteThreads = Array.isArray(backup.threads) ? backup.threads : [];
-              if (remoteThreads.length) {
-                const map = new Map();
-                threads.forEach((t) => map.set(t.id, t));
-                remoteThreads.forEach((rt) => {
-                  if (!rt || !rt.id) return;
-                  const loc = map.get(rt.id);
-                  if (!loc || (rt.updatedAt || 0) > (loc.updatedAt || 0)) {
-                    map.set(rt.id, rt);
+
+            const isJustConnected = new URLSearchParams(window.location.search).get("drive") === "connected";
+            const lastRestoredTs = Number(sessionStorage.getItem("btechx_drive_restored_ts") || "0");
+            const shouldRestore = isJustConnected || threads.length === 0 || (Date.now() - lastRestoredTs > 2 * 60 * 1000);
+
+            if (shouldRestore) {
+              if (threads.length === 0 && historyListEl) {
+                restoringDriveChats = true;
+                historyListEl.innerHTML = '<div class="xchat-history-empty">Loading chats...</div>';
+              }
+              const rRes = await fetch("/api/xchat/drive/restore");
+              restoringDriveChats = false;
+              if (rRes.ok) {
+                sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now()));
+                const backup = await rRes.json();
+                const remoteThreads = Array.isArray(backup.threads) ? backup.threads : [];
+                const remoteDeleted = Array.isArray(backup.deleted_ids) ? backup.deleted_ids : [];
+                remoteDeleted.forEach((id) => markThreadDeleted(id));
+                const deleted = loadDeletedIds();
+                if (remoteThreads.length) {
+                  const map = new Map();
+                  threads.forEach((t) => {
+                    if (t && !deleted.has(t.id)) map.set(t.id, t);
+                  });
+                  remoteThreads.forEach((rt) => {
+                    if (!rt || !rt.id || deleted.has(rt.id)) return;
+                    const loc = map.get(rt.id);
+                    if (!loc || (rt.updatedAt || 0) > (loc.updatedAt || 0)) {
+                      map.set(rt.id, rt);
+                    }
+                  });
+                  threads = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                  try {
+                    localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+                  } catch (e) {}
+                  const pathMatch = window.location.pathname.match(/^\/xchat\.html\/c([0-9][A-Za-z0-9]{15,39})$/);
+                  if (pathMatch && threads.some((t) => t.id === pathMatch[1])) {
+                    activeThreadId = pathMatch[1];
                   }
-                });
-                threads = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-                try {
-                  localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
-                } catch (e) {}
-                const pathMatch = window.location.pathname.match(/^\/xchat\.html\/c([0-9][A-Za-z0-9]{15,39})$/);
-                if (pathMatch && threads.some((t) => t.id === pathMatch[1])) {
-                  activeThreadId = pathMatch[1];
+                  renderMessages();
                 }
                 renderHistory();
-                renderMessages();
-              }
-              if (backup.memory && !loadMemory()) {
-                try {
-                  localStorage.setItem(memoryKey, backup.memory);
-                } catch (e) {}
-                renderMemoryModal();
+                if (backup.memory && !loadMemory()) {
+                  try {
+                    localStorage.setItem(memoryKey, backup.memory);
+                  } catch (e) {}
+                  renderMemoryModal();
+                }
+              } else if (threads.length === 0) {
+                renderHistory();
               }
             }
-            if (new URLSearchParams(window.location.search).get("drive") === "connected") {
+
+            if (isJustConnected) {
               await syncToDriveNow();
               window.history.replaceState(null, "", activeThreadId ? "/xchat.html/c" + activeThreadId : "/xchat.html");
             }
-          } catch (e) {}
+          } catch (e) {
+            restoringDriveChats = false;
+          }
         }
 
         function saveThreads() {
@@ -1582,11 +1761,13 @@
           }
 
           let html = escapeHtml(outLines.join("\n"));
+          html = html.replace(/^\s*(?:---|\*\*\*|___)\s*$/gm, "%%BTECHX_HR%%");
           html = html.replace(/^###\s+(.+)$/gm, "<h3>$1</h3>");
           html = html.replace(/^##\s+(.+)$/gm, "<h2>$1</h2>");
           html = html.replace(/^#\s+(.+)$/gm, "<h1>$1</h1>");
           html = formatInline(html);
           html = html.replace(/\n/g, "<br>");
+          html = html.replace(/(?:<br>)*%%BTECHX_HR%%(?:<br>)*/g, '<hr class="xchat-hr" />');
 
           html = html.replace(/%%BTECHX_TABLE_(\d+)%%/g, function (_, idx) {
             return tableTokens[Number(idx)] || "";
@@ -1632,11 +1813,13 @@
 
         function renderHistory() {
           historyListEl.innerHTML = "";
-          if (!threads.length) {
-            historyListEl.innerHTML = '<div class="xchat-history-empty">No saved chats yet</div>';
+          const q = searchInput ? String(searchInput.value || "").trim().toLowerCase() : "";
+          const list = q ? threads.filter((t) => String(t.title || "").toLowerCase().includes(q)) : threads;
+          if (!list.length) {
+            historyListEl.innerHTML = `<div class="xchat-history-empty">${q ? "No matching chats" : "No saved chats yet"}</div>`;
             return;
           }
-          threads.forEach((t) => {
+          list.forEach((t) => {
             const item = document.createElement("div");
             item.className = "xchat-history-item" + (t.id === activeThreadId ? " active" : "");
 
@@ -1652,14 +1835,18 @@
             delBtn.innerHTML = '<i class="fas fa-trash"></i>';
             delBtn.addEventListener("click", (e) => {
               e.stopPropagation();
+              markThreadDeleted(t.id);
               threads = threads.filter((x) => x.id !== t.id);
               if (activeThreadId === t.id) {
-                activeThreadId = threads.length ? threads[0].id : null;
-                syncUrlWithThread(activeThreadId);
+                activeThreadId = null;
+                syncUrlWithThread(null);
               }
-              saveThreads();
+              try {
+                localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+              } catch (err) {}
               renderHistory();
               renderMessages();
+              syncToDriveNow(true);
             });
 
             item.addEventListener("click", () => {
@@ -1682,13 +1869,6 @@
           if (mainEl) mainEl.classList.remove("is-empty");
           const wrap = document.createElement("div");
           wrap.className = "xchat-msg " + role;
-
-          if (role === "assistant") {
-            const avatar = document.createElement("div");
-            avatar.className = "xchat-avatar";
-            avatar.textContent = "X";
-            wrap.appendChild(avatar);
-          }
 
           const bubble = document.createElement("div");
           bubble.className = "xchat-bubble";
@@ -1732,36 +1912,72 @@
           scrollEl.scrollTop = scrollEl.scrollHeight;
         }
 
-        let lastServerQuotaText = "40 / 40 left";
+        let lastServerQuotaText = "40 / 40";
+        let lastServerResetText = "";
         let quotaExhausted = false;
+        let quotaResetTimer = null;
+        let mutatingQuota = false;
+
+        function syncQuotaDom() {
+          mutatingQuota = true;
+          try {
+            if (quotaEl && quotaEl.textContent !== lastServerQuotaText) {
+              quotaEl.textContent = lastServerQuotaText;
+            }
+            if (quotaResetEl) {
+              if (quotaResetEl.textContent !== lastServerResetText) {
+                quotaResetEl.textContent = lastServerResetText;
+              }
+              const shouldHide = !lastServerResetText;
+              if (quotaResetEl.hidden !== shouldHide) {
+                quotaResetEl.hidden = shouldHide;
+              }
+            }
+          } finally {
+            mutatingQuota = false;
+          }
+        }
 
         function applyAuthoritativeQuota(remaining, limit, resetIn) {
           if (typeof remaining !== "number" || typeof limit !== "number") return;
-          if (remaining <= 0 && resetIn) {
-            const hrs = Math.floor(resetIn / 3600);
-            const mins = Math.max(1, Math.floor((resetIn % 3600) / 60));
-            lastServerQuotaText = `0 / ${limit} (${hrs}h ${mins}m)`;
-            quotaExhausted = true;
+          lastServerQuotaText = `${remaining} / ${limit}`;
+          quotaExhausted = remaining <= 0;
+
+          const lowThreshold = Math.floor(limit * 0.1);
+          if (remaining <= lowThreshold && typeof resetIn === "number" && resetIn > 0) {
+            const totalMins = Math.max(1, Math.ceil(resetIn / 60));
+            const hrs = Math.floor(totalMins / 60);
+            const mins = totalMins % 60;
+            const resetLabel = hrs > 0 ? (mins > 0 ? `${hrs}h ${mins}m` : `${hrs} hours`) : `${mins}m`;
+            lastServerResetText = `Resets in ${resetLabel}`;
+            if (quotaResetTimer) clearTimeout(quotaResetTimer);
+            quotaResetTimer = setTimeout(() => loadStatus(), Math.min(resetIn + 2, 2147483) * 1000);
           } else {
-            lastServerQuotaText = `${remaining} / ${limit} left`;
-            quotaExhausted = remaining <= 0;
+            lastServerResetText = "";
+            if (quotaResetTimer) {
+              clearTimeout(quotaResetTimer);
+              quotaResetTimer = null;
+            }
           }
-          if (quotaEl && quotaEl.textContent !== lastServerQuotaText) {
-            quotaEl.textContent = lastServerQuotaText;
-          }
+
+          syncQuotaDom();
           if (sendBtn) sendBtn.disabled = quotaExhausted || busy;
-          if (inputEl && quotaExhausted) {
-            inputEl.placeholder = "Message limit reached. Resets in a few hours.";
+          if (inputEl) {
+            inputEl.placeholder = quotaExhausted
+              ? `Credit limit reached. ${lastServerResetText || "Resets in 3 hours"}.`
+              : "Message XChat...";
           }
         }
 
         if (quotaEl && typeof MutationObserver !== "undefined") {
           const qObserver = new MutationObserver(() => {
-            if (quotaEl.textContent !== lastServerQuotaText) {
-              quotaEl.textContent = lastServerQuotaText;
-            }
+            if (mutatingQuota) return;
+            syncQuotaDom();
           });
           qObserver.observe(quotaEl, { childList: true, characterData: true, subtree: true });
+          if (quotaResetEl) {
+            qObserver.observe(quotaResetEl, { childList: true, characterData: true, subtree: true, attributes: true });
+          }
         }
 
         async function loadStatus() {
@@ -1862,6 +2078,18 @@
         });
 
         hideSidebarBtn.addEventListener("click", () => sidebarEl.classList.toggle("collapsed"));
+        if (searchToggleBtn && searchWrap && searchInput) {
+          searchToggleBtn.addEventListener("click", () => {
+            searchWrap.classList.toggle("open");
+            if (searchWrap.classList.contains("open")) {
+              searchInput.focus();
+            } else {
+              searchInput.value = "";
+              renderHistory();
+            }
+          });
+          searchInput.addEventListener("input", renderHistory);
+        }
 
         newBtn.addEventListener("click", () => {
           if (busy) return;

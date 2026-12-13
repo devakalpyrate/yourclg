@@ -141,7 +141,7 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         dsn = _get_db_url()
         if dsn:
             _POOL = ThreadedConnectionPool(
-                1,
+                0,
                 5,
                 dsn=dsn,
                 sslmode="require",
@@ -150,7 +150,7 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         else:
             pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
             _POOL = ThreadedConnectionPool(
-                1,
+                0,
                 5,
                 host=_get_db_host(),
                 port=5432,
@@ -215,6 +215,7 @@ def _ensure_two_table_schema(cur) -> None:
         ALTER TABLE public.users ADD COLUMN IF NOT EXISTS college_name TEXT NOT NULL DEFAULT '';
         ALTER TABLE public.users ADD COLUMN IF NOT EXISTS course TEXT NOT NULL DEFAULT '';
         ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
         ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
         ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
         CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
@@ -233,6 +234,14 @@ def _ensure_two_table_schema(cur) -> None:
         CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users (original_user_id);
         ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
         ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
+        CREATE TABLE IF NOT EXISTS public.user_xchat_state (
+            user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+            xchat_msg_count INTEGER NOT NULL DEFAULT 0,
+            xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+            encrypted_drive_token TEXT NOT NULL DEFAULT '',
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        ALTER TABLE public.user_xchat_state ENABLE ROW LEVEL SECURITY;
         """
     )
     _SCHEMA_VERIFIED = True
@@ -262,6 +271,7 @@ def upsert_user_on_login(
                     VALUES (%s, %s, %s, %s)
                     ON CONFLICT (email) DO UPDATE
                       SET name = COALESCE(NULLIF(public.users.name, ''), EXCLUDED.name),
+                          last_login_at = NOW(),
                           updated_at = NOW()
                     RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
                     """,
@@ -733,6 +743,150 @@ def archive_deleted_user(
 def get_db_tables() -> list[str]:
     if not is_db_configured():
         return []
+
+
+def _is_valid_uuid(val: str) -> bool:
+    import re as _re
+    return bool(_re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", str(val or "").strip()))
+
+
+def get_user_xchat_quota(user_id: str) -> Optional[tuple[float, int]]:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return None
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        "SELECT xchat_window_start, xchat_msg_count FROM public.user_xchat_state WHERE user_id = %s::uuid LIMIT 1;",
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        return float(row.get("xchat_window_start") or 0), int(row.get("xchat_msg_count") or 0)
+                    return None
+    except Exception as exc:
+        logger.warning("get_user_xchat_quota pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request("GET", f"user_xchat_state?select=xchat_window_start,xchat_msg_count&user_id=eq.{quote(str(user_id), safe='')}&limit=1")
+            if isinstance(rows, list) and rows:
+                return float(rows[0].get("xchat_window_start") or 0), int(rows[0].get("xchat_msg_count") or 0)
+        except Exception as exc:
+            logger.warning("get_user_xchat_quota rest failed: %s", exc)
+    return None
+
+
+def save_user_xchat_quota(user_id: str, window_start: float, count: int) -> bool:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return False
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        INSERT INTO public.user_xchat_state (user_id, xchat_window_start, xchat_msg_count, updated_at)
+                        VALUES (%s::uuid, %s, %s, NOW())
+                        ON CONFLICT (user_id) DO UPDATE
+                          SET xchat_window_start = EXCLUDED.xchat_window_start,
+                              xchat_msg_count = EXCLUDED.xchat_msg_count,
+                              updated_at = NOW();
+                        """,
+                        (user_id, float(window_start), int(count)),
+                    )
+                return True
+    except Exception as exc:
+        logger.warning("save_user_xchat_quota pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+            _rest_request(
+                "POST",
+                "user_xchat_state?on_conflict=user_id",
+                {
+                    "user_id": user_id,
+                    "xchat_window_start": float(window_start),
+                    "xchat_msg_count": int(count),
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+                prefer="resolution=merge-duplicates",
+            )
+            return True
+        except Exception as exc:
+            logger.warning("save_user_xchat_quota rest failed: %s", exc)
+    return False
+
+
+def get_user_drive_tokens(user_id: str) -> Optional[dict]:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return None
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        "SELECT encrypted_drive_token FROM public.user_xchat_state WHERE user_id = %s::uuid LIMIT 1;",
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if row and row.get("encrypted_drive_token"):
+                        return decrypt_payload(row["encrypted_drive_token"])
+                    return None
+    except Exception as exc:
+        logger.warning("get_user_drive_tokens pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request("GET", f"user_xchat_state?select=encrypted_drive_token&user_id=eq.{quote(str(user_id), safe='')}&limit=1")
+            if isinstance(rows, list) and rows and rows[0].get("encrypted_drive_token"):
+                return decrypt_payload(rows[0]["encrypted_drive_token"])
+        except Exception as exc:
+            logger.warning("get_user_drive_tokens rest failed: %s", exc)
+    return None
+
+
+def save_user_drive_tokens(user_id: str, token_dict: Optional[dict]) -> bool:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return False
+    enc = encrypt_payload(token_dict) if token_dict else ""
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        INSERT INTO public.user_xchat_state (user_id, encrypted_drive_token, updated_at)
+                        VALUES (%s::uuid, %s, NOW())
+                        ON CONFLICT (user_id) DO UPDATE
+                          SET encrypted_drive_token = EXCLUDED.encrypted_drive_token,
+                              updated_at = NOW();
+                        """,
+                        (user_id, enc),
+                    )
+                return True
+    except Exception as exc:
+        logger.warning("save_user_drive_tokens pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+            _rest_request(
+                "POST",
+                "user_xchat_state?on_conflict=user_id",
+                {
+                    "user_id": user_id,
+                    "encrypted_drive_token": enc,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+                prefer="resolution=merge-duplicates",
+            )
+            return True
+        except Exception as exc:
+            logger.warning("save_user_drive_tokens rest failed: %s", exc)
+    return False
     try:
         with get_db_conn() as conn:
             if conn is not None:
@@ -756,3 +910,147 @@ def get_db_tables() -> list[str]:
         except Exception as exc:
             logger.warning("get_db_tables rest failed: %s", exc)
     return []
+
+
+def _is_valid_uuid(val: str) -> bool:
+    import re as _re
+    return bool(_re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", str(val or "").strip()))
+
+
+def get_user_xchat_quota(user_id: str) -> Optional[tuple[float, int]]:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return None
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        "SELECT xchat_window_start, xchat_msg_count FROM public.user_xchat_state WHERE user_id = %s::uuid LIMIT 1;",
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        return float(row.get("xchat_window_start") or 0), int(row.get("xchat_msg_count") or 0)
+                    return None
+    except Exception as exc:
+        logger.warning("get_user_xchat_quota pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request("GET", f"user_xchat_state?select=xchat_window_start,xchat_msg_count&user_id=eq.{quote(str(user_id), safe='')}&limit=1")
+            if isinstance(rows, list) and rows:
+                return float(rows[0].get("xchat_window_start") or 0), int(rows[0].get("xchat_msg_count") or 0)
+        except Exception as exc:
+            logger.warning("get_user_xchat_quota rest failed: %s", exc)
+    return None
+
+
+def save_user_xchat_quota(user_id: str, window_start: float, count: int) -> bool:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return False
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        INSERT INTO public.user_xchat_state (user_id, xchat_window_start, xchat_msg_count, updated_at)
+                        VALUES (%s::uuid, %s, %s, NOW())
+                        ON CONFLICT (user_id) DO UPDATE
+                          SET xchat_window_start = EXCLUDED.xchat_window_start,
+                              xchat_msg_count = EXCLUDED.xchat_msg_count,
+                              updated_at = NOW();
+                        """,
+                        (user_id, float(window_start), int(count)),
+                    )
+                return True
+    except Exception as exc:
+        logger.warning("save_user_xchat_quota pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+            _rest_request(
+                "POST",
+                "user_xchat_state?on_conflict=user_id",
+                {
+                    "user_id": user_id,
+                    "xchat_window_start": float(window_start),
+                    "xchat_msg_count": int(count),
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+                prefer="resolution=merge-duplicates",
+            )
+            return True
+        except Exception as exc:
+            logger.warning("save_user_xchat_quota rest failed: %s", exc)
+    return False
+
+
+def get_user_drive_tokens(user_id: str) -> Optional[dict]:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return None
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        "SELECT encrypted_drive_token FROM public.user_xchat_state WHERE user_id = %s::uuid LIMIT 1;",
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if row and row.get("encrypted_drive_token"):
+                        return decrypt_payload(row["encrypted_drive_token"])
+                    return None
+    except Exception as exc:
+        logger.warning("get_user_drive_tokens pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request("GET", f"user_xchat_state?select=encrypted_drive_token&user_id=eq.{quote(str(user_id), safe='')}&limit=1")
+            if isinstance(rows, list) and rows and rows[0].get("encrypted_drive_token"):
+                return decrypt_payload(rows[0]["encrypted_drive_token"])
+        except Exception as exc:
+            logger.warning("get_user_drive_tokens rest failed: %s", exc)
+    return None
+
+
+def save_user_drive_tokens(user_id: str, token_dict: Optional[dict]) -> bool:
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return False
+    enc = encrypt_payload(token_dict) if token_dict else ""
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        INSERT INTO public.user_xchat_state (user_id, encrypted_drive_token, updated_at)
+                        VALUES (%s::uuid, %s, NOW())
+                        ON CONFLICT (user_id) DO UPDATE
+                          SET encrypted_drive_token = EXCLUDED.encrypted_drive_token,
+                              updated_at = NOW();
+                        """,
+                        (user_id, enc),
+                    )
+                return True
+    except Exception as exc:
+        logger.warning("save_user_drive_tokens pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+            _rest_request(
+                "POST",
+                "user_xchat_state?on_conflict=user_id",
+                {
+                    "user_id": user_id,
+                    "encrypted_drive_token": enc,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+                prefer="resolution=merge-duplicates",
+            )
+            return True
+        except Exception as exc:
+            logger.warning("save_user_drive_tokens rest failed: %s", exc)
+    return False

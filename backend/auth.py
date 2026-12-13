@@ -14,6 +14,7 @@ from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Optional
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 import urllib.error
 from urllib.parse import quote, urlencode
@@ -60,7 +61,35 @@ LOCAL_DELETED_USERS_FILE = (
 TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
 _TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
 _TOKEN_CACHE_TTL_S = 60.0
+_ME_PROFILE_CACHE: dict[str, tuple[float, Optional[dict], dict]] = {}
+_ME_PROFILE_CACHE_TTL_S = 60.0
 _LOCAL_OTPS: dict[str, tuple[str, float]] = {}
+
+
+def _invalidate_me_cache(email_str: str = "", uid_str: str = "") -> None:
+    key = f"{email_str.strip().lower()}|{uid_str.strip()}"
+    _ME_PROFILE_CACHE.pop(key, None)
+
+
+def _fetch_profile_and_prefs(email_str: str, uid_str: str) -> tuple[Optional[dict], dict]:
+    key = f"{email_str.strip().lower()}|{uid_str.strip()}"
+    now = time.time()
+    cached = _ME_PROFILE_CACHE.get(key)
+    if cached and now < cached[0]:
+        return cached[1], dict(cached[2])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        prof_fut = pool.submit(get_profile_auth_info, email_str, uid_str) if email_str else None
+        prefs_fut = pool.submit(get_user_preferences, uid_str) if uid_str else None
+        prof = prof_fut.result() if prof_fut else None
+        resolved_uid = str((prof or {}).get("id") or uid_str or "")
+        if resolved_uid and resolved_uid != uid_str:
+            prefs = get_user_preferences(resolved_uid)
+        else:
+            prefs = prefs_fut.result() if prefs_fut else {}
+
+    _ME_PROFILE_CACHE[key] = (now + _ME_PROFILE_CACHE_TTL_S, prof, dict(prefs or {}))
+    return prof, dict(prefs or {})
 
 
 def verify_access_token(
@@ -609,7 +638,7 @@ def me(
     email_str = str(user_data.get("email", "")).strip().lower()
     uid_str = str(user_data.get("id", ""))
     local_rec = _load_local_users().get(email_str) if email_str else None
-    prof = get_profile_auth_info(email_str, uid_str) if email_str else None
+    prof, prefs = _fetch_profile_and_prefs(email_str, uid_str)
     if prof:
         if prof.get("id"):
             user_data["id"] = str(prof["id"])
@@ -634,13 +663,12 @@ def me(
 
     # Sliding renewal: keep extending the 365-day Session ID on every visit
     _set_auth_cookie(response, token or "", user_data)
-    prefs = get_user_preferences(str(user_data.get("id", "")))
     if local_rec and isinstance(local_rec.get("preferences"), dict):
         prefs = {**prefs, **local_rec["preferences"]}
 
     return {
         "ok": True,
-        "mode": "supabase" if get_supabase_client() is not None else "local-demo",
+        "mode": "supabase" if is_supabase_configured() else "local-demo",
         "user": user_data,
         "access_token": btechx_session or token or _create_local_token(user_data),
         "preferences": prefs,
@@ -684,6 +712,7 @@ def update_preferences(
         return {"ok": True, "preferences": updated, "unchanged": True}
 
     save_user_preferences(uid, updated)
+    _invalidate_me_cache(email, uid)
     if email in users:
         users[email]["preferences"] = updated
         users[email]["year"] = updated["selected_year"]
@@ -766,6 +795,7 @@ def update_profile(
         current_prefs = get_user_preferences(uid)
         current_prefs["selected_year"] = clean_year
         save_user_preferences(uid, current_prefs)
+    _invalidate_me_cache(email, uid)
 
     updated_user = dict(user_data)
     updated_user["name"] = (db_row or {}).get("name") or clean_name
@@ -1145,6 +1175,7 @@ def accept_terms(
     provider = str(user.get("provider", "google")).lower()
 
     db_saved = mark_terms_accepted(uid, email, name, year, google_login=(provider == "google"))
+    _invalidate_me_cache(email, uid)
 
     users = _load_local_users()
     if email not in users:
@@ -1219,6 +1250,7 @@ def delete_account(
         reason=reason,
         snapshot={"user": user},
     )
+    _invalidate_me_cache(email, user_id)
 
     # 2. Archive into local deleted_users fallback and remove from active local users
     users = _load_local_users()

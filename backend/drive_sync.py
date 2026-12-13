@@ -18,6 +18,7 @@ from backend.auth import (
     verify_access_token,
 )
 from backend.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+from backend.db import get_user_drive_tokens, save_user_drive_tokens
 from backend.rate_limit import is_rate_limited
 
 router = APIRouter(prefix="/api/xchat/drive", tags=["xchat-drive"])
@@ -26,11 +27,14 @@ _DRIVE_COOKIE = "btechx_drive_token"
 _BACKUP_FILENAME = "btechx_xchat_backup.json"
 _DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
 _COOKIE_MAX_AGE = 60 * 60 * 24 * 90  # 90 days
+_DRIVE_TOK_CACHE: dict[str, tuple[float, Optional[dict]]] = {}
+_DRIVE_TOK_CACHE_TTL_S = 60.0
 
 
 class DriveSyncPayload(BaseModel):
     threads: List[Dict[str, Any]] = Field(default_factory=list, max_length=60)
     memory: str = Field(default="", max_length=1500)
+    deleted_ids: List[str] = Field(default_factory=list, max_length=200)
 
 
 def _require_user(
@@ -88,10 +92,25 @@ def _get_valid_drive_token(
     drive_cookie: Optional[str],
     user_id: str,
 ) -> Optional[str]:
-    if not drive_cookie:
-        return None
-    data = _verify_local_token(drive_cookie)
-    if not data or str(data.get("uid", "")) != str(user_id):
+    data = None
+    if drive_cookie:
+        parsed = _verify_local_token(drive_cookie)
+        if parsed and str(parsed.get("uid", "")) == str(user_id):
+            data = parsed
+
+    if not data:
+        now = time.time()
+        cached = _DRIVE_TOK_CACHE.get(str(user_id))
+        if cached and now < cached[0]:
+            db_tok = cached[1]
+        else:
+            db_tok = get_user_drive_tokens(user_id)
+            _DRIVE_TOK_CACHE[str(user_id)] = (now + _DRIVE_TOK_CACHE_TTL_S, db_tok)
+        if db_tok and str(db_tok.get("uid", "")) == str(user_id):
+            data = db_tok
+            _set_drive_cookie(response, request, data)
+
+    if not data:
         return None
 
     access_token = str(data.get("access_token") or "")
@@ -106,16 +125,15 @@ def _get_valid_drive_token(
         if refreshed and refreshed.get("access_token"):
             new_access = str(refreshed["access_token"])
             new_exp = time.time() + int(refreshed.get("expires_in", 3500))
-            _set_drive_cookie(
-                response,
-                request,
-                {
-                    "uid": user_id,
-                    "access_token": new_access,
-                    "refresh_token": refresh_token,
-                    "drive_exp": new_exp,
-                },
-            )
+            updated_payload = {
+                "uid": user_id,
+                "access_token": new_access,
+                "refresh_token": refresh_token,
+                "drive_exp": new_exp,
+            }
+            _set_drive_cookie(response, request, updated_payload)
+            save_user_drive_tokens(user_id, updated_payload)
+            _DRIVE_TOK_CACHE[str(user_id)] = (time.time() + _DRIVE_TOK_CACHE_TTL_S, updated_payload)
             return new_access
     return None
 
@@ -215,18 +233,17 @@ def handle_drive_oauth_callback(
         if not access_token:
             raise ValueError("Missing Drive access token")
         exp = time.time() + int(token_data.get("expires_in", 3500))
+        drive_payload = {
+            "uid": uid,
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "drive_exp": exp,
+        }
         resp = RedirectResponse(url="/xchat.html?drive=connected", status_code=302)
         resp.delete_cookie(key="btechx_oauth_state", path="/")
-        _set_drive_cookie(
-            resp,
-            request,
-            {
-                "uid": uid,
-                "access_token": access_token,
-                "refresh_token": refresh_token,
-                "drive_exp": exp,
-            },
-        )
+        _set_drive_cookie(resp, request, drive_payload)
+        save_user_drive_tokens(uid, drive_payload)
+        _DRIVE_TOK_CACHE[str(uid)] = (time.time() + _DRIVE_TOK_CACHE_TTL_S, drive_payload)
         return resp
     except Exception:
         resp = RedirectResponse(url="/xchat.html?drive=error", status_code=302)
@@ -250,8 +267,18 @@ def drive_status(
 
 
 @router.post("/disconnect")
-def disconnect_drive(response: Response):
+def disconnect_drive(
+    response: Response,
+    btechx_token: str | None = Cookie(default=None),
+    btechx_session: str | None = Cookie(default=None),
+    btechx_refresh: str | None = Cookie(default=None),
+):
     response.delete_cookie(key=_DRIVE_COOKIE, path="/")
+    user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
+    if user:
+        uid = str(user.get("id") or user.get("email") or "")
+        save_user_drive_tokens(uid, None)
+        _DRIVE_TOK_CACHE[str(uid)] = (time.time() + _DRIVE_TOK_CACHE_TTL_S, None)
     return {"ok": True}
 
 
@@ -316,12 +343,15 @@ def sync_to_drive(
         raise HTTPException(status_code=401, detail="Google Drive is not connected.")
 
     now_ms = int(time.time() * 1000)
+    deleted_set = {str(x) for x in (body.deleted_ids or []) if x}
+    clean_threads = [t for t in (body.threads or []) if isinstance(t, dict) and str(t.get("id") or "") not in deleted_set][:40]
     content_json = json.dumps(
         {
             "version": 1,
             "updatedAt": now_ms,
-            "threads": body.threads[:40],
+            "threads": clean_threads,
             "memory": body.memory,
+            "deleted_ids": list(deleted_set)[:200],
         },
         ensure_ascii=False,
     )

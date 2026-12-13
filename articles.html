@@ -197,6 +197,81 @@
         background: #ffffff;
       }
 
+      .articles-section-heading {
+        margin: 44px 0 16px;
+        font-family: "Inter", sans-serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.88);
+        letter-spacing: -0.01em;
+      }
+
+      #guidesGrid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 14px;
+      }
+
+      .nb-guide-card {
+        height: auto;
+        min-height: 116px;
+        border-radius: 14px;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+      }
+
+      .nb-guide-card .nb-article-bottom {
+        padding: 0;
+        align-items: flex-end;
+        gap: 10px;
+      }
+
+      .nb-guide-card .nb-article-title {
+        font-size: 1rem;
+        line-height: 1.25;
+      }
+
+      .nb-guide-card .nb-article-arrow {
+        width: 28px;
+        height: 28px;
+        font-size: 0.78rem;
+      }
+
+      .nb-guide-top {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .nb-guide-topic {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: rgba(255, 255, 255, 0.86);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .nb-guide-text {
+        min-width: 0;
+      }
+
+      .nb-guide-desc {
+        margin: 4px 0 0;
+        font-size: 0.76rem;
+        line-height: 1.35;
+        color: rgba(255, 255, 255, 0.62);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
       .nb-gemini-watermark {
         position: absolute;
         top: 38%;
@@ -648,6 +723,8 @@
 
     <main class="container articles-stage">
       <div class="articles-card-grid" id="articlesGrid"></div>
+      <h2 class="articles-section-heading">Interactive Websites</h2>
+      <div class="articles-card-grid" id="guidesGrid"></div>
     </main>
 
     <footer class="site-footer">
@@ -746,10 +823,11 @@
     </button>
 
     <script src="assets/js/nav.js?v=25.5"></script>
-    <script src="assets/js/articles-data.js?v=2.3"></script>
+    <script src="assets/js/articles-data.js?v=2.4"></script>
     <script>
       (function () {
         const gridEl = document.getElementById("articlesGrid");
+        const guidesGridEl = document.getElementById("guidesGrid");
         if (!gridEl || typeof BTECHX_ARTICLES === "undefined") return;
 
         function btechxHexId(str) {
@@ -811,6 +889,43 @@
           `;
         }).join("");
 
+        if (guidesGridEl && Array.isArray(window.BTECHX_INTERACTIVE_GUIDES || BTECHX_INTERACTIVE_GUIDES)) {
+          const guides = typeof BTECHX_INTERACTIVE_GUIDES !== "undefined" ? BTECHX_INTERACTIVE_GUIDES : [];
+          guidesGridEl.innerHTML = guides.map((item) => `
+            <div
+              class="nb-article-card nb-guide-card"
+              role="link"
+              tabindex="0"
+              data-url="${item.url}"
+              title="${item.title}"
+            >
+              <div class="nb-article-overlay"></div>
+              <div class="nb-cursor-glow" aria-hidden="true"></div>
+              <div class="nb-guide-top">
+                <span class="nb-guide-topic">${item.topic}</span>
+              </div>
+              <div class="nb-article-bottom">
+                <div class="nb-guide-text">
+                  <h2 class="nb-article-title">${item.title}</h2>
+                  <p class="nb-guide-desc">${item.description}</p>
+                </div>
+                <div class="nb-article-actions">
+                  <a
+                    href="${item.url}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="nb-article-arrow"
+                    title="Open ${item.title}"
+                    aria-label="Open ${item.title}"
+                  >
+                    <i class="fas fa-arrow-up" style="transform: rotate(45deg)"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          `).join("");
+        }
+
         const hasFinePointer = window.matchMedia(
           "(hover: hover) and (pointer: fine)",
         ).matches;
@@ -842,7 +957,7 @@
 
         const hasValidThumbCache = isArticlesThumbCacheValid();
 
-        gridEl.querySelectorAll(".nb-article-card").forEach((card) => {
+        document.querySelectorAll(".nb-article-card").forEach((card) => {
           const bgImgEl = card.querySelector(".nb-article-bg");
           const skeletonEl = card.querySelector(".nb-article-skeleton");
           const lottieEl = card.querySelector("dotlottie-wc");
