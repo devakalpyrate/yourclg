@@ -933,7 +933,7 @@ function getBTechXActiveUid() {
         fetch("/api/auth/me", {
           headers: { Authorization: `Bearer ${storedToken}` },
         })
-          .then((res) => {
+          .then(async (res) => {
             if (res.status === 401) {
               localStorage.removeItem("btechx_access_token");
               localStorage.removeItem("btechx_user");
@@ -943,6 +943,10 @@ function getBTechXActiveUid() {
             } else if (res.ok) {
               sessionStorage.setItem("btechx_cookie_synced", "1");
               sessionStorage.setItem("btechx_me_ts", String(Date.now()));
+              const data = await res.json().catch(() => null);
+              if (data && data.user) {
+                localStorage.setItem("btechx_user", JSON.stringify(data.user));
+              }
             }
           })
           .catch(() => {});
@@ -962,7 +966,7 @@ function getBTechXActiveUid() {
         const safeName = escapeHTML(user.name || "Student");
         const safeEmail = escapeHTML(user.email || "");
         wrapper.innerHTML = `
-          <button type="button" class="nav-profile-btn" id="navProfileBtn" title="${safeName}" aria-label="Profile" aria-expanded="false">${createFlipAvatarHTML(initial)}</button>
+          <button type="button" class="nav-profile-btn" id="navProfileBtn" data-no-throttle="1" title="${safeName}" aria-label="Profile" aria-expanded="false">${createFlipAvatarHTML(initial)}</button>
           <div class="nav-profile-popover" id="navProfilePopover">
             <div class="nav-profile-info">
               <strong>${safeName}</strong>
@@ -1053,7 +1057,7 @@ function getBTechXActiveUid() {
             <a href="${profileHref}" class="mobile-auth-settings"><i class="fas fa-sliders-h"></i> Settings</a>
             <button type="button" class="mobile-auth-signout" id="mobileSignOutBtn">Sign Out</button>
           </div>
-          <button type="button" class="mobile-auth-card mobile-auth-trigger" id="mobileAuthTrigger" aria-expanded="false">
+          <button type="button" class="mobile-auth-card mobile-auth-trigger" id="mobileAuthTrigger" data-no-throttle="1" aria-expanded="false">
             <div class="mobile-auth-avatar">${createFlipAvatarHTML(initial)}</div>
             <div class="mobile-auth-meta">
               <strong>${escapeHTML(user.name || "Student")}</strong>

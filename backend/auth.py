@@ -67,8 +67,12 @@ _LOCAL_OTPS: dict[str, tuple[str, float]] = {}
 
 
 def _invalidate_me_cache(email_str: str = "", uid_str: str = "") -> None:
-    key = f"{email_str.strip().lower()}|{uid_str.strip()}"
-    _ME_PROFILE_CACHE.pop(key, None)
+    em = email_str.strip().lower()
+    uid = uid_str.strip()
+    for k in list(_ME_PROFILE_CACHE.keys()):
+        k_em, _, k_uid = k.partition("|")
+        if (em and k_em == em) or (uid and k_uid == uid):
+            _ME_PROFILE_CACHE.pop(k, None)
 
 
 def _fetch_profile_and_prefs(email_str: str, uid_str: str) -> tuple[Optional[dict], dict]:

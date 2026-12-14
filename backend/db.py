@@ -6,6 +6,7 @@ import logging
 import os
 import secrets
 import time
+import uuid
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
@@ -18,6 +19,14 @@ from psycopg2.pool import ThreadedConnectionPool
 from backend.config import LOCAL_AUTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, is_supabase_configured
 
 logger = logging.getLogger("btechx.db")
+
+
+def _is_valid_uuid(val: str) -> bool:
+    try:
+        uuid.UUID(str(val).strip())
+        return True
+    except Exception:
+        return False
 
 _POOL: Optional[ThreadedConnectionPool] = None
 _SCHEMA_VERIFIED = False
@@ -325,7 +334,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 return None
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 _ensure_two_table_schema(cur)
-                if user_id:
+                if user_id and _is_valid_uuid(user_id):
                     cur.execute(
                         """
                         SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
@@ -355,7 +364,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
         logger.warning("get_profile_auth_info pg failed: %s", exc)
     if _is_rest_configured():
         try:
-            if user_id:
+            if user_id and _is_valid_uuid(user_id):
                 rows = _rest_request(
                     "GET",
                     f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&id=eq.{quote(str(user_id), safe='')}&limit=1",
@@ -564,7 +573,7 @@ def update_user_profile(
 
 def save_user_preferences(user_id: str, prefs: dict) -> bool:
     """Persist encrypted user settings directly in public.users in a single SQL query."""
-    if not is_db_configured() or not user_id:
+    if not is_db_configured() or not user_id or not _is_valid_uuid(user_id):
         return False
     clean_prefs = {
         "light_theme": bool(prefs.get("light_theme", False)),
@@ -619,7 +628,7 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
 def get_user_preferences(user_id: str) -> dict:
     """Fetch and decrypt user settings from public.users (cached 60s)."""
     default_prefs = {"light_theme": False, "minimal_mode": False, "selected_year": 1}
-    if not is_db_configured() or not user_id:
+    if not is_db_configured() or not user_id or not _is_valid_uuid(user_id):
         return default_prefs
     now = time.time()
     cached = _PREFS_CACHE.get(user_id)
@@ -743,6 +752,17 @@ def archive_deleted_user(
 def get_db_tables() -> list[str]:
     if not is_db_configured():
         return []
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
+                    )
+                    return [str(r[0]) for r in cur.fetchall()]
+    except Exception as exc:
+        logger.warning("get_db_tables pg failed: %s", exc)
+    return []
 
 
 def _is_valid_uuid(val: str) -> bool:

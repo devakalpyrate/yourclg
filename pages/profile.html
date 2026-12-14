@@ -1624,11 +1624,25 @@
         }
 
         if (cached) applyUserToUI(cached); else syncYearUI(null);
-        fetch("/api/auth/me")
-          .then((r) => (r.ok ? r.json() : null))
+        const storedTok = localStorage.getItem("btechx_access_token");
+        fetch("/api/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: storedTok ? { Authorization: `Bearer ${storedTok}` } : {},
+        })
+          .then((r) => {
+            if (r.status === 401) {
+              window.location.replace("login.html?next=profile.html");
+              return null;
+            }
+            return r.ok ? r.json() : null;
+          })
           .then((data) => {
             if (data && data.user) {
               localStorage.setItem("btechx_user", JSON.stringify(data.user));
+              if (data.access_token) {
+                localStorage.setItem("btechx_access_token", data.access_token);
+              }
               applyUserToUI(data.user, data.preferences || null);
             }
           })
