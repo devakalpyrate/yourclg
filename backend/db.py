@@ -228,6 +228,7 @@ def _ensure_two_table_schema(cur) -> None:
         ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
         ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
         CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
+        CREATE UNIQUE INDEX IF NOT EXISTS uidx_users_lower_email ON public.users (LOWER(email));
         CREATE TABLE IF NOT EXISTS public.deleted_users (
             id BIGSERIAL PRIMARY KEY,
             original_user_id TEXT NOT NULL,
@@ -299,7 +300,7 @@ def upsert_user_on_login(
             )
             if isinstance(existing, list) and existing:
                 row = existing[0]
-                if clean_name and clean_name != row.get("name"):
+                if not (row.get("name") or "").strip() and clean_name:
                     _rest_request(
                         "PATCH",
                         f"users?id=eq.{quote(str(row['id']), safe='')}",

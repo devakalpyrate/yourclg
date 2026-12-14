@@ -544,6 +544,8 @@ def verify_email_otp(
     year_val = int(payload.year) if payload.year in (1, 2, 3, 4) else None
 
     db_user = upsert_user_on_login(email, name, google_login=False, year=year_val)
+    if db_user:
+        _invalidate_me_cache(email, str(db_user.get("id") or ""))
     phone_val = ""
     college_val = ""
     course_val = ""
@@ -988,6 +990,8 @@ def google_oauth_callback(
 
     name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
     db_user = upsert_user_on_login(email, name, google_login=True, year=None)
+    if db_user:
+        _invalidate_me_cache(email, str(db_user.get("id") or ""))
     phone_val = ""
     college_val = ""
     course_val = ""

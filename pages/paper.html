@@ -2674,22 +2674,42 @@
           return data.sets;
         });
 
-        const finishWithSets = async () => {
-          try {
-            const sets = await apiPromise;
-            if (!sets) return;
-            executePaperGeneration(sets);
-          } catch (err) {
-            alert(err.message || "Unable to generate model paper right now.");
+        const loader = document.getElementById("loader");
+        const pane = document.getElementById("paperPreviewPane");
+        if (showLoader && loader) {
+          clearInterval(loaderTimer);
+          if (pane) {
+            pane.scrollTop = 0;
+            pane.classList.add("is-loading");
           }
-        };
+          buildMatrix();
+          loader.classList.remove("is-done");
+          requestAnimationFrame(() => loader.classList.add("is-active"));
+        }
 
-        if (showLoader) {
-          triggerLoadingScreen(() => {
-            finishWithSets();
-          });
-        } else {
-          await finishWithSets();
+        try {
+          const sets = await apiPromise;
+          if (!sets) return;
+          executePaperGeneration(sets);
+          if (pane) {
+            pane.classList.remove("is-loading");
+            pane.scrollTop = 0;
+          }
+          if (window.innerWidth <= 1024) {
+            fitZoomToScreen();
+          } else {
+            applyZoom();
+          }
+        } catch (err) {
+          if (pane) pane.classList.remove("is-loading");
+          alert(err.message || "Unable to generate model paper right now.");
+        } finally {
+          if (showLoader && loader) {
+            setTimeout(() => {
+              loader.classList.remove("is-active");
+              loader.classList.add("is-done");
+            }, 180);
+          }
         }
       }
 
