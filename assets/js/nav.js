@@ -706,9 +706,8 @@ function getBTechXActiveUid() {
 (function injectAuthNavLink() {
   function getAuthUser() {
     try {
-      const token = localStorage.getItem("btechx_access_token");
       const rawUser = localStorage.getItem("btechx_user");
-      if (rawUser && token && localStorage.getItem("btechx_guest") !== "1") {
+      if (rawUser && localStorage.getItem("btechx_guest") !== "1") {
         return JSON.parse(rawUser);
       }
     } catch (e) {}
@@ -996,7 +995,9 @@ function getBTechXActiveUid() {
           await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
           localStorage.removeItem("btechx_access_token");
           localStorage.removeItem("btechx_user");
-          window.location.href = baseLoginHref;
+          sessionStorage.removeItem("btechx_cookie_synced");
+          sessionStorage.removeItem("btechx_me_ts");
+          window.location.replace(baseLoginHref);
         });
       } else {
         const signInBtn = document.createElement("a");
@@ -1082,7 +1083,9 @@ function getBTechXActiveUid() {
             await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
             localStorage.removeItem("btechx_access_token");
             localStorage.removeItem("btechx_user");
-            window.location.href = baseLoginHref;
+            sessionStorage.removeItem("btechx_cookie_synced");
+            sessionStorage.removeItem("btechx_me_ts");
+            window.location.replace(baseLoginHref);
           });
         }
       } else {
@@ -1102,6 +1105,34 @@ function getBTechXActiveUid() {
   if (getAuthUser()) {
     document.documentElement.classList.add("btechx-authed");
   }
+
+  // BFCache Security Guard: if user logged out or switched to guest and pressed Back (Alt+Left / Ctrl+Left),
+  // immediately strip stale logged-in UI and redirect/reload.
+  window.addEventListener("pageshow", (e) => {
+    const nowUser = getAuthUser();
+    const isProtected = /\/(paper|articles|xchat|profile|settings|video-viewer)\.html/i.test(
+      window.location.pathname,
+    );
+    const hadAuthedUi =
+      document.documentElement.classList.contains("btechx-authed") ||
+      Boolean(document.querySelector(".nav-profile-wrapper, .mobile-nav-avatar"));
+
+    if (!nowUser && (hadAuthedUi || (e.persisted && isProtected))) {
+      document.documentElement.classList.remove("btechx-authed");
+      if (isProtected) {
+        const isSub =
+          window.location.pathname.includes("/1stYearSub/") ||
+          window.location.pathname.includes("/2ndYearSub/");
+        const baseLogin = isSub ? "../login.html" : "login.html";
+        const rel =
+          (window.location.pathname.replace(/^\/+/, "") || "index.html") +
+          (window.location.search || "");
+        window.location.replace(`${baseLogin}?next=${encodeURIComponent(rel)}`);
+      } else {
+        window.location.reload();
+      }
+    }
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initAuthLink);
@@ -1404,4 +1435,182 @@ function getBTechXActiveUid() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     });
   }
+
+  // Capacitor Android In-App APK Update Prompt (compares App.getInfo().build against version.json apkVersion)
+  (function initCapApkUpdater() {
+    try {
+      const cap = window.Capacitor;
+      const appPlugin = cap && cap.Plugins && cap.Plugins.App;
+      if (!cap || !appPlugin || typeof appPlugin.getInfo !== "function") return;
+      if (sessionStorage.getItem("btechx_apk_checked") === "1") return;
+      sessionStorage.setItem("btechx_apk_checked", "1");
+
+      setTimeout(async () => {
+        try {
+          const info = await appPlugin.getInfo();
+          const installedBuild = Number((info && info.build) || 0);
+          if (!installedBuild) return;
+
+          const res = await fetch("/version.json?_t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const remoteBuild = Number((data && data.apkVersion) || 0);
+          if (!remoteBuild || remoteBuild <= installedBuild) return;
+
+          const snoozeKey = "btechx_apk_upd_snooze_" + remoteBuild;
+          const lastSnooze = Number(localStorage.getItem(snoozeKey) || "0");
+          if (lastSnooze && Date.now() - lastSnooze < 12 * 60 * 60 * 1000) return;
+
+          const apkUrl =
+            (data && data.apkUrl) ||
+            "https://github.com/devakalpyrate/yourclg/releases/latest/download/BTechX.apk";
+          const verLabel = data && data.apkVersionName ? "v" + data.apkVersionName : "New Version";
+
+          if (document.getElementById("btechxApkUpdateCard")) return;
+          const card = document.createElement("div");
+          card.id = "btechxApkUpdateCard";
+          card.setAttribute("role", "dialog");
+          card.setAttribute("aria-label", "App update available");
+          card.style.cssText = [
+            "position:fixed",
+            "left:14px",
+            "right:14px",
+            "bottom:16px",
+            "z-index:99999",
+            "padding:14px 16px",
+            "border-radius:14px",
+            "background:rgba(15,15,19,0.97)",
+            "border:1px solid rgba(255,255,255,0.18)",
+            "box-shadow:0 16px 40px rgba(0,0,0,0.6)",
+            "color:#f4f4f5",
+            "font-family:'Inter',sans-serif",
+          ].join(";");
+          card.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="font-size:14px;font-weight:700;color:#fff;">Update Available (${escapeHTML(verLabel)})</div>
+                <div style="font-size:12px;color:#a1a1aa;margin-top:3px;">A newer, faster version of BTechX is ready to install.</div>
+              </div>
+              <button type="button" id="btechxApkUpdClose" aria-label="Close" style="background:transparent;border:none;color:#a1a1aa;font-size:18px;line-height:1;cursor:pointer;padding:2px;">&times;</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="button" id="btechxApkUpdNow" style="padding:8px 14px;border-radius:8px;background:#fff;color:#09090b;font-weight:700;font-size:12px;border:none;cursor:pointer;">Update Now</button>
+              <button type="button" id="btechxApkUpdLater" style="padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);color:#e4e4e7;font-size:12px;cursor:pointer;">Later</button>
+            </div>
+          `;
+          document.body.appendChild(card);
+
+          const dismiss = () => {
+            try { localStorage.setItem(snoozeKey, String(Date.now())); } catch (e) {}
+            if (card.parentNode) card.parentNode.removeChild(card);
+          };
+          card.querySelector("#btechxApkUpdClose")?.addEventListener("click", dismiss);
+          card.querySelector("#btechxApkUpdLater")?.addEventListener("click", dismiss);
+          card.querySelector("#btechxApkUpdNow")?.addEventListener("click", async () => {
+            try {
+              if (cap.Plugins.Browser && typeof cap.Plugins.Browser.open === "function") {
+                await cap.Plugins.Browser.open({ url: apkUrl });
+              } else {
+                window.open(apkUrl, "_blank", "noopener,noreferrer");
+              }
+            } catch (e) {
+              window.location.href = apkUrl;
+            }
+          });
+        } catch (e) {}
+      }, 1500);
+    } catch (e) {}
+  })();
+
+  // Global Button/Link Loading Indicator & Hover/Touch Prefetch for Fast Page Loads
+  (function initFastNavAndLoader() {
+    const prefetched = new Set();
+    let loaderEl = null;
+
+    function getLoader() {
+      if (!loaderEl) {
+        loaderEl = document.getElementById("btechxTopLoader");
+        if (!loaderEl && document.body) {
+          loaderEl = document.createElement("div");
+          loaderEl.id = "btechxTopLoader";
+          loaderEl.setAttribute("aria-hidden", "true");
+          document.body.appendChild(loaderEl);
+        }
+      }
+      return loaderEl;
+    }
+
+    function startLoader() {
+      const bar = getLoader();
+      if (!bar) return;
+      bar.style.transform = "scaleX(0.08)";
+      bar.classList.add("is-active");
+      requestAnimationFrame(() => {
+        bar.style.transform = "scaleX(0.84)";
+      });
+    }
+
+    function resetLoader() {
+      if (loaderEl) {
+        loaderEl.classList.remove("is-active");
+        loaderEl.style.transform = "scaleX(0)";
+      }
+      document.querySelectorAll(".is-nav-loading").forEach((el) => {
+        el.classList.remove("is-nav-loading");
+      });
+    }
+
+    function getInternalNavUrl(anchor) {
+      if (!anchor || anchor.tagName !== "A") return null;
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:") || href.startsWith("tel:")) {
+        return null;
+      }
+      if (anchor.hasAttribute("download")) return null;
+      if (anchor.target && anchor.target !== "_self") return null;
+      try {
+        const url = new URL(href, window.location.href);
+        if (url.origin !== window.location.origin) return null;
+        if (url.pathname === window.location.pathname && url.hash) return null;
+        return url;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function prefetchUrl(anchor) {
+      if (prefetched.size >= 16) return;
+      const url = getInternalNavUrl(anchor);
+      if (!url || !/\.html$/i.test(url.pathname)) return;
+      if (url.pathname.includes("/api/") || prefetched.has(url.href)) return;
+      prefetched.add(url.href);
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.as = "document";
+      link.href = url.href;
+      document.head.appendChild(link);
+    }
+
+    document.addEventListener("pointerenter", (e) => {
+      const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (a) prefetchUrl(a);
+    }, { capture: true, passive: true });
+
+    document.addEventListener("touchstart", (e) => {
+      const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (a) prefetchUrl(a);
+    }, { capture: true, passive: true });
+
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      const url = getInternalNavUrl(a);
+      if (!url) return;
+      a.classList.add("is-nav-loading");
+      startLoader();
+    });
+
+    window.addEventListener("pageshow", resetLoader);
+  })();
 })();

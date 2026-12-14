@@ -19,7 +19,7 @@ import urllib.request
 import urllib.error
 from urllib.parse import quote, urlencode
 from fastapi import APIRouter, BackgroundTasks, Cookie, Header, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from backend.config import (
@@ -845,12 +845,23 @@ def _sanitize_next_target(raw_next: str) -> str:
     return ""
 
 
+def _get_google_redirect_uri(request: Request) -> str:
+    pinned = (os.getenv("GOOGLE_REDIRECT_URI") or "").strip()
+    if pinned:
+        return pinned
+    pub_base = (os.getenv("PUBLIC_BASE_URL") or "").strip().rstrip("/")
+    if pub_base:
+        return f"{pub_base}/api/auth/google/callback"
+    base_url = _get_public_base_url(request)
+    return f"{base_url}/api/auth/google/callback"
+
+
 @router.get("/google")
 def google_oauth_url(request: Request, response: Response, next: str = "", app: int = 0):
     _check_rate_limit(request, "google_oauth", limit=20, window_s=60)
     if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
         base_url = _get_public_base_url(request)
-        redirect_uri = f"{base_url}/api/auth/google/callback"
+        redirect_uri = _get_google_redirect_uri(request)
         safe_next = _sanitize_next_target(next)
         nonce = secrets.token_hex(10)
         state_token = _create_local_token(
@@ -921,8 +932,7 @@ def google_oauth_callback(
         return resp
 
     safe_next = _sanitize_next_target(str(state_payload.get("next", "")))
-    base_url = _get_public_base_url(request)
-    redirect_uri = f"{base_url}/api/auth/google/callback"
+    redirect_uri = _get_google_redirect_uri(request)
 
     if state_payload.get("purpose") == "drive_sync":
         from backend.drive_sync import handle_drive_oauth_callback
@@ -1045,7 +1055,17 @@ def google_oauth_callback(
         deep_url = f"btechx://auth?token={quote(session_token, safe='')}"
         if safe_next:
             deep_url += f"&next={quote(safe_next, safe='')}"
-        return RedirectResponse(url=deep_url, status_code=302)
+        safe_deep_json = json.dumps(deep_url)
+        safe_deep_attr = deep_url.replace("&", "&amp;").replace('"', "&quot;")
+        html = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Returning to BTechX...</title>
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0d;color:#f4f4f6;font-family:system-ui,sans-serif;text-align:center;padding:24px}}a{{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:10px;background:#fff;color:#0a0a0d;font-weight:600;text-decoration:none}}</style>
+</head><body><div><h2>Sign in successful</h2><p>Returning to BTechX app...</p><a href="{safe_deep_attr}">Open BTechX App</a></div>
+<script>window.location.replace({safe_deep_json});</script></body></html>"""
+        resp = HTMLResponse(content=html)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
 
     target_url = "/login.html?google_done=1"
     if safe_next:

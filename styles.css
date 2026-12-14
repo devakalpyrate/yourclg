@@ -2784,9 +2784,12 @@ html.btx-skip #btx-intro {
 
 .nav-profile-wrapper {
   position: relative;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
+  flex-shrink: 0;
   margin-left: 6px;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 .nav-profile-btn {
@@ -3286,5 +3289,96 @@ html:not(.btechx-authed) .mobile-menu-panel a[href*="xchat.html"],
 @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
   .navbar-links a[href*="xchat.html"] {
     display: none !important;
+  }
+}
+
+/* Mobile / Android WebView 60fps animation & GPU compositing optimization */
+@media (hover: none) and (pointer: coarse) {
+  .navbar,
+  .navbar.scrolled,
+  .mobile-menu-panel,
+  .mobile-menu-overlay,
+  .subject-card,
+  .modal-content,
+  .alp-dropdown {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .navbar,
+  .subject-card,
+  .btn,
+  .nav-signin-btn {
+    transition:
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease !important;
+  }
+
+  .subject-card,
+  .navbar.scrolled,
+  .modal-content {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .navbar,
+  .mobile-menu-panel,
+  .mobile-menu-overlay {
+    transform: translateZ(0);
+  }
+
+  .mobile-menu-panel,
+  .mobile-menu-overlay {
+    will-change: transform, opacity;
+  }
+}
+
+/* Global Top Page-Transition Loader & Button Loading Feedback */
+#btechxTopLoader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  z-index: 99999;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.7), #ffffff);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+#btechxTopLoader.is-active {
+  opacity: 1;
+}
+
+.is-nav-loading {
+  opacity: 0.72 !important;
+  pointer-events: none;
+}
+
+a.btn.is-nav-loading::after,
+button.btn.is-nav-loading::after,
+.nav-signin-btn.is-nav-loading::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: btechxNavSpin 0.65s linear infinite;
+}
+
+@keyframes btechxNavSpin {
+  to {
+    transform: rotate(360deg);
   }
 }

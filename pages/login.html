@@ -1388,6 +1388,12 @@
               if (tok) completeAppSession(tok);
             } catch (e) {}
           });
+          if (typeof capPlugins.Browser.addListener === "function") {
+            capPlugins.Browser.addListener("browserFinished", () => {
+              googleBtn.disabled = false;
+              googleBtn.removeAttribute("aria-busy");
+            });
+          }
         }
 
         const appTokenParam = new URLSearchParams(window.location.search).get("app_token");
@@ -1437,9 +1443,13 @@
           await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
           store("btechx_access_token", null);
           store("btechx_user", null);
+          try {
+            sessionStorage.removeItem("btechx_cookie_synced");
+            sessionStorage.removeItem("btechx_me_ts");
+          } catch (e) {}
           store("btechx_onboarded", "1");
           store("btechx_guest", "1");
-          window.location.href = safePublicDest;
+          window.location.replace(safePublicDest);
         });
 
         form.addEventListener("submit", async (e) => {
