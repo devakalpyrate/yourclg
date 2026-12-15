@@ -20,6 +20,7 @@ NVIDIA_EMBED_MODEL = os.getenv("NVIDIA_EMBED_MODEL", "nvidia/nemotron-3.5-embed-
 PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "").strip()
 PINECONE_INDEX = os.getenv("PINECONE_INDEX", "btechx-notes").strip()
 PINECONE_HOST = os.getenv("PINECONE_HOST", "").strip()
+DATA_ENCRYPTION_KEY = os.getenv("DATA_ENCRYPTION_KEY", "").strip()
 
 _raw_secret = os.getenv("LOCAL_AUTH_SECRET", "").strip()
 if _raw_secret and _raw_secret != "btechx-dev-secret-key":

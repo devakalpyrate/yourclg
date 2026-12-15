@@ -923,23 +923,44 @@ function getBTechXActiveUid() {
     hideProtectedLinksIfGuest(isLoggedIn);
     if (isLoggedIn) {
       ensureFootprintDefs();
-      const storedToken = localStorage.getItem("btechx_access_token");
-      const lastSyncTs = Number(sessionStorage.getItem("btechx_me_ts") || "0");
-      const needsSync =
-        storedToken &&
-        (sessionStorage.getItem("btechx_cookie_synced") !== "1" ||
-          Date.now() - lastSyncTs > 5 * 60 * 1000);
-      if (needsSync) {
+      let _syncInFlight = false;
+      function clearClientSessionAndLogout() {
+        try {
+          localStorage.removeItem("btechx_access_token");
+          localStorage.removeItem("btechx_user");
+          localStorage.removeItem("btechx_drive_ok");
+          localStorage.removeItem("btechx_drive_had_backup");
+          sessionStorage.removeItem("btechx_cookie_synced");
+          sessionStorage.removeItem("btechx_me_ts");
+        } catch (e) {}
+        document.documentElement.classList.remove("btechx-authed");
+        const isProtected = /\/(paper|articles|xchat|profile|settings|video-viewer)\.html/i.test(
+          window.location.pathname,
+        );
+        if (isProtected) {
+          window.location.replace(href);
+        } else {
+          window.location.reload();
+        }
+      }
+
+      function verifySessionWithServer(minGapMs) {
+        if (_syncInFlight) return;
+        const storedToken = localStorage.getItem("btechx_access_token");
+        if (!storedToken) return;
+        const lastSyncTs = Number(sessionStorage.getItem("btechx_me_ts") || "0");
+        const needsSync =
+          sessionStorage.getItem("btechx_cookie_synced") !== "1" ||
+          Date.now() - lastSyncTs > (minGapMs || 30 * 1000);
+        if (!needsSync) return;
+        _syncInFlight = true;
         fetch("/api/auth/me", {
           headers: { Authorization: `Bearer ${storedToken}` },
+          cache: "no-store",
         })
           .then(async (res) => {
             if (res.status === 401) {
-              localStorage.removeItem("btechx_access_token");
-              localStorage.removeItem("btechx_user");
-              sessionStorage.removeItem("btechx_cookie_synced");
-              sessionStorage.removeItem("btechx_me_ts");
-              window.location.reload();
+              clearClientSessionAndLogout();
             } else if (res.ok) {
               sessionStorage.setItem("btechx_cookie_synced", "1");
               sessionStorage.setItem("btechx_me_ts", String(Date.now()));
@@ -949,7 +970,28 @@ function getBTechXActiveUid() {
               }
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            _syncInFlight = false;
+          });
+      }
+
+      verifySessionWithServer(30 * 1000);
+      if (!window.__btechxSessionWatchAttached) {
+        window.__btechxSessionWatchAttached = true;
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && getAuthUser()) {
+            verifySessionWithServer(15 * 1000);
+          }
+        });
+        window.addEventListener("focus", () => {
+          if (getAuthUser()) verifySessionWithServer(15 * 1000);
+        });
+        setInterval(() => {
+          if (document.visibilityState === "visible" && getAuthUser()) {
+            verifySessionWithServer(30 * 1000);
+          }
+        }, 30 * 1000);
       }
     }
 

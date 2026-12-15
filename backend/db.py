@@ -16,7 +16,9 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
 
-from backend.config import LOCAL_AUTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, is_supabase_configured
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+from backend.config import DATA_ENCRYPTION_KEY, LOCAL_AUTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, is_supabase_configured
 
 logger = logging.getLogger("btechx.db")
 
@@ -29,6 +31,7 @@ def _is_valid_uuid(val: str) -> bool:
         return False
 
 _POOL: Optional[ThreadedConnectionPool] = None
+_PG_FAIL_UNTIL: float = 0.0
 _SCHEMA_VERIFIED = False
 _PREFS_CACHE: dict[str, tuple[float, dict]] = {}
 _PREFS_CACHE_TTL_S = 60.0
@@ -38,6 +41,60 @@ def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:
     enc_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":enc:" + nonce).digest()
     mac_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":mac:" + nonce).digest()
     return enc_key, mac_key
+
+
+def _get_aes256_key() -> bytes:
+    """Return a 32-byte AES-256 key from DATA_ENCRYPTION_KEY (with dev fallback)."""
+    raw = DATA_ENCRYPTION_KEY
+    if raw:
+        if len(raw) == 64:
+            try:
+                return bytes.fromhex(raw)
+            except ValueError:
+                pass
+        try:
+            decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+            if len(decoded) == 32:
+                return decoded
+        except Exception:
+            pass
+    seed = raw or LOCAL_AUTH_SECRET
+    return hashlib.sha256(seed.encode("utf-8")).digest()
+
+
+def encrypt_phone(phone: str) -> str:
+    """Encrypt a phone number using AES-256-GCM with a random 96-bit nonce."""
+    clean = (phone or "").strip()[:20]
+    if not clean:
+        return ""
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(_get_aes256_key()).encrypt(nonce, clean.encode("utf-8"), None)
+    return "aes256gcm." + base64.urlsafe_b64encode(nonce + ct).decode("ascii")
+
+
+def decrypt_phone(stored: str) -> str:
+    """Decrypt an AES-256-GCM encrypted phone number (passes through legacy plain text)."""
+    val = (stored or "").strip()
+    if not val:
+        return ""
+    if not val.startswith("aes256gcm."):
+        return val
+    try:
+        blob = base64.urlsafe_b64decode(val[len("aes256gcm.") :].encode("ascii"))
+        if len(blob) <= 12:
+            return ""
+        nonce, ct = blob[:12], blob[12:]
+        return AESGCM(_get_aes256_key()).decrypt(nonce, ct, None).decode("utf-8")
+    except Exception:
+        return ""
+
+
+def _decode_user_row(row: Optional[dict]) -> Optional[dict]:
+    if not row:
+        return None
+    out = dict(row)
+    out["phone"] = decrypt_phone(str(out.get("phone") or ""))
+    return out
 
 
 def encrypt_payload(data: dict) -> str:
@@ -174,15 +231,23 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
 
 @contextmanager
 def get_db_conn():
+    global _PG_FAIL_UNTIL
+    if time.time() < _PG_FAIL_UNTIL:
+        yield None
+        return
     pool = _get_pool()
     if pool is None:
         yield None
         return
-    conn = pool.getconn()
     try:
+        conn = pool.getconn()
         if conn.closed:
             pool.putconn(conn, close=True)
             conn = pool.getconn()
+    except Exception:
+        _PG_FAIL_UNTIL = time.time() + 30.0
+        raise
+    try:
         yield conn
         conn.commit()
     except Exception:
@@ -238,10 +303,13 @@ def _ensure_two_table_schema(cur) -> None:
             year SMALLINT NOT NULL DEFAULT 1,
             reason TEXT NOT NULL DEFAULT '',
             encrypted_snapshot TEXT NOT NULL DEFAULT '',
-            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days')
         );
+        ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
         CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
         CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users (original_user_id);
+        CREATE INDEX IF NOT EXISTS idx_deleted_users_purge_at ON public.deleted_users (purge_at);
         ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
         ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
         CREATE TABLE IF NOT EXISTS public.user_xchat_state (
@@ -288,7 +356,7 @@ def upsert_user_on_login(
                     (clean_name, clean_email, bool(google_login), clean_year),
                 )
                 row = cur.fetchone()
-                return dict(row) if row else None
+                return _decode_user_row(row)
     except Exception as exc:
         logger.warning("upsert_user_on_login pg failed: %s", exc)
     if _is_rest_configured():
@@ -307,7 +375,7 @@ def upsert_user_on_login(
                         {"name": clean_name},
                     )
                     row["name"] = clean_name
-                return dict(row)
+                return _decode_user_row(row)
             created = _rest_request(
                 "POST",
                 "users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs",
@@ -320,7 +388,7 @@ def upsert_user_on_login(
                 prefer="return=representation",
             )
             if isinstance(created, list) and created:
-                return dict(created[0])
+                return _decode_user_row(created[0])
         except Exception as exc:
             logger.warning("upsert_user_on_login rest failed: %s", exc)
     return None
@@ -347,7 +415,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                     )
                     row = cur.fetchone()
                     if row:
-                        return dict(row)
+                        return _decode_user_row(row)
                 if email:
                     cur.execute(
                         """
@@ -360,7 +428,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                     )
                     row = cur.fetchone()
                     if row:
-                        return dict(row)
+                        return _decode_user_row(row)
     except Exception as exc:
         logger.warning("get_profile_auth_info pg failed: %s", exc)
     if _is_rest_configured():
@@ -371,14 +439,14 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                     f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&id=eq.{quote(str(user_id), safe='')}&limit=1",
                 )
                 if isinstance(rows, list) and rows:
-                    return dict(rows[0])
+                    return _decode_user_row(rows[0])
             if email:
                 rows = _rest_request(
                     "GET",
                     f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&email=ilike.{quote(email.strip(), safe='')}&limit=1",
                 )
                 if isinstance(rows, list) and rows:
-                    return dict(rows[0])
+                    return _decode_user_row(rows[0])
         except Exception as exc:
             logger.warning("get_profile_auth_info rest failed: %s", exc)
     return None
@@ -496,6 +564,7 @@ def update_user_profile(
     clean_name = (name or "").strip()[:80]
     clean_year = max(1, min(4, int(year))) if year in (1, 2, 3, 4, "1", "2", "3", "4") else None
     clean_phone = (phone or "").strip()[:20]
+    enc_phone = encrypt_phone(clean_phone)
     clean_college = (college_name or "").strip()[:120]
     clean_course = (course or "").strip()[:80]
     clean_branch = (branch or "").strip()[:80]
@@ -519,7 +588,7 @@ def update_user_profile(
                         WHERE LOWER(email) = LOWER(%s)
                         RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted;
                         """,
-                        (clean_name, clean_year, clean_phone, clean_college, clean_course, clean_branch, clean_email),
+                        (clean_name, clean_year, enc_phone, clean_college, clean_course, clean_branch, clean_email),
                     )
                 else:
                     cur.execute(
@@ -535,12 +604,12 @@ def update_user_profile(
                         WHERE id = %s::uuid
                         RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted;
                         """,
-                        (clean_name, clean_year, clean_phone, clean_college, clean_course, clean_branch, user_id),
+                        (clean_name, clean_year, enc_phone, clean_college, clean_course, clean_branch, user_id),
                     )
                 row = cur.fetchone()
                 if row:
                     _PREFS_CACHE.pop(str(row["id"]), None)
-                    return dict(row)
+                    return _decode_user_row(row)
     except Exception as exc:
         logger.warning("update_user_profile pg failed: %s", exc)
     if _is_rest_configured():
@@ -549,7 +618,7 @@ def update_user_profile(
 
             patch_data = {
                 "year": clean_year,
-                "phone": clean_phone,
+                "phone": enc_phone,
                 "college_name": clean_college,
                 "course": clean_course,
                 "branch": clean_branch,
@@ -566,7 +635,7 @@ def update_user_profile(
             )
             if isinstance(rows, list) and rows:
                 _PREFS_CACHE.pop(str(rows[0]["id"]), None)
-                return dict(rows[0])
+                return _decode_user_row(rows[0])
         except Exception as exc:
             logger.warning("update_user_profile rest failed: %s", exc)
     return None
@@ -724,11 +793,17 @@ def archive_deleted_user(
                     }
 
                 encrypted_snap = encrypt_payload(full_snapshot)
+                cur.execute("DELETE FROM public.deleted_users WHERE purge_at <= NOW();")
+                if user_id and _is_valid_uuid(user_id):
+                    cur.execute(
+                        "DELETE FROM public.user_xchat_state WHERE user_id = %s::uuid;",
+                        (str(user_id),),
+                    )
                 cur.execute(
                     """
                     INSERT INTO public.deleted_users
-                        (original_user_id, name, email, google_login, year, reason, encrypted_snapshot)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s);
+                        (original_user_id, name, email, google_login, year, reason, encrypted_snapshot, purge_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, NOW() + INTERVAL '30 days');
                     """,
                     (
                         str(user_id or ""),

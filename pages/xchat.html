@@ -1527,7 +1527,10 @@
             if (res.status === 401) {
               setDriveUI(false);
             } else if (res.ok) {
-              try { sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now())); } catch (e) {}
+              try {
+                localStorage.setItem("btechx_drive_had_backup", "1");
+                sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now()));
+              } catch (e) {}
             }
           } catch (e) {}
         }
@@ -1572,6 +1575,28 @@
               if (rRes.ok) {
                 sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now()));
                 const backup = await rRes.json();
+                let hadBackup = false;
+                try { hadBackup = localStorage.getItem("btechx_drive_had_backup") === "1"; } catch (e) {}
+                if (backup.backupMissing && hadBackup) {
+                  threads = [];
+                  activeThreadId = null;
+                  try {
+                    localStorage.removeItem(storageKey);
+                    localStorage.removeItem(memoryKey);
+                    localStorage.removeItem(deletedKey);
+                    localStorage.removeItem("btechx_drive_had_backup");
+                  } catch (e) {}
+                  renderHistory();
+                  renderMessages();
+                  renderMemoryModal();
+                  if (window.location.pathname.startsWith("/xchat.html/c")) {
+                    window.history.replaceState(null, "", "/xchat.html");
+                  }
+                  return;
+                }
+                if (backup.backupMissing === false) {
+                  try { localStorage.setItem("btechx_drive_had_backup", "1"); } catch (e) {}
+                }
                 const remoteThreads = Array.isArray(backup.threads) ? backup.threads : [];
                 const remoteDeleted = Array.isArray(backup.deleted_ids) ? backup.deleted_ids : [];
                 remoteDeleted.forEach((id) => markThreadDeleted(id));
@@ -2135,6 +2160,14 @@
         renderMessages();
         loadStatus();
         initDriveSync();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && driveConnected) {
+            const lastTs = Number(sessionStorage.getItem("btechx_drive_restored_ts") || "0");
+            if (Date.now() - lastTs > 15000) {
+              initDriveSync();
+            }
+          }
+        });
       })();
     </script>
     <script src="assets/js/version-check.js?v=16.7"></script>

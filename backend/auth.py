@@ -38,6 +38,7 @@ from backend.db import (
     archive_deleted_user,
     get_profile_auth_info,
     get_user_preferences,
+    is_db_configured,
     mark_terms_accepted,
     save_user_preferences,
     update_user_profile,
@@ -544,6 +545,8 @@ def verify_email_otp(
     year_val = int(payload.year) if payload.year in (1, 2, 3, 4) else None
 
     db_user = upsert_user_on_login(email, name, google_login=False, year=year_val)
+    if is_db_configured() and not db_user:
+        raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
     if db_user:
         _invalidate_me_cache(email, str(db_user.get("id") or ""))
     phone_val = ""
@@ -655,8 +658,9 @@ def me(
         user_data["college_name"] = str(prof.get("college_name") or user_data.get("college_name") or "")
         user_data["course"] = str(prof.get("course") or user_data.get("course") or "")
         user_data["branch"] = str(prof.get("branch") or user_data.get("branch") or "")
-        if prof.get("terms_accepted"):
-            user_data["terms_accepted"] = True
+        user_data["terms_accepted"] = bool(prof.get("terms_accepted", False))
+    elif is_db_configured():
+        raise HTTPException(status_code=401, detail="Session expired or user not found.")
     elif local_rec:
         user_data["phone"] = str(local_rec.get("phone") or user_data.get("phone") or "")
         user_data["college_name"] = str(local_rec.get("college_name") or user_data.get("college_name") or "")
@@ -664,8 +668,7 @@ def me(
         user_data["branch"] = str(local_rec.get("branch") or user_data.get("branch") or "")
         if "year" in local_rec:
             user_data["year"] = int(local_rec["year"]) if local_rec.get("year") in (1, 2, 3, 4) else None
-        if local_rec.get("terms_accepted"):
-            user_data["terms_accepted"] = True
+        user_data["terms_accepted"] = bool(local_rec.get("terms_accepted", False))
 
     # Sliding renewal: keep extending the 365-day Session ID on every visit
     _set_auth_cookie(response, token or "", user_data)
@@ -990,6 +993,10 @@ def google_oauth_callback(
 
     name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
     db_user = upsert_user_on_login(email, name, google_login=True, year=None)
+    if is_db_configured() and not db_user:
+        resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
     if db_user:
         _invalidate_me_cache(email, str(db_user.get("id") or ""))
     phone_val = ""
@@ -1188,6 +1195,7 @@ def accept_terms(
     btechx_token: Optional[str] = Cookie(default=None),
     btechx_session: Optional[str] = Cookie(default=None),
     btechx_refresh: Optional[str] = Cookie(default=None),
+    btechx_drive_token: Optional[str] = Cookie(default=None),
     authorization: Optional[str] = Header(default=None),
 ):
     _check_rate_limit(request, "accept_terms", limit=15, window_s=60)
@@ -1248,6 +1256,7 @@ def delete_account(
     btechx_token: Optional[str] = Cookie(default=None),
     btechx_session: Optional[str] = Cookie(default=None),
     btechx_refresh: Optional[str] = Cookie(default=None),
+    btechx_drive_token: Optional[str] = Cookie(default=None),
     authorization: Optional[str] = Header(default=None),
 ):
     _check_rate_limit(request, "delete_account", limit=5, window_s=60)
@@ -1268,7 +1277,16 @@ def delete_account(
     pw_status = "Google Login" if google_login else "Email OTP"
     reason = payload.reason.strip()
 
-    # 1. Archive into PostgreSQL deleted_users table (if DB configured)
+    # 0. Delete user's XChat backup from Google Drive and clear Drive tokens
+    try:
+        from backend.drive_sync import delete_drive_backup_for_user
+
+        delete_drive_backup_for_user(user_id, btechx_drive_token)
+    except Exception:
+        pass
+    response.delete_cookie(key="btechx_drive_token", path="/")
+
+    # 1. Permanently delete XChat/user from active DB and archive into deleted_users for 30 days
     archive_deleted_user(
         user_id=user_id,
         email=email,

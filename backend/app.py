@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.auth import _set_auth_cookie, router as auth_router, verify_access_token
 from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
-from backend.db import get_db_tables, is_db_configured
+from backend.db import get_db_tables, get_profile_auth_info, is_db_configured
 from backend.drive_sync import router as drive_sync_router
 from backend.paper_engine import router as paper_router
 from backend.rate_limit import is_rate_limited
@@ -121,12 +121,21 @@ def _serve_protected_page(
     query: str = "",
 ):
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
+    if user and is_db_configured():
+        prof = get_profile_auth_info(
+            email=str(user.get("email") or ""),
+            user_id=str(user.get("id") or ""),
+        )
+        if not prof:
+            user = None
     if not user:
         next_target = f"{filename}?{query}" if query else filename
         resp = RedirectResponse(
             url=f"/login.html?next={quote(next_target)}",
             status_code=302,
         )
+        for ck in ("btechx_token", "btechx_session", "btechx_refresh", "btechx_drive_token"):
+            resp.delete_cookie(key=ck, path="/")
         resp.headers["Cache-Control"] = "private, no-store, max-age=0"
         return resp
     page_path = BASE_DIR / "pages" / filename

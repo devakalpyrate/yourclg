@@ -156,6 +156,50 @@ def _find_backup_file_id(access_token: str) -> Optional[str]:
     return files[0]["id"] if files else None
 
 
+def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = None) -> bool:
+    """Best-effort delete of the user's XChat backup file from Google Drive and clear stored tokens."""
+    data = None
+    if drive_cookie:
+        parsed = _verify_local_token(drive_cookie)
+        if parsed and str(parsed.get("uid", "")) == str(user_id):
+            data = parsed
+    if not data:
+        db_tok = get_user_drive_tokens(user_id)
+        if db_tok and str(db_tok.get("uid", "")) == str(user_id):
+            data = db_tok
+
+    deleted_remote = False
+    if data:
+        access_token = str(data.get("access_token") or "")
+        refresh_token = str(data.get("refresh_token") or "")
+        expires_at = float(data.get("drive_exp") or 0)
+        if not (access_token and time.time() < expires_at - 60) and refresh_token:
+            refreshed = _refresh_google_access_token(refresh_token)
+            if refreshed and refreshed.get("access_token"):
+                access_token = str(refreshed["access_token"])
+        if access_token:
+            try:
+                file_id = _find_backup_file_id(access_token)
+                if file_id:
+                    del_req = urllib.request.Request(
+                        f"https://www.googleapis.com/drive/v3/files/{file_id}",
+                        method="DELETE",
+                        headers={"Authorization": f"Bearer {access_token}"},
+                    )
+                    with urllib.request.urlopen(del_req, timeout=12):
+                        pass
+                deleted_remote = True
+            except Exception:
+                pass
+
+    _DRIVE_TOK_CACHE.pop(str(user_id), None)
+    try:
+        save_user_drive_tokens(str(user_id), None)
+    except Exception:
+        pass
+    return deleted_remote
+
+
 @router.get("/connect")
 def connect_drive(
     request: Request,
@@ -300,7 +344,7 @@ def restore_from_drive(
     try:
         file_id = _find_backup_file_id(tok)
         if not file_id:
-            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0}
+            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "backupMissing": True}
         dl_req = urllib.request.Request(
             f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
             headers={"Authorization": f"Bearer {tok}"},
@@ -309,6 +353,8 @@ def restore_from_drive(
             backup = json.loads(r.read().decode("utf-8"))
         return {
             "ok": True,
+            "backupMissing": False,
+            "fileId": file_id,
             "threads": backup.get("threads") or [],
             "memory": str(backup.get("memory") or ""),
             "updatedAt": backup.get("updatedAt") or 0,
