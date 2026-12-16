@@ -456,10 +456,22 @@ def _verify_otp_challenge_token(challenge_cookie: Optional[str], email: str, cod
 
 
 
+_OTP_COOLDOWNS: dict[str, float] = {}
+_OTP_COOLDOWN_SECONDS = 60
+
+
 @router.post("/otp/send")
 def send_email_otp(payload: OtpSendRequest, request: Request, response: Response):
     _check_rate_limit(request, "otp_send", limit=5, window_s=60)
     email = _normalize_email(payload.email)
+    now = time.time()
+    cooldown_until = _OTP_COOLDOWNS.get(email, 0.0)
+    if now < cooldown_until:
+        wait_s = max(1, int(cooldown_until - now + 0.99))
+        raise HTTPException(
+            status_code=429,
+            detail=f"Please wait {wait_s}s before requesting another OTP.",
+        )
     code = f"{secrets.randbelow(1000000):06d}"
 
     if GMAIL_USER and GMAIL_APP_PASSWORD:
@@ -482,6 +494,7 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
             )
 
         _LOCAL_OTPS[email] = (code, time.time() + 600)
+        _OTP_COOLDOWNS[email] = time.time() + _OTP_COOLDOWN_SECONDS
         is_https = bool(os.getenv("VERCEL"))
         response.set_cookie(
             key="btechx_otp_challenge",
@@ -495,11 +508,13 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
         return {
             "ok": True,
             "mode": "smtp",
+            "retry_after": _OTP_COOLDOWN_SECONDS,
             "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
         }
 
     # Local dev fallback when GMAIL_USER / GMAIL_APP_PASSWORD are not set
     _LOCAL_OTPS[email] = (code, time.time() + 600)
+    _OTP_COOLDOWNS[email] = time.time() + _OTP_COOLDOWN_SECONDS
     is_https = bool(os.getenv("VERCEL"))
     response.set_cookie(
         key="btechx_otp_challenge",
@@ -513,6 +528,7 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
     return {
         "ok": True,
         "mode": "local-demo",
+        "retry_after": _OTP_COOLDOWN_SECONDS,
         "message": f"Local demo 6-digit OTP generated for {email}: {code}",
         "dev_otp": code,
     }

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Terms &amp; Conditions | BTechX</title>
+    <link rel="icon" type="image/png" href="logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,315 +13,300 @@
     />
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <link rel="icon" type="image/png" href="logo.png?v=7" />
-    <style>
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        font-family:
-          "Inter",
-          -apple-system,
-          BlinkMacSystemFont,
-          sans-serif;
-        background: #000000;
-        color: #fafafa;
-        line-height: 1.75;
-        -webkit-font-smoothing: antialiased;
-      }
-      .article-shell {
-        max-width: 760px;
-        margin: 0 auto;
-        padding: 28px 20px 72px;
-      }
-      .topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding-bottom: 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        margin-bottom: 40px;
-      }
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-        color: #ffffff;
-        font-weight: 800;
-        font-size: 1.15rem;
-        letter-spacing: -0.02em;
-      }
-      .brand img {
-        width: 28px;
-        height: 28px;
-        border-radius: 7px;
-      }
-      .back-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: #a1a1aa;
-        text-decoration: none;
-        font-size: 0.88rem;
-        font-weight: 500;
-        transition: color 0.2s ease;
-      }
-      .back-btn:hover {
-        color: #ffffff;
-      }
-      .article-kicker {
-        font-size: 0.78rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: #71717a;
-        margin-bottom: 10px;
-      }
-      h1 {
-        margin: 0 0 10px;
-        font-size: clamp(1.9rem, 4.5vw, 2.75rem);
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-      }
-      .article-meta {
-        margin: 0 0 36px;
-        font-size: 0.88rem;
-        color: #71717a;
-      }
-      .article-body h2 {
-        margin: 34px 0 10px;
-        padding-top: 22px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 1.18rem;
-        font-weight: 700;
-        color: #ffffff;
-      }
-      .article-body h2:first-of-type {
-        margin-top: 0;
-        padding-top: 0;
-        border-top: 0;
-      }
-      .article-body p,
-      .article-body li {
-        color: #d4d4d8;
-        font-size: 0.98rem;
-      }
-      .article-body ul {
-        padding-left: 22px;
-        margin: 10px 0 18px;
-      }
-      .article-body li {
-        margin-bottom: 8px;
-      }
-      .article-footer {
-        margin-top: 48px;
-        padding-top: 20px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        font-size: 0.86rem;
-        color: #71717a;
-      }
-      .article-footer a {
-        color: #ffffff;
-        text-decoration: none;
-        font-weight: 600;
-      }
-      .article-footer a:hover {
-        text-decoration: underline;
-      }
-      @media (max-width: 600px) {
-        .article-shell {
-          padding: 20px 16px 52px;
-        }
-        .topbar {
-          margin-bottom: 28px;
-        }
-        .article-body p,
-        .article-body li {
-          font-size: 0.94rem;
-        }
-      }
-    </style>
-    <style>
-      html.btechx-light-theme {
-        filter: invert(1) hue-rotate(180deg);
-        background: #fff;
-      }
-      html.btechx-light-theme img,
-      html.btechx-light-theme video,
-      html.btechx-light-theme iframe,
-      html.btechx-light-theme canvas {
-        filter: invert(1) hue-rotate(180deg);
-      }
-    </style>
-    <script>
-      try {
-        var _t = localStorage.getItem("btechx_access_token"),
-          _u = localStorage.getItem("btechx_user"),
-          _id = _t && _u ? JSON.parse(_u).id : "";
-        if (_id && localStorage.getItem("btechx_light_theme_" + _id) === "1")
-          document.documentElement.classList.add("btechx-light-theme");
-      } catch (e) {}
-    </script>
+    <link rel="stylesheet" href="assets/css/legal.css?v=1.0" />
   </head>
-  <body>
-    <div class="article-shell">
-      <header class="topbar">
-        <a href="index.html" class="brand">
-          <img src="logo.png?v=7" alt="BTechX Logo" />
-          <span>BTechX</span>
-        </a>
-        <a href="javascript:history.back()" class="back-btn" id="backLink">
-          <i class="fas fa-arrow-left"></i>
-          <span>Back</span>
-        </a>
-      </header>
+  <body data-default-tab="terms">
+    <header class="legal-header">
+      <div class="legal-header-inner">
+        <div class="legal-brand-row">
+          <a href="index.html" class="legal-back" id="backLink">
+            <i class="fas fa-arrow-left"></i> Back
+          </a>
+          <a href="index.html" class="legal-logo">BTechX</a>
+        </div>
+        <div class="legal-tabs" role="tablist" aria-label="Legal Documents">
+          <button
+            type="button"
+            class="legal-tab"
+            role="tab"
+            data-tab="privacy"
+            aria-selected="true"
+          >
+            Privacy Policy
+          </button>
+          <button
+            type="button"
+            class="legal-tab"
+            role="tab"
+            data-tab="terms"
+            aria-selected="false"
+          >
+            Terms &amp; Conditions
+          </button>
+        </div>
+      </div>
+    </header>
 
-      <article class="article-body">
-        <div class="article-kicker">Legal &amp; Governance</div>
-        <h1>Terms, Conditions &amp; Rules</h1>
-        <p class="article-meta">
-          Updated December 2026 &middot; BTechX Platform Regulations
-        </p>
-
-        <h2>1. Academic &amp; Personal Use</h2>
-        <p>
-          BTechX provides curated B.Tech notes, official syllabus documents,
-          structured model question papers, and study articles strictly for
-          personal, non-commercial academic learning.
-        </p>
-
-        <h2>2. How BTechX Works</h2>
-        <ul>
-          <li>
-            <strong>Guest Access:</strong> Students can browse Home, Subjects,
-            and Syllabus immediately without signing in.
-          </li>
-          <li>
-            <strong>Signed-In Account:</strong> Signing in unlocks Model Papers,
-            Articles &amp; Video summaries, and Study Settings.
-          </li>
-          <li>
-            <strong>BTechX Question Paper Engine:</strong> This is a dedicated
-            question paper engine where each model question paper is generated
-            by BTechX Question Generation based on subject modules and exam
-            patterns. Generated paper sets remain locked and unchanged for 24
-            hours to support focused practice.
-          </li>
-        </ul>
-
-        <h2>3. Sign-In Method &amp; Password Rules</h2>
-        <ul>
-          <li>
-            <strong>Google-Only Accounts:</strong> If you first sign in using
-            <strong>Google Sign-In</strong>, your account is authenticated
-            exclusively by Google. You cannot log in using an email password or
-            set/change a password in Settings.
-          </li>
-          <li>
-            <strong>Email &amp; Password Accounts (Dual Login):</strong> If you
-            first register via
-            <strong>Create Account (Email &amp; Password)</strong>, you may sign
-            in using both Email &amp; Password and Google Sign-In (with the same
-            email), and you retain full password-change access in Settings.
-          </li>
-        </ul>
-
-        <h2>4. Account Deletion &amp; Emergency Recovery Archive</h2>
-        <ul>
-          <li>
-            <strong>Immediate Deactivation:</strong> Deleting your account in
-            Settings immediately signs you out and removes your active profile
-            access.
-          </li>
-          <li>
-            <strong>Emergency Recovery Archive:</strong> For safety and
-            accidental-deletion recovery, a snapshot of deleted account metadata
-            is securely retained in our isolated <em>Deleted Users</em> archive.
-          </li>
-          <li>
-            <strong>Fresh Re-Registration:</strong> If you later sign up or sign
-            in again with the same email address after deleting your account, it
-            is treated as a brand-new account governed by the sign-in method you
-            choose at that time.
-          </li>
-        </ul>
-
-        <h2>5. Platform Rules &amp; Regulations</h2>
-        <ul>
-          <li>
-            <strong>One-Time Terms Acceptance:</strong> Accepting these Terms
-            &amp; Conditions during Create Account or your first Google Sign-In
-            is recorded against your account in our database so you are not
-            prompted repeatedly.
-          </li>
-          <li>
-            <strong>Account Isolation:</strong> Your study settings, themes, and
-            generated 24-hour model papers are strictly scoped to your own
-            account and are never merged or shared across users.
-          </li>
-          <li>
-            <strong>Prohibited Conduct:</strong> Automated scraping, bypassing
-            authentication, attempting to extract raw question bank CSVs or
-            backend endpoints, or sharing bulk platform dumps is strictly
-            prohibited and may result in immediate account restriction.
-          </li>
-          <li>
-            <strong>Fair Academic Use:</strong> Generated model papers and unit
-            Q&amp;A materials are for personal exam preparation only and do not
-            constitute official university exam papers.
-          </li>
-        </ul>
-
-        <h2>6. Acceptable Use &amp; Enforcement</h2>
-        <p>
-          When creating an account, you agree to provide accurate details and
-          keep your login credentials secure. Violations of platform rules may
-          result in rate limiting, session revocation, or permanent suspension
-          of access.
-        </p>
-
-        <h2>7. Content Disclaimer</h2>
-        <p>
-          While we work to keep syllabus references, unit notes, and model
-          papers accurate, BTechX is an independent student study resource and
-          does not replace official university notifications.
-        </p>
-
-        <h2>8. Updates</h2>
-        <p>
-          These terms may be updated as new features are introduced on BTechX.
-          Continued use of the platform indicates acceptance of the current
-          terms.
-        </p>
-
-        <footer class="article-footer">
-          <span>&copy; 2025&ndash;2029 BTechX</span>
-          <a href="privacy.html">Privacy Policy &rarr;</a>
-        </footer>
-      </article>
+    <div class="legal-utility-bar">
+      <div class="legal-utility-card">
+        <div class="legal-meta-badges">
+          <span class="legal-badge">
+            <i class="far fa-calendar-alt"></i> Last Updated: December 16, 2026
+          </span>
+          <span class="legal-badge">
+            <i class="far fa-clock"></i> <span id="legalReadTime">4 min read</span>
+          </span>
+          <span class="legal-badge">
+            <i class="fas fa-globe-asia"></i> India (DPDP) &middot; GDPR &middot; CCPA
+          </span>
+        </div>
+        <div class="legal-actions">
+          <div class="legal-search-wrap">
+            <i class="fas fa-search"></i>
+            <input
+              type="search"
+              id="legalSearchInput"
+              class="legal-search"
+              placeholder="Filter sections..."
+              aria-label="Filter legal sections"
+            />
+          </div>
+          <button type="button" class="legal-btn" id="legalThemeBtn" aria-label="Toggle Light or Dark mode">
+            <i class="fas fa-sun"></i> Light
+          </button>
+          <button type="button" class="legal-btn" id="legalPrintBtn">
+            <i class="fas fa-print"></i> Print / PDF
+          </button>
+        </div>
+      </div>
     </div>
-    <script>
-      (function () {
-        var back = document.getElementById("backLink");
-        if (!document.referrer) {
-          back.setAttribute("href", "index.html");
-        }
-      })();
-    </script>
-    <script src="assets/js/scrollbar.js?v=20.7"></script>
+
+    <div class="legal-shell">
+      <aside class="legal-toc" id="legalToc" aria-label="Table of Contents">
+        <div class="legal-toc-title">On this page</div>
+        <button type="button" class="legal-toc-toggle" id="legalTocToggle">
+          <span id="legalTocCurrent">Sections</span>
+          <i class="fas fa-chevron-down"></i>
+        </button>
+        <ul class="legal-toc-list" id="legalTocList"></ul>
+      </aside>
+
+      <main class="legal-content">
+        <!-- PRIVACY POLICY PANEL -->
+        <article class="legal-panel" data-panel="privacy">
+          <div class="legal-doc-header">
+            <span class="legal-kicker">Privacy Policy</span>
+            <h1>Your Privacy at BTechX</h1>
+            <p class="legal-doc-intro">
+              BTechX (<strong>https://btechx.online</strong>, powered by DLM) is a
+              free academic resource platform for engineering students. This
+              policy explains what we collect, why we collect it, and how you
+              stay in full control.
+            </p>
+          </div>
+
+          <section class="legal-section" id="priv-collect">
+            <h2><i class="fas fa-database"></i> 1. Data We Collect</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>We only collect basic account details you provide when signing in, plus optional study info you choose to save.</p>
+            </div>
+            <ul>
+              <li>
+                <strong>Account &amp; Profile Data:</strong> Name, email address,
+                academic year, college name, course, and branch when you sign in
+                via Google OAuth or Email OTP.
+              </li>
+              <li>
+                <strong>Optional Phone Number:</strong> If you add a phone number
+                in your profile, it is encrypted at rest using
+                <strong>AES-256-GCM</strong> before being stored in our database.
+              </li>
+              <li>
+                <strong>Session &amp; Preferences:</strong> Secure HTTP-only session
+                cookies (<code>btechx_session</code>, <code>btechx_token</code>)
+                and local device preferences (theme, minimal mode, selected year).
+              </li>
+              <li>
+                <strong>Guest Mode:</strong> Browsing in Guest Mode does not
+                require an account or store personal profile data on our servers.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="priv-drive">
+            <h2><i class="fab fa-google-drive"></i> 2. Google Drive (appDataFolder) &amp; XChat Sync</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>Your XChat history is saved in your own hidden Google Drive app folder—not on our servers—and we cannot see your other Drive files.</p>
+            </div>
+            <p>
+              When you sign in with Google or connect Google Drive, BTechX
+              requests the restricted-scope-free
+              <code>https://www.googleapis.com/auth/drive.appdata</code>
+              permission:
+            </p>
+            <ul>
+              <li>
+                <strong>Purpose Only:</strong> Used solely to back up and sync your
+                own XChat study conversations and memory
+                (<code>btechx_xchat_backup_*.json</code>) across your devices.
+              </li>
+              <li>
+                <strong>No Access to Personal Files:</strong> BTechX cannot view,
+                read, modify, or delete any other files or folders in your Google
+                Drive.
+              </li>
+              <li>
+                <strong>Zero Third-Party Sharing or Selling:</strong> We never
+                sell, rent, or share your Google user data or Drive backup data
+                with third parties, advertisers, or external AI training pipelines.
+              </li>
+              <li>
+                <strong>Google API Limited Use Compliance:</strong> BTechX's use
+                and transfer of information received from Google APIs adheres to
+                the Google API Services User Data Policy, including the Limited
+                Use requirements.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="priv-third-party">
+            <h2><i class="fas fa-plug"></i> 3. Infrastructure &amp; Third-Party Services</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>We use trusted cloud providers only to run BTechX—never to sell your data or show ads.</p>
+            </div>
+            <ul>
+              <li><strong>Vercel:</strong> Hosts the BTechX web application and APIs.</li>
+              <li><strong>Supabase / PostgreSQL:</strong> Stores encrypted user profiles and authentication state.</li>
+              <li><strong>Google OAuth &amp; Drive API:</strong> Handles sign-in and private XChat backup.</li>
+              <li><strong>AI &amp; Search (NVIDIA / Pinecone):</strong> Powers XChat academic answers and Question Paper generation from syllabus/notes context.</li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="priv-retention">
+            <h2><i class="fas fa-trash-alt"></i> 4. Account Deletion &amp; Data Retention</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>Deleting your account wipes your Drive XChat backup, logs you out on all devices, and permanently purges your archive after 30 days.</p>
+            </div>
+            <p>
+              When you delete your account from Profile or Settings:
+            </p>
+            <ul>
+              <li>Your XChat backup file in Google Drive <code>appDataFolder</code> is automatically deleted.</li>
+              <li>Your active account, Drive tokens, and profile are permanently removed from <code>public.users</code> and <code>user_xchat_state</code>, logging out all active sessions across devices.</li>
+              <li>An encrypted deletion record is retained in <code>deleted_users</code> for <strong>30 days</strong> for audit/abuse prevention and then automatically purged.</li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="priv-rights">
+            <h2><i class="fas fa-user-shield"></i> 5. Your Rights &amp; Age Policy</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>You can view, update, export, or delete your data anytime; BTechX is for users aged 13 and older.</p>
+            </div>
+            <p>
+              Under India's Digital Personal Data Protection (DPDP) Act, GDPR,
+              and CCPA, you have the right to access, correct, or erase your
+              personal data. BTechX is intended for students aged <strong>13+</strong>
+              (or with parental/guardian consent where required by local law).
+            </p>
+            <p>
+              For privacy questions or data requests, contact
+              <a href="mailto:btechxsupport@googlegroups.com">btechxsupport@googlegroups.com</a>.
+            </p>
+          </section>
+
+          <div class="legal-empty-search">No sections match your filter.</div>
+        </article>
+
+        <!-- TERMS & CONDITIONS PANEL -->
+        <article class="legal-panel" data-panel="terms" hidden>
+          <div class="legal-doc-header">
+            <span class="legal-kicker">Terms &amp; Conditions</span>
+            <h1>Terms of Use</h1>
+            <p class="legal-doc-intro">
+              By using BTechX (<strong>https://btechx.online</strong>), you agree
+              to these simple, fair rules designed to keep the platform free and
+              helpful for every student.
+            </p>
+          </div>
+
+          <section class="legal-section" id="terms-use">
+            <h2><i class="fas fa-graduation-cap"></i> 1. Free Educational Purpose</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>BTechX is 100% free for personal academic study—no subscriptions, no hidden fees.</p>
+            </div>
+            <p>
+              BTechX provides syllabus notes, previous-year &amp; AI-generated
+              model question papers, articles, and XChat study assistance free of
+              charge for personal, non-commercial educational use. Because no paid
+              subscriptions are offered, no billing or refund terms apply.
+            </p>
+          </section>
+
+          <section class="legal-section" id="terms-accounts">
+            <h2><i class="fas fa-id-badge"></i> 2. Accounts, Eligibility &amp; Acceptable Use</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>Be at least 13 years old, use your own account honestly, and don't abuse or scrape the platform.</p>
+            </div>
+            <ul>
+              <li>You must be at least <strong>13 years old</strong> (or have guardian permission) to create an account.</li>
+              <li>Do not attempt to bypass rate limits, scrape bulk content, or interfere with BTechX APIs or security controls.</li>
+              <li>You remain responsible for prompts and study content you store in your own XChat / Google Drive backup.</li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="terms-ai">
+            <h2><i class="fas fa-robot"></i> 3. Academic &amp; AI Disclaimer</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>Verify important exam answers with your official university syllabus—AI can occasionally make mistakes.</p>
+            </div>
+            <p>
+              Question papers, study notes, and XChat responses are provided
+              <em>"as is"</em> for exam preparation and reference. While we strive
+              for accuracy, BTechX does not guarantee university exam questions or
+              academic outcomes.
+            </p>
+          </section>
+
+          <section class="legal-section" id="terms-law">
+            <h2><i class="fas fa-balance-scale"></i> 4. Governing Law &amp; Contact</h2>
+            <div class="plain-english">
+              <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
+              <p>These terms are governed by the laws of India, and you can reach our support team anytime.</p>
+            </div>
+            <p>
+              These Terms are governed by the laws of <strong>India</strong>. We
+              may update these Terms or the Privacy Policy as BTechX evolves,
+              updating the "Last Updated" date at the top.
+            </p>
+            <p>
+              Questions? Email
+              <a href="mailto:btechxsupport@googlegroups.com">btechxsupport@googlegroups.com</a>.
+            </p>
+          </section>
+
+          <div class="legal-empty-search">No sections match your filter.</div>
+        </article>
+
+        <footer class="legal-footer">
+          <span>&copy; 2025&ndash;2029 <strong>BTechX</strong> &middot; Powered by DLM</span>
+          <span>
+            <a href="index.html">Home</a> &middot;
+            <a href="mailto:btechxsupport@googlegroups.com">btechxsupport@googlegroups.com</a>
+          </span>
+        </footer>
+      </main>
+    </div>
+
+    <script src="assets/js/legal-page.js?v=1.0"></script>
   </body>
 </html>

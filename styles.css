@@ -3244,9 +3244,20 @@ html.btechx-authed .navbar-links a[href*="articles.html"] {
   display: inline-block !important;
 }
 
-html.btechx-authed .mobile-menu-panel a[href*="paper.html"],
 html.btechx-authed .mobile-menu-panel a[href*="articles.html"] {
   display: flex !important;
+}
+
+.mobile-menu-panel a[href*="paper.html"],
+html.btechx-authed .mobile-menu-panel a[href*="paper.html"] {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .navbar-links a[href*="paper.html"],
+  html.btechx-authed .navbar-links a[href*="paper.html"] {
+    display: none !important;
+  }
 }
 
 /* Minimal Distraction-Free Mode */

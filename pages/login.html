@@ -294,6 +294,66 @@
         border-bottom: 1px solid var(--line);
         margin-bottom: 22px;
       }
+      .otp-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .otp-label-row label {
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: #dcdce0;
+        margin: 0;
+      }
+      .otp-change-link {
+        background: none;
+        border: 0;
+        color: #8ea6ff;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      .otp-change-link:hover {
+        text-decoration: underline;
+      }
+      .otp-boxes {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 2px;
+      }
+      @media (max-width: 420px) {
+        .otp-boxes {
+          gap: 6px;
+        }
+      }
+      .otp-box {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        min-height: 46px;
+        max-height: 54px;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        outline: none;
+        transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      }
+      .otp-box:focus {
+        border-color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+      }
+      .otp-box[aria-invalid="true"] {
+        border-color: #ff6b6b;
+      }
       .tab {
         background: none;
         border: 0;
@@ -714,7 +774,7 @@
               </svg>
               <span>Continue with Google</span>
             </button>
-            <div class="divider">or continue with Email OTP</div>
+            <div class="divider" id="authDivider">or continue with Email OTP</div>
 
             <form id="authForm" novalidate>
               <div class="field">
@@ -734,21 +794,20 @@
                 <p class="err" id="emailErr"></p>
               </div>
               <div class="field" id="otpStepGroup" hidden>
-                <label for="authOtp">6-digit verification code</label>
-                <div class="pass">
-                  <input
-                    class="input"
-                    id="authOtp"
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    maxlength="8"
-                    placeholder="Enter 6-digit OTP"
-                    aria-describedby="otpErr"
-                  />
-                  <button type="button" class="reveal" id="changeEmailBtn">
-                    Change
+                <div class="otp-label-row">
+                  <label for="otpDigit0">6-digit verification code</label>
+                  <button type="button" class="otp-change-link" id="changeEmailBtn">
+                    Change email
                   </button>
+                </div>
+                <input type="hidden" id="authOtp" value="" />
+                <div class="otp-boxes" id="otpBoxes" role="group" aria-label="6-digit verification code">
+                  <input class="otp-box" id="otpDigit0" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1" />
+                  <input class="otp-box" id="otpDigit1" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 2" />
+                  <input class="otp-box" id="otpDigit2" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 3" />
+                  <input class="otp-box" id="otpDigit3" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 4" />
+                  <input class="otp-box" id="otpDigit4" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 5" />
+                  <input class="otp-box" id="otpDigit5" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 6" />
                 </div>
                 <p class="err" id="otpErr"></p>
               </div>
@@ -821,6 +880,7 @@
           msg = $("authMsg"),
           submitBtn = $("authSubmitBtn"),
           googleBtn = $("googleLoginBtn"),
+          authDivider = $("authDivider"),
           resendBtn = $("resendConfirmBtn"),
           emailInput = $("authEmail"),
           otpInput = $("authOtp"),
@@ -1036,35 +1096,131 @@
             return false;
           }
           if (otpStep) {
+            const codeVal = otpInput.value.trim();
             const otpErr =
-              otpInput.value.trim().length < 4
-                ? "Enter the verification code sent to your email."
+              codeVal.length < 6
+                ? "Enter the 6-digit verification code sent to your email."
                 : "";
             setError(otpInput, "otpErr", otpErr);
+            otpBoxes.forEach((b) =>
+              b.setAttribute("aria-invalid", otpErr ? "true" : "false"),
+            );
             if (otpErr) {
-              otpInput.focus();
+              const firstEmpty = otpBoxes.find((b) => !b.value) || otpBoxes[0];
+              if (firstEmpty) firstEmpty.focus();
               return false;
             }
           }
           return true;
         }
 
-        [
-          [emailInput, "emailErr"],
-          [otpInput, "otpErr"],
-        ].forEach(([input, id]) =>
-          input.addEventListener("input", () => setError(input, id, "")),
-        );
+        const otpBoxes = Array.from(document.querySelectorAll("#otpBoxes .otp-box"));
+        function syncOtpValue() {
+          otpInput.value = otpBoxes.map((b) => b.value).join("");
+          setError(otpInput, "otpErr", "");
+          otpBoxes.forEach((b) => b.setAttribute("aria-invalid", "false"));
+        }
+        otpBoxes.forEach((box, idx) => {
+          box.addEventListener("input", (e) => {
+            const digits = (box.value || "").replace(/\D/g, "");
+            if (digits.length > 1) {
+              digits.split("").slice(0, otpBoxes.length - idx).forEach((d, offset) => {
+                if (otpBoxes[idx + offset]) otpBoxes[idx + offset].value = d;
+              });
+              const nextIdx = Math.min(idx + digits.length, otpBoxes.length - 1);
+              otpBoxes[nextIdx].focus();
+            } else {
+              box.value = digits;
+              if (digits && idx < otpBoxes.length - 1) {
+                otpBoxes[idx + 1].focus();
+              }
+            }
+            syncOtpValue();
+          });
+          box.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && !box.value && idx > 0) {
+              otpBoxes[idx - 1].value = "";
+              otpBoxes[idx - 1].focus();
+              syncOtpValue();
+            } else if (e.key === "ArrowLeft" && idx > 0) {
+              e.preventDefault();
+              otpBoxes[idx - 1].focus();
+            } else if (e.key === "ArrowRight" && idx < otpBoxes.length - 1) {
+              e.preventDefault();
+              otpBoxes[idx + 1].focus();
+            }
+          });
+          box.addEventListener("paste", (e) => {
+            const pasted = ((e.clipboardData || window.clipboardData).getData("text") || "").replace(/\D/g, "");
+            if (!pasted) return;
+            e.preventDefault();
+            pasted.split("").slice(0, otpBoxes.length).forEach((d, i) => {
+              otpBoxes[i].value = d;
+            });
+            const focusIdx = Math.min(pasted.length, otpBoxes.length - 1);
+            otpBoxes[focusIdx].focus();
+            syncOtpValue();
+          });
+          box.addEventListener("focus", () => box.select());
+        });
+
+        emailInput.addEventListener("input", () => setError(emailInput, "emailErr", ""));
+
+        let resendTimer = null;
+        let resendCooldownUntil = 0;
+
+        function stopResendCooldown() {
+          if (resendTimer) {
+            clearInterval(resendTimer);
+            resendTimer = null;
+          }
+          resendCooldownUntil = 0;
+          resendBtn.disabled = false;
+          resendBtn.textContent = "Resend OTP";
+        }
+
+        function startResendCooldown(seconds) {
+          const secs = Math.max(1, Number(seconds) || 60);
+          resendCooldownUntil = Date.now() + secs * 1000;
+          try {
+            sessionStorage.setItem("btechx_otp_cooldown_until", String(resendCooldownUntil));
+          } catch (e) {}
+          if (resendTimer) clearInterval(resendTimer);
+          const tick = () => {
+            const rem = Math.ceil((resendCooldownUntil - Date.now()) / 1000);
+            if (rem <= 0) {
+              stopResendCooldown();
+              try { sessionStorage.removeItem("btechx_otp_cooldown_until"); } catch (e) {}
+              return;
+            }
+            resendBtn.disabled = true;
+            resendBtn.textContent = `Resend OTP in ${rem}s`;
+          };
+          tick();
+          resendTimer = setInterval(tick, 1000);
+        }
 
         function setOtpStep(active) {
           otpStep = active;
+          if (googleBtn) googleBtn.hidden = active;
+          if (authDivider) authDivider.hidden = active;
           otpGroup.hidden = !active;
           emailInput.readOnly = active;
           submitBtn.textContent = idleLabel();
           resendBtn.hidden = !active;
           if (active) {
-            otpInput.focus();
+            otpBoxes.forEach((b) => {
+              b.value = "";
+              b.setAttribute("aria-invalid", "false");
+            });
+            otpInput.value = "";
+            if (otpBoxes[0]) otpBoxes[0].focus();
           } else {
+            stopResendCooldown();
+            otpBoxes.forEach((b) => {
+              b.value = "";
+              b.setAttribute("aria-invalid", "false");
+            });
             otpInput.value = "";
             emailInput.focus();
           }
@@ -1468,6 +1624,7 @@
               );
               setBusy(submitBtn, false);
               setOtpStep(true);
+              startResendCooldown(data.retry_after || 60);
               showMessage("success", data.message || `OTP sent to ${email}.`);
             } catch (err) {
               showMessage("error", err.message);
@@ -1496,20 +1653,28 @@
         });
 
         resendBtn.addEventListener("click", async () => {
+          if (Date.now() < resendCooldownUntil) return;
           const email = emailInput.value.trim();
           if (!email) return emailInput.focus();
           resendBtn.disabled = true;
+          resendBtn.textContent = "Sending…";
           try {
             const data = await api(
               "/api/auth/otp/send",
               postJSON({ email }),
               "Couldn’t resend the OTP. Try again.",
             );
+            startResendCooldown(data.retry_after || 60);
             showMessage("success", data.message || "OTP resent.");
           } catch (err) {
             showMessage("error", err.message);
-          } finally {
-            resendBtn.disabled = false;
+            const match = String(err.message || "").match(/(\d+)s/);
+            if (match) {
+              startResendCooldown(Number(match[1]));
+            } else {
+              resendBtn.disabled = false;
+              resendBtn.textContent = "Resend OTP";
+            }
           }
         });
 

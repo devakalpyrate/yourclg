@@ -1085,6 +1085,9 @@ function getBTechXActiveUid() {
     }
 
     const mobilePanel = document.querySelector(".mobile-menu-panel");
+    if (mobilePanel) {
+      mobilePanel.querySelectorAll('a[href*="paper.html"]').forEach((el) => el.remove());
+    }
     if (mobilePanel && !mobilePanel.querySelector(".mobile-auth-section")) {
       const termsHref = isSub ? "../terms.html" : "terms.html";
       const privacyHref = isSub ? "../privacy.html" : "privacy.html";
