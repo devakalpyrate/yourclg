@@ -18,7 +18,7 @@ from backend.auth import (
     verify_access_token,
 )
 from backend.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
-from backend.db import get_user_drive_tokens, save_user_drive_tokens
+from backend.db import get_user_account_epoch, get_user_drive_tokens, save_user_drive_tokens
 from backend.rate_limit import is_rate_limited
 
 router = APIRouter(prefix="/api/xchat/drive", tags=["xchat-drive"])
@@ -351,6 +351,32 @@ def restore_from_drive(
         )
         with urllib.request.urlopen(dl_req, timeout=15) as r:
             backup = json.loads(r.read().decode("utf-8"))
+
+        epoch = get_user_account_epoch(str(user.get("email") or ""), uid)
+        active_uid = str(epoch.get("user_id") or uid)
+        owner_id = str(backup.get("ownerUserId") or "").strip()
+        backup_updated_ms = int(backup.get("updatedAt") or 0)
+        latest_deleted_ms = int(epoch.get("latest_deleted_at_ms") or 0)
+        created_at_ms = int(epoch.get("created_at_ms") or 0)
+
+        is_stale_backup = (
+            (bool(owner_id) and owner_id != active_uid)
+            or (latest_deleted_ms > 0 and backup_updated_ms <= latest_deleted_ms)
+            or (not owner_id and created_at_ms > 0 and backup_updated_ms < created_at_ms)
+        )
+        if is_stale_backup:
+            try:
+                del_req = urllib.request.Request(
+                    f"https://www.googleapis.com/drive/v3/files/{file_id}",
+                    method="DELETE",
+                    headers={"Authorization": f"Bearer {tok}"},
+                )
+                with urllib.request.urlopen(del_req, timeout=12):
+                    pass
+            except Exception:
+                pass
+            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "backupMissing": True}
+
         return {
             "ok": True,
             "backupMissing": False,
@@ -394,6 +420,7 @@ def sync_to_drive(
     content_json = json.dumps(
         {
             "version": 1,
+            "ownerUserId": uid,
             "updatedAt": now_ms,
             "threads": clean_threads,
             "memory": body.memory,

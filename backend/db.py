@@ -452,6 +452,48 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
     return None
 
 
+def get_user_account_epoch(email: str = "", user_id: str = "") -> dict:
+    """Return active account created_at_ms and latest deleted_at_ms for stale-backup detection."""
+    out = {"user_id": str(user_id or ""), "created_at_ms": 0, "latest_deleted_at_ms": 0}
+    if not is_db_configured() or (not email and not user_id):
+        return out
+    clean_email = (email or "").strip().lower()
+    try:
+        with get_db_conn() as conn:
+            if conn is None:
+                return out
+            with conn.cursor() as cur:
+                if user_id and _is_valid_uuid(user_id):
+                    cur.execute(
+                        "SELECT id::text, FLOOR(EXTRACT(EPOCH FROM created_at) * 1000)::bigint FROM public.users WHERE id = %s::uuid LIMIT 1;",
+                        (user_id,),
+                    )
+                    r = cur.fetchone()
+                    if r:
+                        out["user_id"] = str(r[0])
+                        out["created_at_ms"] = int(r[1] or 0)
+                elif clean_email:
+                    cur.execute(
+                        "SELECT id::text, FLOOR(EXTRACT(EPOCH FROM created_at) * 1000)::bigint FROM public.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
+                        (clean_email,),
+                    )
+                    r = cur.fetchone()
+                    if r:
+                        out["user_id"] = str(r[0])
+                        out["created_at_ms"] = int(r[1] or 0)
+                if clean_email:
+                    cur.execute(
+                        "SELECT COALESCE(FLOOR(EXTRACT(EPOCH FROM MAX(deleted_at)) * 1000)::bigint, 0) FROM public.deleted_users WHERE LOWER(email) = LOWER(%s);",
+                        (clean_email,),
+                    )
+                    dr = cur.fetchone()
+                    if dr:
+                        out["latest_deleted_at_ms"] = int(dr[0] or 0)
+    except Exception as exc:
+        logger.warning("get_user_account_epoch pg failed: %s", exc)
+    return out
+
+
 def mark_terms_accepted(
     user_id: str = "",
     email: str = "",

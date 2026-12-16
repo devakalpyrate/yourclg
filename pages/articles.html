@@ -910,14 +910,26 @@
             typeof BTECHX_INTERACTIVE_GUIDES !== "undefined"
               ? BTECHX_INTERACTIVE_GUIDES
               : [];
+          function withBtechxSource(rawUrl) {
+            try {
+              const u = new URL(rawUrl, window.location.origin);
+              if (!u.searchParams.has("from")) {
+                u.searchParams.set("from", "btechx");
+              }
+              return u.toString();
+            } catch (e) {
+              return rawUrl;
+            }
+          }
           guidesGridEl.innerHTML = guides
-            .map(
-              (item) => `
+            .map((item) => {
+              const guideUrl = withBtechxSource(item.url);
+              return `
             <div
               class="nb-article-card nb-guide-card"
               role="link"
               tabindex="0"
-              data-url="${item.url}"
+              data-url="${guideUrl}"
               title="${item.title}"
             >
               <div class="nb-article-overlay"></div>
@@ -932,9 +944,9 @@
                 </div>
                 <div class="nb-article-actions">
                   <a
-                    href="${item.url}"
+                    href="${guideUrl}"
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="noopener"
                     class="nb-article-arrow"
                     title="Open ${item.title}"
                     aria-label="Open ${item.title}"
@@ -944,8 +956,8 @@
                 </div>
               </div>
             </div>
-          `,
-            )
+          `;
+            })
             .join("");
         }
 
