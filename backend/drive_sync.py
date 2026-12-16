@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import secrets
@@ -138,11 +139,49 @@ def _get_valid_drive_token(
     return None
 
 
-def _find_backup_file_id(access_token: str) -> Optional[str]:
+def _backup_filename_for_user(uid: str) -> str:
+    """Return a unique per-user backup filename so multiple BTechX accounts never collide on one Drive."""
+    clean = str(uid or "").strip()
+    if not clean:
+        return _BACKUP_FILENAME
+    digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()[:16]
+    return f"btechx_xchat_backup_{digest}.json"
+
+
+def store_drive_tokens_for_user(
+    request: Request,
+    response: Optional[Response],
+    uid: str,
+    access_token: str,
+    refresh_token: str = "",
+    expires_in: int = 3500,
+) -> None:
+    """Persist Drive OAuth tokens in DB cache/Postgres and optionally set the Drive cookie."""
+    clean_uid = str(uid or "").strip()
+    if not (clean_uid and access_token):
+        return
+    prev = get_user_drive_tokens(clean_uid) or {}
+    effective_refresh = refresh_token or str(prev.get("refresh_token") or "")
+    payload = {
+        "uid": clean_uid,
+        "access_token": access_token,
+        "refresh_token": effective_refresh,
+        "drive_exp": time.time() + int(expires_in or 3500),
+    }
+    try:
+        save_user_drive_tokens(clean_uid, payload)
+    except Exception:
+        pass
+    _DRIVE_TOK_CACHE[clean_uid] = (time.time() + _DRIVE_TOK_CACHE_TTL_S, payload)
+    if response is not None:
+        _set_drive_cookie(response, request, payload)
+
+
+def _find_backup_file_id(access_token: str, filename: str = _BACKUP_FILENAME) -> Optional[str]:
     query = urlencode(
         {
             "spaces": "appDataFolder",
-            "q": f"name='{_BACKUP_FILENAME}' and trashed=false",
+            "q": f"name='{filename}' and trashed=false",
             "fields": "files(id,name,modifiedTime)",
             "pageSize": 1,
         }
@@ -179,7 +218,7 @@ def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = Non
                 access_token = str(refreshed["access_token"])
         if access_token:
             try:
-                file_id = _find_backup_file_id(access_token)
+                file_id = _find_backup_file_id(access_token, _backup_filename_for_user(user_id))
                 if file_id:
                     del_req = urllib.request.Request(
                         f"https://www.googleapis.com/drive/v3/files/{file_id}",
@@ -241,9 +280,8 @@ def connect_drive(
             "scope": _DRIVE_SCOPE,
             "state": state_token,
             "access_type": "offline",
-            "prompt": "consent",
+            "prompt": "select_account consent",
             "include_granted_scopes": "true",
-            "login_hint": str(user.get("email") or ""),
         }
     )
     return {"ok": True, "url": f"https://accounts.google.com/o/oauth2/v2/auth?{params}"}
@@ -341,8 +379,9 @@ def restore_from_drive(
     if not tok:
         raise HTTPException(status_code=401, detail="Google Drive is not connected.")
 
+    backup_name = _backup_filename_for_user(uid)
     try:
-        file_id = _find_backup_file_id(tok)
+        file_id = _find_backup_file_id(tok, backup_name)
         if not file_id:
             return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "backupMissing": True}
         dl_req = urllib.request.Request(
@@ -429,10 +468,11 @@ def sync_to_drive(
         ensure_ascii=False,
     )
 
+    backup_name = _backup_filename_for_user(uid)
     try:
-        file_id = _find_backup_file_id(tok)
+        file_id = _find_backup_file_id(tok, backup_name)
         boundary = f"btechx_{secrets.token_hex(8)}"
-        meta = {"name": _BACKUP_FILENAME}
+        meta = {"name": backup_name}
         if not file_id:
             meta["parents"] = ["appDataFolder"]
 

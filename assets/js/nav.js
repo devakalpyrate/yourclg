@@ -667,6 +667,8 @@ function getBTechXActiveUid() {
     !isAuthenticated() &&
     localStorage.getItem("btechx_guest") !== "1" &&
     localStorage.getItem("btechx_onboarded") !== "1" &&
+    lowerPath !== "/" &&
+    !lowerPath.endsWith("index.html") &&
     !lowerPath.endsWith("welcome.html") &&
     !lowerPath.endsWith("login.html") &&
     !lowerPath.endsWith("terms.html") &&

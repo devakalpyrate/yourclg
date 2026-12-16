@@ -892,10 +892,11 @@ def google_oauth_url(request: Request, response: Response, next: str = "", app: 
                 "client_id": GOOGLE_CLIENT_ID,
                 "redirect_uri": redirect_uri,
                 "response_type": "code",
-                "scope": "openid email profile",
+                "scope": "openid email profile https://www.googleapis.com/auth/drive.appdata",
                 "state": state_token,
-                "prompt": "select_account",
-                "access_type": "online",
+                "prompt": "select_account consent",
+                "access_type": "offline",
+                "include_granted_scopes": "true",
             }
         )
         return {"ok": True, "url": f"https://accounts.google.com/o/oauth2/v2/auth?{params}"}
@@ -971,6 +972,9 @@ def google_oauth_callback(
         with urllib.request.urlopen(token_req, timeout=8) as token_resp:
             token_data = json.loads(token_resp.read().decode("utf-8"))
         google_access = token_data.get("access_token", "")
+        google_refresh = str(token_data.get("refresh_token") or "")
+        google_expires_in = int(token_data.get("expires_in") or 3500)
+        google_scope = str(token_data.get("scope") or "")
         if not google_access:
             raise ValueError("Missing access token")
 
@@ -1067,6 +1071,13 @@ def google_oauth_callback(
     }
     session_token = _create_local_token(user_data)
     if is_app_flow:
+        if "drive" in google_scope:
+            try:
+                from backend.drive_sync import store_drive_tokens_for_user
+
+                store_drive_tokens_for_user(request, None, uid, google_access, google_refresh, google_expires_in)
+            except Exception:
+                pass
         deep_url = f"btechx://auth?token={quote(session_token, safe='')}"
         if safe_next:
             deep_url += f"&next={quote(safe_next, safe='')}"
@@ -1089,6 +1100,13 @@ def google_oauth_callback(
     resp = RedirectResponse(url=target_url, status_code=302)
     resp.delete_cookie(key="btechx_oauth_state", path="/")
     _set_auth_cookie(resp, session_token, user_data)
+    if "drive" in google_scope:
+        try:
+            from backend.drive_sync import store_drive_tokens_for_user
+
+            store_drive_tokens_for_user(request, resp, uid, google_access, google_refresh, google_expires_in)
+        except Exception:
+            pass
     _TOKEN_CACHE[hashlib.sha256(session_token.encode("utf-8")).hexdigest()] = (
         time.time() + _TOKEN_CACHE_TTL_S,
         user_data,
