@@ -3253,9 +3253,10 @@ html.btechx-authed .mobile-menu-panel a[href*="paper.html"] {
   display: none !important;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
   .navbar-links a[href*="paper.html"],
-  html.btechx-authed .navbar-links a[href*="paper.html"] {
+  html.btechx-authed .navbar-links a[href*="paper.html"],
+  .site-footer a[href*="paper.html"] {
     display: none !important;
   }
 }

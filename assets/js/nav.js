@@ -1084,9 +1084,21 @@ function getBTechXActiveUid() {
       }
     }
 
+    const isMobileOrApp =
+      Boolean(window.Capacitor) ||
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "") ||
+      (window.matchMedia && window.matchMedia("(max-width: 1024px), (hover: none) and (pointer: coarse)").matches);
+
     const mobilePanel = document.querySelector(".mobile-menu-panel");
     if (mobilePanel) {
       mobilePanel.querySelectorAll('a[href*="paper.html"]').forEach((el) => el.remove());
+    }
+    if (isMobileOrApp) {
+      document.querySelectorAll('a[href*="paper.html"]').forEach((el) => {
+        const li = el.closest("li");
+        if (li) li.remove();
+        else el.remove();
+      });
     }
     if (mobilePanel && !mobilePanel.querySelector(".mobile-auth-section")) {
       const termsHref = isSub ? "../terms.html" : "terms.html";
