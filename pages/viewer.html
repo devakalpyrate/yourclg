@@ -3161,7 +3161,8 @@
         if (fileParam && !idParam && window.history && window.history.replaceState) {
           try {
             const shortHex = btechxHexId(cleanPdfPath);
-            window.history.replaceState(null, "", "viewer.html?id=" + shortHex);
+            const baseV = window.location.pathname === "/v" ? "/v" : "viewer.html";
+            window.history.replaceState(null, "", `${baseV}?id=${shortHex}`);
           } catch (e) {}
         }
 

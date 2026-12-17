@@ -321,6 +321,11 @@ def serve_ai_context_docs(ai_doc: str):
     return FileResponse(BASE_DIR / "docs" / "ai" / f"{ai_doc}.txt")
 
 
+@app.get("/v")
+def serve_short_viewer():
+    return FileResponse(BASE_DIR / "pages" / "viewer.html")
+
+
 @app.get("/{page_name}.html")
 def serve_public_html_page(page_name: str):
     if page_name == "index":

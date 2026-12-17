@@ -104,6 +104,8 @@
   }
 
   function resolveDriveUrlForLink(link) {
+    const cachedUrl = (link.getAttribute("data-drive-url") || "").trim();
+    if (cachedUrl) return cachedUrl;
     const pdfId = (link.getAttribute("data-pdf-id") || "").trim();
     if (pdfId && externalIdMap.has(pdfId)) {
       return externalIdMap.get(pdfId);
@@ -222,7 +224,44 @@
       }
     });
 
+    function getLinkTitle(link) {
+      let title = "Document Viewer";
+      const subjectEl =
+        link.closest("tr")?.querySelector(".syl-subject-name") ||
+        link.closest(".module-block")?.querySelector("h3") ||
+        link.closest(".note-card")?.querySelector("h3");
+      if (subjectEl) {
+        title = subjectEl.innerText.trim();
+        if (
+          link.classList.contains("qna-btn") ||
+          link.innerText.includes("QNA")
+        ) {
+          title += " - Question Bank (QNA)";
+        }
+      }
+      return title;
+    }
+
+    function applyViewerHref(link) {
+      const href = (link.getAttribute("href") || "").trim();
+      if (!href || isNormalPageNav(href) || href.startsWith("/v?")) return;
+      const driveUrl = resolveDriveUrlForLink(link);
+      if (!driveUrl) return;
+      link.setAttribute("data-drive-url", driveUrl);
+      const title = getLinkTitle(link);
+      link.setAttribute(
+        "href",
+        `/v?file=${encodeURIComponent(driveUrl)}&title=${encodeURIComponent(title)}`,
+      );
+    }
+
+    linksReadyPromise.then(() => {
+      pdfLinks.forEach(applyViewerHref);
+    });
+
     pdfLinks.forEach((link) => {
+      link.addEventListener("contextmenu", () => applyViewerHref(link));
+      link.addEventListener("auxclick", () => applyViewerHref(link));
       link.addEventListener("click", async (e) => {
         const href = (link.getAttribute("href") || "").trim();
         if (isNormalPageNav(href)) return;
@@ -248,20 +287,7 @@
         );
         const elemId = parentBlock && parentBlock.id ? parentBlock.id : "";
 
-        let title = "Document Viewer";
-        const subjectEl =
-          link.closest("tr")?.querySelector(".syl-subject-name") ||
-          link.closest(".module-block")?.querySelector("h3") ||
-          link.closest(".note-card")?.querySelector("h3");
-        if (subjectEl) {
-          title = subjectEl.innerText.trim();
-          if (
-            link.classList.contains("qna-btn") ||
-            link.innerText.includes("QNA")
-          ) {
-            title += " - Question Bank (QNA)";
-          }
-        }
+        const title = getLinkTitle(link);
 
         const currentPath = window.location.pathname;
         const isSubfolder =
