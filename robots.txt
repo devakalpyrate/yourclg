@@ -5,6 +5,7 @@ Allow: /forgemini.txt
 Allow: /forclaude.txt
 Allow: /forsarvam.txt
 Allow: /forchatgpt.txt
+Allow: /forprometheus.txt
 Allow: /btechxmap.xml
 Disallow: /api/
 Disallow: /backend/

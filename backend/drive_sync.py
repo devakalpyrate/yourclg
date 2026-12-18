@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import os
 import secrets
 import time
@@ -23,6 +24,7 @@ from backend.db import get_user_account_epoch, get_user_drive_tokens, save_user_
 from backend.rate_limit import is_rate_limited
 
 router = APIRouter(prefix="/api/xchat/drive", tags=["xchat-drive"])
+logger = logging.getLogger("btechx.drive")
 
 _DRIVE_COOKIE = "btechx_drive_token"
 _BACKUP_FILENAME = "btechx_xchat_backup.json"
@@ -228,15 +230,120 @@ def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = Non
                     with urllib.request.urlopen(del_req, timeout=12):
                         pass
                 deleted_remote = True
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("delete_drive_backup_for_user remote delete failed: %s", exc)
 
     _DRIVE_TOK_CACHE.pop(str(user_id), None)
     try:
         save_user_drive_tokens(str(user_id), None)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("delete_drive_backup_for_user clear DB tokens failed: %s", exc)
     return deleted_remote
+
+
+def save_drive_backup_for_user(
+    uid: str,
+    threads: list,
+    memory: str = "",
+    deleted_ids: Optional[list] = None,
+    drive_cookie: Optional[str] = None,
+    pending_thread_id: str = "",
+    pending_started_at: int = 0,
+) -> bool:
+    """Upload XChat backup to Google Drive from backend (usable in background tasks)."""
+    clean_uid = str(uid or "").strip()
+    if not clean_uid:
+        return False
+    data = None
+    if drive_cookie:
+        parsed = _verify_local_token(drive_cookie)
+        if parsed and str(parsed.get("uid", "")) == clean_uid:
+            data = parsed
+    if not data:
+        cached = _DRIVE_TOK_CACHE.get(clean_uid)
+        if cached and time.time() < cached[0] and cached[1]:
+            data = cached[1]
+        else:
+            data = get_user_drive_tokens(clean_uid)
+    if not data:
+        return False
+
+    access_token = str(data.get("access_token") or "")
+    refresh_token = str(data.get("refresh_token") or "")
+    expires_at = float(data.get("drive_exp") or 0)
+    if not (access_token and time.time() < expires_at - 60):
+        if not refresh_token:
+            return False
+        refreshed = _refresh_google_access_token(refresh_token)
+        if not refreshed or not refreshed.get("access_token"):
+            return False
+        access_token = str(refreshed["access_token"])
+        updated_payload = {
+            "uid": clean_uid,
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "drive_exp": time.time() + int(refreshed.get("expires_in", 3500)),
+        }
+        try:
+            save_user_drive_tokens(clean_uid, updated_payload)
+        except Exception:
+            pass
+        _DRIVE_TOK_CACHE[clean_uid] = (time.time() + _DRIVE_TOK_CACHE_TTL_S, updated_payload)
+
+    now_ms = int(time.time() * 1000)
+    deleted_set = {str(x) for x in (deleted_ids or []) if x}
+    clean_threads = [
+        t for t in (threads or []) if isinstance(t, dict) and str(t.get("id") or "") not in deleted_set
+    ][:40]
+    content_json = json.dumps(
+        {
+            "version": 1,
+            "ownerUserId": clean_uid,
+            "updatedAt": now_ms,
+            "pendingThreadId": str(pending_thread_id or ""),
+            "pendingStartedAt": int(pending_started_at or 0),
+            "threads": clean_threads,
+            "memory": str(memory or "")[:1500],
+            "deleted_ids": list(deleted_set)[:200],
+        },
+        ensure_ascii=False,
+    )
+    backup_name = _backup_filename_for_user(clean_uid)
+    try:
+        file_id = _find_backup_file_id(access_token, backup_name)
+        boundary = f"btechx_{secrets.token_hex(8)}"
+        meta = {"name": backup_name}
+        if not file_id:
+            meta["parents"] = ["appDataFolder"]
+        multipart_body = (
+            f"--{boundary}\r\n"
+            f"Content-Type: application/json; charset=UTF-8\r\n\r\n"
+            f"{json.dumps(meta)}\r\n"
+            f"--{boundary}\r\n"
+            f"Content-Type: application/json; charset=UTF-8\r\n\r\n"
+            f"{content_json}\r\n"
+            f"--{boundary}--"
+        ).encode("utf-8")
+        if file_id:
+            upload_url = f"https://www.googleapis.com/upload/drive/v3/files/{file_id}?uploadType=multipart"
+            method = "PATCH"
+        else:
+            upload_url = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart"
+            method = "POST"
+        up_req = urllib.request.Request(
+            upload_url,
+            data=multipart_body,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": f"multipart/related; boundary={boundary}",
+            },
+        )
+        with urllib.request.urlopen(up_req, timeout=15):
+            return True
+    except Exception as exc:
+        logger.warning("save_drive_backup_for_user failed: %s", exc)
+        return False
 
 
 @router.get("/connect")
@@ -420,6 +527,8 @@ def restore_from_drive(
             "ok": True,
             "backupMissing": False,
             "fileId": file_id,
+            "pendingThreadId": str(backup.get("pendingThreadId") or ""),
+            "pendingStartedAt": int(backup.get("pendingStartedAt") or 0),
             "threads": backup.get("threads") or [],
             "memory": str(backup.get("memory") or ""),
             "updatedAt": backup.get("updatedAt") or 0,

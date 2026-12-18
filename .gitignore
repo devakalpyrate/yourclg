@@ -1,7 +1,8 @@
 Newdesine/
-*.lnk
-drive-download-*.zip
+Subjects.zip
+*.zip
 *drive-download*/
+*.lnk
 *.pdf
 
 # Explicitly track Question Bank data & papers

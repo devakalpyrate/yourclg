@@ -94,6 +94,19 @@
     })
     .catch(() => {});
 
+  function getDocHexId(str) {
+    if (window.BTechXUtils && typeof window.BTechXUtils.hexId === "function") {
+      return window.BTechXUtils.hexId(str);
+    }
+    let h = 0x811c9dc5;
+    const s = String(str || "").trim();
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(16).padStart(8, "0");
+  }
+
   function isNormalPageNav(href) {
     return (
       href.endsWith(".html") ||
@@ -295,16 +308,6 @@
           currentPath.includes("/2ndYearSub/");
         const viewerBase = isSubfolder ? "../viewer.html" : "viewer.html";
         const returnUrl = window.location.href;
-
-        function getDocHexId(str) {
-          let h = 0x811c9dc5;
-          const s = String(str || "").trim();
-          for (let i = 0; i < s.length; i++) {
-            h ^= s.charCodeAt(i);
-            h = Math.imul(h, 0x01000193) >>> 0;
-          }
-          return h.toString(16).padStart(8, "0");
-        }
 
         const hexId = getDocHexId(driveUrl);
 

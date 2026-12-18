@@ -1,0 +1,108 @@
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+from typing import Optional
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+from backend.config import DATA_ENCRYPTION_KEY, LOCAL_AUTH_SECRET
+
+
+def _get_aes256_key() -> bytes:
+    """Return a 32-byte AES-256 key from DATA_ENCRYPTION_KEY (with dev fallback)."""
+    raw = DATA_ENCRYPTION_KEY
+    if raw:
+        if len(raw) == 64:
+            try:
+                return bytes.fromhex(raw)
+            except ValueError:
+                pass
+        try:
+            decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+            if len(decoded) == 32:
+                return decoded
+        except Exception:
+            pass
+    seed = raw or LOCAL_AUTH_SECRET
+    return hashlib.sha256(seed.encode("utf-8")).digest()
+
+
+def encrypt_phone(phone: str) -> str:
+    """Encrypt a phone number using AES-256-GCM with a random 96-bit nonce."""
+    clean = (phone or "").strip()[:20]
+    if not clean:
+        return ""
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(_get_aes256_key()).encrypt(nonce, clean.encode("utf-8"), None)
+    return "aes256gcm." + base64.urlsafe_b64encode(nonce + ct).decode("ascii")
+
+
+def decrypt_phone(stored: str) -> str:
+    """Decrypt an AES-256-GCM encrypted phone number (passes through legacy plain text)."""
+    val = (stored or "").strip()
+    if not val:
+        return ""
+    if not val.startswith("aes256gcm."):
+        return val
+    try:
+        blob = base64.urlsafe_b64decode(val[len("aes256gcm.") :].encode("ascii"))
+        if len(blob) <= 12:
+            return ""
+        nonce, ct = blob[:12], blob[12:]
+        return AESGCM(_get_aes256_key()).decrypt(nonce, ct, None).decode("utf-8")
+    except Exception:
+        return ""
+
+
+def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:
+    enc_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":enc:" + nonce).digest()
+    mac_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":mac:" + nonce).digest()
+    return enc_key, mac_key
+
+
+def encrypt_payload(data: dict) -> str:
+    """Encrypt a JSON-serializable dict using authenticated stream encryption."""
+    raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    nonce = secrets.token_bytes(16)
+    enc_key, mac_key = _derive_enc_keys(nonce)
+    stream = bytearray()
+    counter = 0
+    while len(stream) < len(raw):
+        stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
+        counter += 1
+    cipher = bytes(b ^ stream[i] for i, b in enumerate(raw))
+    b64_nonce = base64.urlsafe_b64encode(nonce).decode("ascii")
+    b64_cipher = base64.urlsafe_b64encode(cipher).decode("ascii")
+    tag = hmac.new(mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256).hexdigest()
+    return f"v1.{b64_nonce}.{b64_cipher}.{tag}"
+
+
+def decrypt_payload(token: str) -> Optional[dict]:
+    """Verify HMAC tag and decrypt an authenticated payload."""
+    if not token or not token.startswith("v1."):
+        return None
+    parts = token.split(".")
+    if len(parts) != 4:
+        return None
+    _, b64_nonce, b64_cipher, tag = parts
+    try:
+        nonce = base64.urlsafe_b64decode(b64_nonce.encode("ascii"))
+        cipher = base64.urlsafe_b64decode(b64_cipher.encode("ascii"))
+        enc_key, mac_key = _derive_enc_keys(nonce)
+        expected_tag = hmac.new(
+            mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected_tag, tag):
+            return None
+        stream = bytearray()
+        counter = 0
+        while len(stream) < len(cipher):
+            stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
+            counter += 1
+        raw = bytes(b ^ stream[i] for i, b in enumerate(cipher))
+        parsed = json.loads(raw.decode("utf-8"))
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None

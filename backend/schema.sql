@@ -1,14 +1,5 @@
--- BTechX Clean 2-Table PostgreSQL Schema
--- Drops legacy tables and keeps only: public.users & public.deleted_users
-
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-DROP FUNCTION IF EXISTS public.handle_new_user();
-DROP TABLE IF EXISTS public.auth_activity_logs CASCADE;
-DROP TABLE IF EXISTS public.user_bookmarks CASCADE;
-DROP TABLE IF EXISTS public.user_preferences CASCADE;
-DROP TABLE IF EXISTS public.profiles CASCADE;
-DROP TABLE IF EXISTS public.deleted_users CASCADE;
-DROP TABLE IF EXISTS public.users CASCADE;
+-- BTechX PostgreSQL Schema (Idempotent — matches backend/core/database.py)
+-- Tables: public.users, public.deleted_users, public.user_xchat_state
 
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -23,11 +14,21 @@ CREATE TABLE IF NOT EXISTS public.users (
     terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
     terms_accepted_at TIMESTAMPTZ,
     encrypted_prefs TEXT NOT NULL DEFAULT '',
+    last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS college_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS course TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
+ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
+CREATE UNIQUE INDEX IF NOT EXISTS uidx_users_lower_email ON public.users (LOWER(email));
 
 CREATE TABLE IF NOT EXISTS public.deleted_users (
     id BIGSERIAL PRIMARY KEY,
@@ -38,12 +39,23 @@ CREATE TABLE IF NOT EXISTS public.deleted_users (
     year SMALLINT NOT NULL DEFAULT 1,
     reason TEXT NOT NULL DEFAULT '',
     encrypted_snapshot TEXT NOT NULL DEFAULT '',
-    deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days')
 );
 
+ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
 CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users (original_user_id);
+CREATE INDEX IF NOT EXISTS idx_deleted_users_purge_at ON public.deleted_users (purge_at);
 
--- Enable Row Level Security (accessed securely by backend)
+CREATE TABLE IF NOT EXISTS public.user_xchat_state (
+    user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+    xchat_msg_count INTEGER NOT NULL DEFAULT 0,
+    xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+    encrypted_drive_token TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_xchat_state ENABLE ROW LEVEL SECURITY;

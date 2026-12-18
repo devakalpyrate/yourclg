@@ -1,92 +1,30 @@
-import base64
-import hashlib
-import hmac
-import json
 import logging
-import os
-import secrets
 import time
-import uuid
-import urllib.error
-import urllib.request
-from contextlib import contextmanager
 from typing import Optional
 from urllib.parse import quote
-import psycopg2
 from psycopg2.extras import RealDictCursor
-from psycopg2.pool import ThreadedConnectionPool
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
-from backend.config import DATA_ENCRYPTION_KEY, LOCAL_AUTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, is_supabase_configured
+from backend.core.crypto import (
+    decrypt_payload,
+    decrypt_phone,
+    encrypt_payload,
+    encrypt_phone,
+)
+from backend.core.database import (
+    _ensure_two_table_schema,
+    _is_pg_configured,
+    _is_rest_configured,
+    _is_valid_uuid,
+    _rest_request,
+    get_db_conn,
+    get_db_tables,
+    is_db_configured,
+)
 
 logger = logging.getLogger("btechx.db")
 
-
-def _is_valid_uuid(val: str) -> bool:
-    try:
-        uuid.UUID(str(val).strip())
-        return True
-    except Exception:
-        return False
-
-_POOL: Optional[ThreadedConnectionPool] = None
-_PG_FAIL_UNTIL: float = 0.0
-_SCHEMA_VERIFIED = False
 _PREFS_CACHE: dict[str, tuple[float, dict]] = {}
 _PREFS_CACHE_TTL_S = 60.0
-
-
-def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:
-    enc_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":enc:" + nonce).digest()
-    mac_key = hashlib.sha256(LOCAL_AUTH_SECRET.encode("utf-8") + b":mac:" + nonce).digest()
-    return enc_key, mac_key
-
-
-def _get_aes256_key() -> bytes:
-    """Return a 32-byte AES-256 key from DATA_ENCRYPTION_KEY (with dev fallback)."""
-    raw = DATA_ENCRYPTION_KEY
-    if raw:
-        if len(raw) == 64:
-            try:
-                return bytes.fromhex(raw)
-            except ValueError:
-                pass
-        try:
-            decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
-            if len(decoded) == 32:
-                return decoded
-        except Exception:
-            pass
-    seed = raw or LOCAL_AUTH_SECRET
-    return hashlib.sha256(seed.encode("utf-8")).digest()
-
-
-def encrypt_phone(phone: str) -> str:
-    """Encrypt a phone number using AES-256-GCM with a random 96-bit nonce."""
-    clean = (phone or "").strip()[:20]
-    if not clean:
-        return ""
-    nonce = secrets.token_bytes(12)
-    ct = AESGCM(_get_aes256_key()).encrypt(nonce, clean.encode("utf-8"), None)
-    return "aes256gcm." + base64.urlsafe_b64encode(nonce + ct).decode("ascii")
-
-
-def decrypt_phone(stored: str) -> str:
-    """Decrypt an AES-256-GCM encrypted phone number (passes through legacy plain text)."""
-    val = (stored or "").strip()
-    if not val:
-        return ""
-    if not val.startswith("aes256gcm."):
-        return val
-    try:
-        blob = base64.urlsafe_b64decode(val[len("aes256gcm.") :].encode("ascii"))
-        if len(blob) <= 12:
-            return ""
-        nonce, ct = blob[:12], blob[12:]
-        return AESGCM(_get_aes256_key()).decrypt(nonce, ct, None).decode("utf-8")
-    except Exception:
-        return ""
 
 
 def _decode_user_row(row: Optional[dict]) -> Optional[dict]:
@@ -95,234 +33,6 @@ def _decode_user_row(row: Optional[dict]) -> Optional[dict]:
     out = dict(row)
     out["phone"] = decrypt_phone(str(out.get("phone") or ""))
     return out
-
-
-def encrypt_payload(data: dict) -> str:
-    """Encrypt a JSON-serializable dict using authenticated stream encryption."""
-    raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    nonce = secrets.token_bytes(16)
-    enc_key, mac_key = _derive_enc_keys(nonce)
-    stream = bytearray()
-    counter = 0
-    while len(stream) < len(raw):
-        stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
-        counter += 1
-    cipher = bytes(b ^ stream[i] for i, b in enumerate(raw))
-    b64_nonce = base64.urlsafe_b64encode(nonce).decode("ascii")
-    b64_cipher = base64.urlsafe_b64encode(cipher).decode("ascii")
-    tag = hmac.new(mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256).hexdigest()
-    return f"v1.{b64_nonce}.{b64_cipher}.{tag}"
-
-
-def decrypt_payload(token: str) -> Optional[dict]:
-    """Verify HMAC tag and decrypt an authenticated payload."""
-    if not token or not token.startswith("v1."):
-        return None
-    parts = token.split(".")
-    if len(parts) != 4:
-        return None
-    _, b64_nonce, b64_cipher, tag = parts
-    try:
-        nonce = base64.urlsafe_b64decode(b64_nonce.encode("ascii"))
-        cipher = base64.urlsafe_b64decode(b64_cipher.encode("ascii"))
-        enc_key, mac_key = _derive_enc_keys(nonce)
-        expected_tag = hmac.new(
-            mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected_tag, tag):
-            return None
-        stream = bytearray()
-        counter = 0
-        while len(stream) < len(cipher):
-            stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
-            counter += 1
-        raw = bytes(b ^ stream[i] for i, b in enumerate(cipher))
-        parsed = json.loads(raw.decode("utf-8"))
-        return parsed if isinstance(parsed, dict) else None
-    except Exception:
-        return None
-
-
-def _get_db_url() -> str:
-    return (os.getenv("SUPABASE_DB_URL", "") or os.getenv("DATABASE_URL", "")).strip()
-
-
-def _get_db_host() -> str:
-    ref = SUPABASE_URL.replace("https://", "").replace("http://", "").split(".")[0].strip()
-    return f"db.{ref}.supabase.co" if ref else ""
-
-
-def is_db_configured() -> bool:
-    if _get_db_url():
-        return True
-    pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
-    if is_supabase_configured() and pw and _get_db_host():
-        return True
-    return bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
-
-
-def _is_pg_configured() -> bool:
-    if _get_db_url():
-        return True
-    # Vercel serverless is IPv4-only; db.<ref>.supabase.co is IPv6-only.
-    # If REST service role is available on Vercel without a pooler URL, skip 5s IPv6 timeout.
-    if os.getenv("VERCEL") and _is_rest_configured():
-        return False
-    pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
-    return bool(is_supabase_configured() and pw and _get_db_host())
-
-
-def _is_rest_configured() -> bool:
-    return bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
-
-
-def _rest_request(
-    method: str,
-    path: str,
-    payload: Optional[dict] = None,
-    prefer: str = "",
-):
-    if not _is_rest_configured():
-        return None
-    url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{path.lstrip('/')}"
-    headers = {
-        "apikey": SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-        "Content-Type": "application/json",
-    }
-    if prefer:
-        headers["Prefer"] = prefer
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(req, timeout=6) as resp:
-        raw = resp.read().decode("utf-8")
-        return json.loads(raw) if raw else None
-
-
-def _get_pool() -> Optional[ThreadedConnectionPool]:
-    global _POOL
-    if not _is_pg_configured():
-        return None
-    if _POOL is None:
-        dsn = _get_db_url()
-        if dsn:
-            _POOL = ThreadedConnectionPool(
-                0,
-                5,
-                dsn=dsn,
-                sslmode="require",
-                connect_timeout=5,
-            )
-        else:
-            pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
-            _POOL = ThreadedConnectionPool(
-                0,
-                5,
-                host=_get_db_host(),
-                port=5432,
-                dbname="postgres",
-                user="postgres",
-                password=pw,
-                sslmode="require",
-                connect_timeout=5,
-            )
-    return _POOL
-
-
-@contextmanager
-def get_db_conn():
-    global _PG_FAIL_UNTIL
-    if time.time() < _PG_FAIL_UNTIL:
-        yield None
-        return
-    pool = _get_pool()
-    if pool is None:
-        yield None
-        return
-    try:
-        conn = pool.getconn()
-        if conn.closed:
-            pool.putconn(conn, close=True)
-            conn = pool.getconn()
-    except Exception:
-        _PG_FAIL_UNTIL = time.time() + 30.0
-        raise
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        try:
-            conn.rollback()
-        except Exception:
-            pass
-        raise
-    finally:
-        try:
-            pool.putconn(conn)
-        except Exception:
-            pass
-
-
-def _ensure_two_table_schema(cur) -> None:
-    global _SCHEMA_VERIFIED
-    if _SCHEMA_VERIFIED:
-        return
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS public.users (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            name TEXT NOT NULL DEFAULT '',
-            email TEXT NOT NULL UNIQUE,
-            phone TEXT NOT NULL DEFAULT '',
-            college_name TEXT NOT NULL DEFAULT '',
-            course TEXT NOT NULL DEFAULT '',
-            branch TEXT NOT NULL DEFAULT '',
-            google_login BOOLEAN NOT NULL DEFAULT FALSE,
-            year SMALLINT DEFAULT NULL CHECK (year IS NULL OR year BETWEEN 1 AND 4),
-            terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
-            terms_accepted_at TIMESTAMPTZ,
-            encrypted_prefs TEXT NOT NULL DEFAULT '',
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
-        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS college_name TEXT NOT NULL DEFAULT '';
-        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS course TEXT NOT NULL DEFAULT '';
-        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
-        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-        ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
-        ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
-        CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
-        CREATE UNIQUE INDEX IF NOT EXISTS uidx_users_lower_email ON public.users (LOWER(email));
-        CREATE TABLE IF NOT EXISTS public.deleted_users (
-            id BIGSERIAL PRIMARY KEY,
-            original_user_id TEXT NOT NULL,
-            name TEXT NOT NULL DEFAULT '',
-            email TEXT NOT NULL,
-            google_login BOOLEAN NOT NULL DEFAULT FALSE,
-            year SMALLINT NOT NULL DEFAULT 1,
-            reason TEXT NOT NULL DEFAULT '',
-            encrypted_snapshot TEXT NOT NULL DEFAULT '',
-            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days')
-        );
-        ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
-        CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
-        CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users (original_user_id);
-        CREATE INDEX IF NOT EXISTS idx_deleted_users_purge_at ON public.deleted_users (purge_at);
-        ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
-        ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
-        CREATE TABLE IF NOT EXISTS public.user_xchat_state (
-            user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
-            xchat_msg_count INTEGER NOT NULL DEFAULT 0,
-            xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
-            encrypted_drive_token TEXT NOT NULL DEFAULT '',
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        ALTER TABLE public.user_xchat_state ENABLE ROW LEVEL SECURITY;
-        """
-    )
-    _SCHEMA_VERIFIED = True
 
 
 def upsert_user_on_login(
@@ -449,6 +159,41 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                     return _decode_user_row(rows[0])
         except Exception as exc:
             logger.warning("get_profile_auth_info rest failed: %s", exc)
+    return None
+
+
+def check_user_exists(email: str = "", user_id: str = "") -> Optional[bool]:
+    """Return True if user exists in DB, False if confirmed missing, or None on DB error."""
+    if not is_db_configured() or (not email and not user_id):
+        return None
+    clean_email = (email or "").strip().lower()
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    if user_id and _is_valid_uuid(user_id):
+                        cur.execute("SELECT 1 FROM public.users WHERE id = %s::uuid LIMIT 1;", (user_id,))
+                        if cur.fetchone():
+                            return True
+                    if clean_email:
+                        cur.execute("SELECT 1 FROM public.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;", (clean_email,))
+                        if cur.fetchone():
+                            return True
+                    return False
+    except Exception as exc:
+        logger.warning("check_user_exists pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            if user_id and _is_valid_uuid(user_id):
+                rows = _rest_request("GET", f"users?select=id&id=eq.{quote(str(user_id), safe='')}&limit=1")
+                if isinstance(rows, list):
+                    return len(rows) > 0
+            if clean_email:
+                rows = _rest_request("GET", f"users?select=id&email=ilike.{quote(clean_email, safe='')}&limit=1")
+                if isinstance(rows, list):
+                    return len(rows) > 0
+        except Exception as exc:
+            logger.warning("check_user_exists rest failed: %s", exc)
     return None
 
 
@@ -865,27 +610,6 @@ def archive_deleted_user(
         return True
     except Exception:
         return False
-
-
-def get_db_tables() -> list[str]:
-    if not is_db_configured():
-        return []
-    try:
-        with get_db_conn() as conn:
-            if conn is not None:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
-                    )
-                    return [str(r[0]) for r in cur.fetchall()]
-    except Exception as exc:
-        logger.warning("get_db_tables pg failed: %s", exc)
-    return []
-
-
-def _is_valid_uuid(val: str) -> bool:
-    import re as _re
-    return bool(_re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", str(val or "").strip()))
 
 
 def get_user_xchat_quota(user_id: str) -> Optional[tuple[float, int]]:

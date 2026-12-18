@@ -25,6 +25,7 @@
     />
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
     <link rel="stylesheet" href="styles.css?v=25.2" />
     <style>
       html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
@@ -721,6 +722,76 @@
         overflow-y: hidden;
         padding: 8px 4px;
         margin: 8px 0;
+      }
+
+      .xchat-viz-card {
+        margin: 8px 0;
+        max-width: 540px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        background: rgba(14, 15, 20, 0.92);
+        overflow: hidden;
+      }
+      .xchat-viz-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 11px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #d4d4d8;
+      }
+      .xchat-viz-body {
+        padding: 10px;
+        overflow-x: auto;
+      }
+      .xchat-viz-body svg {
+        display: block;
+        max-width: 100%;
+        max-height: 360px;
+        height: auto;
+        margin: 0 auto;
+      }
+      .xchat-flowchart-wrap {
+        margin: 12px auto;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow-x: auto;
+      }
+      .xchat-flowchart-wrap svg {
+        display: block;
+        max-width: 100%;
+        max-height: 360px;
+        height: auto;
+        margin: 0 auto;
+      }
+      .xchat-pie-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .xchat-pie-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.82rem;
+        color: #e4e4e7;
+      }
+      .xchat-pie-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .xchat-pie-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex-shrink: 0;
       }
 
       .xchat-hr {
@@ -1639,6 +1710,9 @@
               await syncToDriveNow();
               window.history.replaceState(null, "", activeThreadId ? "/xchat.html/c" + activeThreadId : "/xchat.html");
             }
+            if (typeof window.__btechxCheckPendingJob === "function") {
+              window.__btechxCheckPendingJob();
+            }
           } catch (e) {
             restoringDriveChats = false;
           }
@@ -1700,6 +1774,357 @@
               throwOnError: false,
             });
           } catch (e) {}
+          renderVisuals(el);
+        }
+
+        const VIZ_PALETTE = ["#60a5fa", "#34d399", "#f59e0b", "#f472b6", "#a78bfa", "#38bdf8", "#fb7185", "#4ade80"];
+
+        function renderBarChartSvg(cfg) {
+          const labels = Array.isArray(cfg.labels) ? cfg.labels.map(String) : [];
+          const values = Array.isArray(cfg.values) ? cfg.values.map((v) => Math.max(0, Number(v) || 0)) : [];
+          if (!labels.length || labels.length !== values.length) return "";
+          const xName = String(cfg.xLabel || cfg.x_label || cfg.xAxis || "").trim();
+          const yName = String(cfg.yLabel || cfg.y_label || cfg.yAxis || "").trim();
+          const w = 420, h = xName ? 215 : 190;
+          const padL = yName ? 52 : 38, padR = 14, padT = 16, padB = xName ? 50 : 36;
+          const plotW = w - padL - padR, plotH = h - padT - padB;
+          const maxV = Math.max(1, ...values);
+          const step = plotW / labels.length;
+          const barW = Math.min(44, Math.max(14, step * 0.56));
+          let grid = "";
+          for (let i = 0; i <= 4; i++) {
+            const y = padT + (plotH * i) / 4;
+            const val = Math.round(maxV * (1 - i / 4));
+            grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" />`;
+            grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#a1a1aa" font-size="10">${val}</text>`;
+          }
+          let bars = "";
+          labels.forEach((lbl, idx) => {
+            const v = values[idx];
+            const bh = (v / maxV) * plotH;
+            const x = padL + idx * step + (step - barW) / 2;
+            const y = padT + plotH - bh;
+            const color = VIZ_PALETTE[idx % VIZ_PALETTE.length];
+            const shortLbl = lbl.length > 10 ? lbl.slice(0, 9) + "…" : lbl;
+            bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${color}" />`;
+            bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(12, y - 5).toFixed(1)}" text-anchor="middle" fill="#f4f4f6" font-size="10" font-weight="600">${v}</text>`;
+            bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" fill="#d4d4d8" font-size="10">${escapeHtml(shortLbl)}</text>`;
+          });
+          let axes = "";
+          if (xName) {
+            axes += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#a1a1aa" font-size="11" font-weight="600">${escapeHtml(xName)}</text>`;
+          }
+          if (yName) {
+            const ym = (padT + plotH / 2).toFixed(1);
+            axes += `<text x="14" y="${ym}" text-anchor="middle" fill="#a1a1aa" font-size="11" font-weight="600" transform="rotate(-90 14 ${ym})">${escapeHtml(yName)}</text>`;
+          }
+          return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escapeHtml(cfg.title || "Bar Graph")}">${grid}${bars}${axes}</svg>`;
+        }
+
+        function renderCircleChartHtml(cfg) {
+          const labels = Array.isArray(cfg.labels) ? cfg.labels.map(String) : [];
+          const values = Array.isArray(cfg.values) ? cfg.values.map((v) => Math.max(0, Number(v) || 0)) : [];
+          const total = values.reduce((a, b) => a + b, 0);
+          if (!labels.length || labels.length !== values.length || total <= 0) return "";
+          const cx = 75, cy = 75, r = 56, innerR = 30;
+          let angle = -Math.PI / 2;
+          let paths = "";
+          let legend = "";
+          labels.forEach((lbl, idx) => {
+            const v = values[idx];
+            const slice = (v / total) * Math.PI * 2;
+            const color = VIZ_PALETTE[idx % VIZ_PALETTE.length];
+            if (v > 0) {
+              if (slice >= Math.PI * 1.999) {
+                paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" />`;
+              } else {
+                const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+                const x2 = cx + r * Math.cos(angle + slice), y2 = cy + r * Math.sin(angle + slice);
+                const large = slice > Math.PI ? 1 : 0;
+                paths += `<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${color}" stroke="#0e0f14" stroke-width="1.5" />`;
+              }
+            }
+            angle += slice;
+            const pct = ((v / total) * 100).toFixed(1).replace(/\.0$/, "");
+            legend += `<div class="xchat-pie-item"><span class="xchat-pie-dot" style="background:${color}"></span><span>${escapeHtml(lbl)}: <strong>${v}</strong> (${pct}%)</span></div>`;
+          });
+          paths += `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="#0e0f14" />`;
+          paths += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#f4f4f6" font-size="12" font-weight="700">${total}</text>`;
+          const svg = `<svg viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="${escapeHtml(cfg.title || "Circle Graph")}">${paths}</svg>`;
+          return `<div class="xchat-pie-wrap">${svg}<div class="xchat-pie-legend">${legend}</div></div>`;
+        }
+
+        function renderFallbackFlowchartSvg(src) {
+          const lines = String(src || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("%%"));
+          if (!lines.length) return "";
+          const isLR = /\b(LR|RL)\b/i.test(lines[0]);
+          const nodes = new Map();
+          const edges = [];
+
+          function parseNodeToken(tok) {
+            const t = tok.trim();
+            if (!t) return null;
+            let m = t.match(/^([A-Za-z0-9_.-]+)\s*\(\(([\s\S]+)\)\)$/);
+            if (m) return { id: m[1], label: m[2].trim(), shape: "circle" };
+            m = t.match(/^([A-Za-z0-9_.-]+)\s*\(([\s\S]+)\)$/);
+            if (m) return { id: m[1], label: m[2].trim(), shape: "round" };
+            m = t.match(/^([A-Za-z0-9_.-]+)\s*\{([\s\S]+)\}$/);
+            if (m) return { id: m[1], label: m[2].trim(), shape: "diamond" };
+            m = t.match(/^([A-Za-z0-9_.-]+)\s*\[([\s\S]+)\]$/);
+            if (m) return { id: m[1], label: m[2].trim(), shape: "rect" };
+            m = t.match(/^([A-Za-z0-9_.-]+)$/);
+            if (m) return { id: m[1], label: m[1], shape: "rect" };
+            return null;
+          }
+
+          function upsertNode(info) {
+            if (!info) return null;
+            const prev = nodes.get(info.id);
+            if (!prev || (prev.label === prev.id && info.label !== info.id)) {
+              nodes.set(info.id, info);
+            }
+            return info.id;
+          }
+
+          for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].replace(/;+\s*$/, "");
+            if (/^(subgraph|end|style|classDef|class|linkStyle|direction)\b/i.test(line)) continue;
+            // Match: LEFT -- label --> RIGHT  OR  LEFT -->|label| RIGHT  OR  LEFT --> RIGHT
+            let m = line.match(/^(.+?)\s*--\s*([^-][^>]*?)\s*-->\s*(.+)$/);
+            let edgeLabel = "";
+            let leftRaw = "", rightRaw = "";
+            if (m) {
+              leftRaw = m[1]; edgeLabel = m[2].trim(); rightRaw = m[3];
+            } else if ((m = line.match(/^(.+?)\s*-+>\s*\|([^|]+)\|\s*(.+)$/))) {
+              leftRaw = m[1]; edgeLabel = m[2].trim(); rightRaw = m[3];
+            } else if ((m = line.match(/^(.+?)\s*(?:-->|==>|-.->|---)\s*(.+)$/))) {
+              leftRaw = m[1]; rightRaw = m[2];
+            } else {
+              const solo = parseNodeToken(line);
+              if (solo) upsertNode(solo);
+              continue;
+            }
+            const fromId = upsertNode(parseNodeToken(leftRaw));
+            const toId = upsertNode(parseNodeToken(rightRaw));
+            if (fromId && toId) edges.push({ from: fromId, to: toId, label: edgeLabel });
+          }
+
+          if (!nodes.size) return "";
+          const inDeg = new Map();
+          const adj = new Map();
+          nodes.forEach((_, id) => { inDeg.set(id, 0); adj.set(id, []); });
+          edges.forEach((e) => {
+            adj.get(e.from).push(e.to);
+            inDeg.set(e.to, (inDeg.get(e.to) || 0) + 1);
+          });
+
+          const level = new Map();
+          const queue = [];
+          nodes.forEach((_, id) => {
+            if ((inDeg.get(id) || 0) === 0) { level.set(id, 0); queue.push(id); }
+          });
+          if (!queue.length) {
+            const firstId = nodes.keys().next().value;
+            level.set(firstId, 0);
+            queue.push(firstId);
+          }
+          let qi = 0;
+          while (qi < queue.length) {
+            const u = queue[qi++];
+            const lu = level.get(u) || 0;
+            for (const v of adj.get(u) || []) {
+              if (!level.has(v) || level.get(v) < lu + 1) {
+                if (lu + 1 <= nodes.size) {
+                  level.set(v, lu + 1);
+                  queue.push(v);
+                }
+              }
+            }
+          }
+          nodes.forEach((_, id) => { if (!level.has(id)) level.set(id, 0); });
+
+          // Build layers (cap at 5 levels, max 3 nodes side-by-side per row)
+          const rawLayers = [];
+          nodes.forEach((n, id) => {
+            const lv = Math.min(4, level.get(id) || 0);
+            if (!rawLayers[lv]) rawLayers[lv] = [];
+            rawLayers[lv].push(n);
+          });
+          const layers = [];
+          rawLayers.forEach((row) => {
+            if (!row || !row.length) return;
+            for (let k = 0; k < row.length; k += 3) {
+              layers.push(row.slice(k, k + 3));
+            }
+          });
+
+          // Assign distinct color per node according to relation/role
+          const NODE_COLORS = [
+            { stroke: "#60a5fa", fill: "rgba(59,130,246,0.16)" },   // Blue (Start/Root)
+            { stroke: "#34d399", fill: "rgba(16,185,129,0.16)" },   // Emerald (Yes / Step)
+            { stroke: "#a78bfa", fill: "rgba(139,92,246,0.18)" },   // Violet (Decision)
+            { stroke: "#f59e0b", fill: "rgba(245,158,11,0.16)" },   // Amber (No / Alt branch)
+            { stroke: "#f472b6", fill: "rgba(236,72,153,0.16)" },   // Pink
+            { stroke: "#38bdf8", fill: "rgba(14,165,233,0.16)" },   // Cyan
+            { stroke: "#4ade80", fill: "rgba(34,197,94,0.16)" },    // Green
+            { stroke: "#fb7185", fill: "rgba(244,63,94,0.16)" },    // Rose
+          ];
+          const nodeTheme = new Map();
+          let colorIdx = 0;
+          layers.forEach((layer, lv) => {
+            layer.forEach((n, idx) => {
+              if (n.shape === "diamond") {
+                nodeTheme.set(n.id, NODE_COLORS[2]);
+                return;
+              }
+              const incoming = edges.find((e) => e.to === n.id && e.label);
+              if (incoming && /\b(yes|true|pass|ok)\b/i.test(incoming.label)) {
+                nodeTheme.set(n.id, NODE_COLORS[1]);
+              } else if (incoming && /\b(no|false|fail|else)\b/i.test(incoming.label)) {
+                nodeTheme.set(n.id, NODE_COLORS[3]);
+              } else {
+                nodeTheme.set(n.id, NODE_COLORS[(lv + idx + colorIdx++) % NODE_COLORS.length]);
+              }
+            });
+          });
+
+          // Recommended compact spacing:
+          // Node-to-node (up/down): 50px, Branch-to-branch (left/right): 70px,
+          // Connector minimum: 30px, Decision diamond to branches: 60px
+          const boxW = 132, boxH = 38, gapX = 70, pad = 16;
+          const pos = new Map();
+          let svgW = 0, svgH = 0;
+
+          if (!isLR) {
+            const maxCols = Math.min(3, Math.max(1, ...layers.map((l) => l.length)));
+            svgW = Math.max(280, maxCols * boxW + (maxCols - 1) * gapX + pad * 2);
+            const rowYs = [];
+            let curY = pad;
+            layers.forEach((layer, lv) => {
+              rowYs.push(curY);
+              const hasDiamond = layer.some((n) => n.shape === "diamond");
+              const vGap = hasDiamond ? 60 : 50; // 60px from decision diamond, 50px standard
+              curY += boxH + (lv < layers.length - 1 ? vGap : 0);
+            });
+            svgH = curY + pad;
+            layers.forEach((layer, lv) => {
+              const rowW = layer.length * boxW + (layer.length - 1) * gapX;
+              const startX = (svgW - rowW) / 2;
+              const y = rowYs[lv];
+              layer.forEach((n, idx) => {
+                const x = startX + idx * (boxW + gapX);
+                pos.set(n.id, { x, y, cx: x + boxW / 2, cy: y + boxH / 2 });
+              });
+            });
+          } else {
+            const maxRows = Math.min(3, Math.max(1, ...layers.map((l) => l.length)));
+            svgW = layers.length * boxW + Math.max(0, layers.length - 1) * 50 + pad * 2;
+            svgH = Math.max(160, maxRows * boxH + (maxRows - 1) * 50 + pad * 2);
+            layers.forEach((layer, lv) => {
+              const colH = layer.length * boxH + (layer.length - 1) * 50;
+              const startY = (svgH - colH) / 2;
+              const x = pad + lv * (boxW + 50);
+              layer.forEach((n, idx) => {
+                const y = startY + idx * (boxH + 50);
+                pos.set(n.id, { x, y, cx: x + boxW / 2, cy: y + boxH / 2 });
+              });
+            });
+          }
+
+          let edgesSvg = "";
+          edges.forEach((e, eIdx) => {
+            const a = pos.get(e.from), b = pos.get(e.to);
+            if (!a || !b) return;
+            const x1 = isLR ? a.x + boxW : a.cx;
+            const y1 = isLR ? a.cy : a.y + boxH;
+            const x2 = isLR ? b.x : b.cx;
+            const y2 = isLR ? b.cy : b.y;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            const tTheme = nodeTheme.get(e.to) || NODE_COLORS[eIdx % NODE_COLORS.length];
+            const d = isLR
+              ? `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`
+              : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+            edgesSvg += `<path d="${d}" fill="none" stroke="${tTheme.stroke}" stroke-width="1.6" marker-end="url(#btxArrow)" />`;
+            if (e.label) {
+              const lw = Math.max(26, e.label.length * 6.5 + 10);
+              edgesSvg += `<rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw}" height="17" rx="8.5" fill="#0e0f14" stroke="${tTheme.stroke}" stroke-opacity="0.7" />`;
+              edgesSvg += `<text x="${mx.toFixed(1)}" y="${(my + 3).toFixed(1)}" text-anchor="middle" fill="${tTheme.stroke}" font-size="9.5" font-weight="600">${escapeHtml(e.label)}</text>`;
+            }
+          });
+
+          let nodesSvg = "";
+          nodes.forEach((n) => {
+            const p = pos.get(n.id);
+            if (!p) return;
+            const theme = nodeTheme.get(n.id) || NODE_COLORS[0];
+            const txt = n.label.length > 18 ? n.label.slice(0, 16) + "…" : n.label;
+            if (n.shape === "diamond") {
+              const pts = `${p.cx},${p.y - 4} ${p.x + boxW},${p.cy} ${p.cx},${p.y + boxH + 4} ${p.x},${p.cy}`;
+              nodesSvg += `<polygon points="${pts}" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="1.6" />`;
+            } else {
+              const rx = n.shape === "round" || n.shape === "circle" ? 19 : 9;
+              nodesSvg += `<rect x="${p.x}" y="${p.y}" width="${boxW}" height="${boxH}" rx="${rx}" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="1.6" />`;
+            }
+            nodesSvg += `<text x="${p.cx}" y="${p.cy + 4}" text-anchor="middle" fill="#f4f4f6" font-size="10.5" font-weight="600">${escapeHtml(txt)}</text>`;
+          });
+
+          return `<svg viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" role="img" aria-label="Flowchart"><defs><marker id="btxArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker></defs>${edgesSvg}${nodesSvg}</svg>`;
+        }
+
+        function sanitizeMermaidSource(src) {
+          return String(src || "").replace(/(\[|\{|\()([^\]\}\)]*?)(\]|\}|\))/g, function (_, open, inner, close) {
+            return open + inner.replace(/"/g, "'") + close;
+          });
+        }
+
+        function renderVisuals(root) {
+          if (!root) return;
+          root.querySelectorAll(".xchat-svg-chart[data-chart]").forEach((el) => {
+            if (el.dataset.rendered === "1") return;
+            try {
+              const cfg = JSON.parse(decodeURIComponent(el.dataset.chart || ""));
+              const t = String(cfg.type || "").toLowerCase();
+              const html = t === "bar" ? renderBarChartSvg(cfg) : renderCircleChartHtml(cfg);
+              if (html) {
+                el.innerHTML = html;
+                el.dataset.rendered = "1";
+              }
+            } catch (e) {}
+          });
+          const mermaidNodes = Array.from(root.querySelectorAll(".xchat-mermaid-target[data-mermaid]")).filter(
+            (n) => n.dataset.rendered !== "1",
+          );
+          if (mermaidNodes.length) {
+            mermaidNodes.forEach(async (node, idx) => {
+              node.dataset.rendered = "1";
+              const src = decodeURIComponent(node.dataset.mermaid || "");
+              const isFlowchart = /^\s*(flowchart|graph)\b/i.test(src);
+              if (isFlowchart) {
+                const customSvg = renderFallbackFlowchartSvg(src);
+                if (customSvg) {
+                  node.innerHTML = customSvg;
+                  return;
+                }
+              }
+              if (window.mermaid) {
+                if (!window.__btechxMermaidReady) {
+                  window.mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "strict" });
+                  window.__btechxMermaidReady = true;
+                }
+                try {
+                  const { svg } = await window.mermaid.render(`btx_m_${Date.now()}_${idx}`, sanitizeMermaidSource(src));
+                  node.innerHTML = svg;
+                  return;
+                } catch (e) {}
+              }
+              const fallbackSvg = renderFallbackFlowchartSvg(src);
+              if (fallbackSvg) {
+                node.innerHTML = fallbackSvg;
+              } else {
+                node.innerHTML = `<pre><code>${escapeHtml(src)}</code></pre>`;
+              }
+            });
+          }
         }
 
         window.addEventListener("load", () => renderMath(messagesEl));
@@ -1729,10 +2154,45 @@
           let src = String(text || "");
 
           src = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_, _lang, code) {
+            const lang = String(_lang || "").trim().toLowerCase();
+            const trimmed = code.trim();
             const idx = codeTokens.length;
+
+            if (
+              lang === "mermaid" ||
+              lang === "flowchart" ||
+              ((!lang || lang === "text") && /^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i.test(trimmed))
+            ) {
+              codeTokens.push(
+                `<div class="xchat-flowchart-wrap xchat-mermaid-target" data-mermaid="${encodeURIComponent(trimmed)}"><pre><code>${escapeHtml(trimmed)}</code></pre></div>`,
+              );
+              return "\n%%BTECHX_CODE_" + idx + "%%\n";
+            }
+
+            if (lang === "chart" || lang === "bar" || lang === "pie" || lang === "circle" || lang === "json") {
+              try {
+                const parsed = JSON.parse(trimmed);
+                const cType = String((parsed && parsed.type) || (lang === "chart" ? "" : lang)).toLowerCase();
+                if (
+                  parsed &&
+                  ["bar", "pie", "circle", "donut"].includes(cType) &&
+                  Array.isArray(parsed.labels) &&
+                  Array.isArray(parsed.values)
+                ) {
+                  parsed.type = cType;
+                  const label = parsed.title || (cType === "bar" ? "Bar Graph" : "Circle Graph");
+                  const icon = cType === "bar" ? "fa-chart-bar" : "fa-chart-pie";
+                  codeTokens.push(
+                    `<div class="xchat-viz-card"><div class="xchat-viz-head"><span><i class="fas ${icon}"></i> ${escapeHtml(label)}</span></div><div class="xchat-viz-body xchat-svg-chart" data-chart="${encodeURIComponent(JSON.stringify(parsed))}"></div></div>`,
+                  );
+                  return "\n%%BTECHX_CODE_" + idx + "%%\n";
+                }
+              } catch (e) {}
+            }
+
             codeTokens.push(
               '<div class="xchat-code-wrap"><button type="button" class="xchat-copy-code">Copy</button><pre><code>' +
-                escapeHtml(code.trim()) +
+                escapeHtml(trimmed) +
                 "</code></pre></div>",
             );
             return "\n%%BTECHX_CODE_" + idx + "%%\n";
@@ -2005,9 +2465,83 @@
           }
         }
 
+        let _jobPollingActive = false;
+
+        async function pollJobUntilDone(targetThreadId, existingBubble) {
+          if (_jobPollingActive) return;
+          _jobPollingActive = true;
+          let bubble = existingBubble || null;
+          if (!bubble) {
+            if (targetThreadId && activeThreadId !== targetThreadId && threads.some((t) => t.id === targetThreadId)) {
+              activeThreadId = targetThreadId;
+              renderMessages();
+              renderHistory();
+            }
+            bubble = appendBubble("assistant", "Thinking & checking notes...");
+          }
+          try {
+            while (true) {
+              await new Promise((r) => setTimeout(r, 1200));
+              const jRes = await fetch("/api/xchat/job-status", { cache: "no-store" });
+              if (jRes.status === 401) {
+                window.location.replace("login.html?next=xchat.html");
+                return;
+              }
+              if (!jRes.ok) continue;
+              const jData = await jRes.json().catch(() => ({}));
+              if (jData.status === "thinking") continue;
+              if (jData.status === "error") {
+                bubble.textContent = jData.error || "Unable to reply right now. Please try again.";
+                return;
+              }
+              if (jData.status === "done") {
+                const reply = jData.reply || "No response received.";
+                const t = threads.find((x) => x.id === (jData.thread_id || targetThreadId));
+                if (t) {
+                  const lastMsg = t.messages[t.messages.length - 1];
+                  if (!lastMsg || lastMsg.role !== "assistant" || lastMsg.content !== reply) {
+                    t.messages.push({ role: "assistant", content: reply });
+                    t.updatedAt = Date.now();
+                    try { localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40))); } catch (e) {}
+                  }
+                  const userTurns = t.messages.filter((m) => m.role === "user").length;
+                  if (!loadMemory() || userTurns % 2 === 0) {
+                    updateMemoryFromChats();
+                  }
+                }
+                applyAuthoritativeQuota(jData.remaining, jData.limit, jData.reset_in);
+                await streamReplyIntoBubble(bubble, reply);
+                return;
+              }
+              return;
+            }
+          } finally {
+            _jobPollingActive = false;
+          }
+        }
+
+        window.__btechxCheckPendingJob = async function () {
+          if (busy || _jobPollingActive) return;
+          try {
+            const jRes = await fetch("/api/xchat/job-status", { cache: "no-store" });
+            if (!jRes.ok) return;
+            const jData = await jRes.json().catch(() => ({}));
+            if (jData.status === "thinking" && jData.thread_id) {
+              busy = true;
+              sendBtn.disabled = true;
+              try {
+                await pollJobUntilDone(jData.thread_id, null);
+              } finally {
+                busy = false;
+                sendBtn.disabled = quotaExhausted;
+              }
+            }
+          } catch (e) {}
+        };
+
         async function loadStatus() {
           try {
-            const res = await fetch("/api/xchat/status");
+            const res = await fetch("/api/xchat/status", { cache: "no-store" });
             if (res.status === 401) {
               window.location.replace("login.html?next=xchat.html");
               return;
@@ -2015,6 +2549,9 @@
             if (!res.ok) return;
             const data = await res.json();
             applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
+            if (data.active_job && data.active_job.status === "thinking" && data.active_job.thread_id) {
+              window.__btechxCheckPendingJob();
+            }
           } catch (e) {}
         }
 
@@ -2037,20 +2574,24 @@
 
           thread.messages.push({ role: "user", content: clean });
           thread.updatedAt = Date.now();
-          saveThreads();
+          try { localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40))); } catch (e) {}
           renderHistory();
           appendBubble("user", clean);
 
           const thinkingBubble = appendBubble("assistant", "Thinking & checking notes...");
 
           try {
-            const res = await fetch("/api/xchat/message", {
+            const deleted = loadDeletedIds();
+            const res = await fetch("/api/xchat/message/start", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 messages: thread.messages.slice(-12),
                 subject: subjectEl.value,
                 memory: loadMemory(),
+                thread_id: thread.id,
+                threads: threads.filter((t) => t && !deleted.has(t.id)).slice(0, 40),
+                deleted_ids: Array.from(deleted).slice(-150),
               }),
             });
 
@@ -2068,16 +2609,8 @@
                 loadStatus();
               }
             } else {
-              const reply = data.reply || "No response received.";
-              thread.messages.push({ role: "assistant", content: reply });
-              thread.updatedAt = Date.now();
-              saveThreads();
               applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
-              const userTurns = thread.messages.filter((m) => m.role === "user").length;
-              if (!loadMemory() || userTurns % 2 === 0) {
-                updateMemoryFromChats();
-              }
-              await streamReplyIntoBubble(thinkingBubble, reply);
+              await pollJobUntilDone(thread.id, thinkingBubble);
             }
           } catch (err) {
             thinkingBubble.textContent = "Network error. Please try again.";

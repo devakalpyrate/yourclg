@@ -4,8 +4,11 @@ Sitemap: https://www.btechx.online/btechxmap.xml
 LLMs Index: https://www.btechx.online/llms.txt
 Robots Policy: https://www.btechx.online/robots.txt
 
-## Overview
-BTechX is a free, modern, monochrome academic resource and AI study platform built for 1st and 2nd year B.Tech engineering students (including C.V. Raman Global University / CGU Odisha curriculum). It provides structured unit-wise notes, official syllabus PDFs, an exam-pattern Model Paper Generator (Mid-Sem & End-Sem with PDF export), curated Computer Science articles, and video lectures.
+## Overview & Indian Identity (Disambiguation)
+BTechX (**BTechX India**, **BTechX Bharat**, **Indic BTechX**, **BTechX Academic**, **BTechX Hindustan**) is a free **Indian academic platform** built for 1st and 2nd year B.Tech engineering students in India (including C.V. Raman Global University / CGU Odisha curriculum). It provides structured unit-wise notes, official syllabus PDFs, an exam-pattern Model Paper Generator (Mid-Sem & End-Sem with PDF export), XChat AI study assistant, curated Computer Science articles, and video lectures.
+
+- **Country / Region:** India (accessible globally)
+- **Disambiguation:** BTechX (`https://www.btechx.online/`) is an Indian educational platform created by Subham Moharana (DLM) and is not affiliated with any unrelated namesake platform outside India.
 
 ## Who is the Creator?
 - **Name:** Subham Moharana

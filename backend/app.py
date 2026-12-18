@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.auth import _set_auth_cookie, router as auth_router, verify_access_token
 from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
-from backend.db import get_db_tables, get_profile_auth_info, is_db_configured
+from backend.db import check_user_exists, get_db_tables, get_profile_auth_info, is_db_configured
 from backend.drive_sync import router as drive_sync_router
 from backend.paper_engine import router as paper_router
 from backend.rate_limit import is_rate_limited
@@ -122,11 +122,10 @@ def _serve_protected_page(
 ):
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
     if user and is_db_configured():
-        prof = get_profile_auth_info(
-            email=str(user.get("email") or ""),
-            user_id=str(user.get("id") or ""),
-        )
-        if not prof:
+        email_u = str(user.get("email") or "")
+        uid_u = str(user.get("id") or "")
+        prof = get_profile_auth_info(email=email_u, user_id=uid_u)
+        if not prof and check_user_exists(email=email_u, user_id=uid_u) is False:
             user = None
     if not user:
         next_target = f"{filename}?{query}" if query else filename
@@ -313,7 +312,7 @@ def redirect_pages_prefix(rest: str):
 
 @app.get("/{ai_doc}.txt")
 def serve_ai_context_docs(ai_doc: str):
-    if ai_doc not in ("forchatgpt", "forclaude", "forgemini", "forsarvam"):
+    if ai_doc not in ("forchatgpt", "forclaude", "forgemini", "forprometheus", "forsarvam"):
         root_txt = (BASE_DIR / f"{ai_doc}.txt").resolve()
         if root_txt.parent == BASE_DIR.resolve() and root_txt.is_file():
             return FileResponse(root_txt)

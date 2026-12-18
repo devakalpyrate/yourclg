@@ -36,6 +36,7 @@ from backend.config import (
 )
 from backend.db import (
     archive_deleted_user,
+    check_user_exists,
     get_profile_auth_info,
     get_user_preferences,
     is_db_configured,
@@ -676,7 +677,8 @@ def me(
         user_data["branch"] = str(prof.get("branch") or user_data.get("branch") or "")
         user_data["terms_accepted"] = bool(prof.get("terms_accepted", False))
     elif is_db_configured():
-        raise HTTPException(status_code=401, detail="Session expired or user not found.")
+        if check_user_exists(email_str, uid_str) is False:
+            raise HTTPException(status_code=401, detail="Session expired or user not found.")
     elif local_rec:
         user_data["phone"] = str(local_rec.get("phone") or user_data.get("phone") or "")
         user_data["college_name"] = str(local_rec.get("college_name") or user_data.get("college_name") or "")

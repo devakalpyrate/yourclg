@@ -88,31 +88,34 @@
 BTechX/
 ├── api/                  # Vercel serverless FastAPI entrypoint (index.py)
 ├── backend/              # FastAPI app, auth, DB, RAG XChat, Drive sync & paper engine
+│   ├── core/             # Infrastructure: AES-256-GCM / payload crypto & DB pool/schema
+│   └── ...               # app.py, auth.py, db.py, drive_sync.py, xchat.py, paper_engine.py
 ├── pages/                # All HTML pages (except index.html)
 │   ├── 1stYearSub/       # 1st Year Subject pages (math1.html, cse.html, bee.html, etc.)
 │   ├── 2ndYearSub/       # 2nd Year Subject pages (dmgt.html, dbe.html, dccn.html, co.html, etc.)
-│   ├── login.html        # Sign In / OAuth + clickable circular paper stack
+│   ├── login.html        # Sign In / Google OAuth / 6-box Email OTP
 │   ├── xchat.html        # XChat AI Tutor workspace
-│   ├── paper.html        # Model Paper generator
-│   ├── articles.html     # Articles & Interactive Websites
+│   ├── paper.html        # Model Paper generator (desktop)
+│   ├── articles.html     # Articles & Interactive Websites (?from=btechx)
 │   ├── syllabus.html     # Syllabus directory (auto-synced with pdf-links.json)
 │   ├── profile.html      # Account, Appearance, XChat Details & Delete Account
 │   ├── video-viewer.html # Single-page video viewer
-│   ├── viewer.html       # Document / PDF viewer
+│   ├── viewer.html       # Document / PDF viewer (/v short route)
 │   └── ...               # about.html, terms.html, privacy.html, welcome.html, settings.html
 ├── images/               # Unified image assets (logo.png, previews & articles/)
 ├── assets/
-│   └── js/               # Client scripts (nav.js, pdf-modal.js, articles-data.js, version-check.js)
+│   ├── css/              # Extracted page stylesheets (login.css, legal.css)
+│   └── js/               # Core utilities (core/api.js, core/utils.js), page scripts (pages/login.js), nav.js, pdf-modal.js
 ├── Data/                 # pdf-links.json & Question Bank CSVs/diagrams
 ├── docs/
-│   └── ai/               # AI context files (forchatgpt.txt, forclaude.txt, forgemini.txt, forsarvam.txt)
+│   └── ai/               # AI index guides (forchatgpt.txt, forclaude.txt, forgemini.txt, forprometheus.txt, forsarvam.txt)
 ├── android/              # Capacitor Android project
-├── index.html            # Main Landing Homepage (kept at root)
+├── index.html            # Main Landing Homepage (public, kept at root)
 ├── styles.css            # Main Design System & Responsive Stylesheet
 ├── main.py               # Local FastAPI/Uvicorn entry script
 ├── vercel.json           # Vercel deployment & routing config
 ├── requirements.txt      # Python dependencies
-├── .env.example          # Environment variables template
+├── .env.example          # Environment variables template (no secrets)
 ├── version.json          # Live deployment version tracker
 └── README.md             # Project Documentation
 ```
@@ -139,6 +142,11 @@ BTechX/
    python main.py
    ```
    Then open `http://127.0.0.1:8000` in your browser.
+
+### Adding a New Subject / Feature
+- **New Subject / Syllabus PDF:** Add the entry in `Data/pdf-links.json` (and link it in `pages/syllabus.html`); `assets/js/pdf-modal.js` automatically unlocks rows/cards and opens PDFs in `/v`.
+- **New Backend API Route:** Create a FastAPI `APIRouter` under `backend/` (reusing `backend/core/database.py` & `backend/core/crypto.py`) and register it in `backend/app.py`.
+- **New Frontend Page:** Add the HTML file in `pages/`, place its CSS/JS in `assets/css/` and `assets/js/pages/`, and reuse `assets/js/core/api.js` and `assets/js/core/utils.js`.
 
 ---
 
