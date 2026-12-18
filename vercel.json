@@ -17,6 +17,7 @@
           "version.json",
           "robots.txt",
           "btechxmap.xml",
+          "BingSiteAuth.xml",
           "llms.txt"
         ]
       }
