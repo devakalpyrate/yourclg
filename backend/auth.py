@@ -23,6 +23,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from backend.config import (
+    ALLOWED_ORIGINS,
     BASE_DIR,
     GMAIL_APP_PASSWORD,
     GMAIL_USER,
@@ -65,16 +66,41 @@ _TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
 _TOKEN_CACHE_TTL_S = 60.0
 _ME_PROFILE_CACHE: dict[str, tuple[float, Optional[dict], dict]] = {}
 _ME_PROFILE_CACHE_TTL_S = 60.0
+_USER_EXISTS_CACHE: dict[str, tuple[float, bool]] = {}
+_USER_EXISTS_CACHE_TTL_S = 15.0
 _LOCAL_OTPS: dict[str, tuple[str, float]] = {}
+
+
+def _is_user_active_cached(email_str: str = "", uid_str: str = "") -> bool:
+    """Return False only when the DB confirms the user no longer exists (15s cache)."""
+    if not is_db_configured():
+        return True
+    em = (email_str or "").strip().lower()
+    uid = (uid_str or "").strip()
+    if not em and not uid:
+        return True
+    key = f"{em}|{uid}"
+    now = time.time()
+    cached = _USER_EXISTS_CACHE.get(key)
+    if cached and now < cached[0]:
+        return cached[1]
+    exists = check_user_exists(email=em, user_id=uid)
+    if exists is None:
+        return True  # fail open on transient DB error
+    if len(_USER_EXISTS_CACHE) > 500:
+        _USER_EXISTS_CACHE.clear()
+    _USER_EXISTS_CACHE[key] = (now + _USER_EXISTS_CACHE_TTL_S, bool(exists))
+    return bool(exists)
 
 
 def _invalidate_me_cache(email_str: str = "", uid_str: str = "") -> None:
     em = email_str.strip().lower()
     uid = uid_str.strip()
-    for k in list(_ME_PROFILE_CACHE.keys()):
-        k_em, _, k_uid = k.partition("|")
-        if (em and k_em == em) or (uid and k_uid == uid):
-            _ME_PROFILE_CACHE.pop(k, None)
+    for cache in (_ME_PROFILE_CACHE, _USER_EXISTS_CACHE):
+        for k in list(cache.keys()):
+            k_em, _, k_uid = k.partition("|")
+            if (em and k_em == em) or (uid and k_uid == uid):
+                cache.pop(k, None)
 
 
 def _fetch_profile_and_prefs(email_str: str, uid_str: str) -> tuple[Optional[dict], dict]:
@@ -106,6 +132,10 @@ def verify_access_token(
     if session_cookie:
         session_payload = _verify_local_token(session_cookie)
         if session_payload:
+            em = str(session_payload.get("email", ""))
+            uid = str(session_payload.get("id", ""))
+            if not _is_user_active_cached(em, uid):
+                return None
             provider = str(session_payload.get("provider", "email")).lower()
             can_change = bool(session_payload.get("can_change_password", provider != "google"))
             return {
@@ -796,27 +826,28 @@ def update_profile(
         branch=clean_branch,
     )
 
-    users = _load_local_users()
-    if email not in users:
-        users[email] = {
-            "id": uid,
-            "name": clean_name,
-            "email": email,
-            "year": clean_year,
-            "google_login": bool(user_data.get("google_login", False)),
-            "provider": user_data.get("provider", "google"),
-            "terms_accepted": bool(user_data.get("terms_accepted", False)),
-        }
-    users[email]["name"] = clean_name
-    users[email]["year"] = clean_year
-    users[email]["phone"] = clean_phone
-    users[email]["college_name"] = clean_college
-    users[email]["course"] = clean_course
-    users[email]["branch"] = clean_branch
-    try:
-        _save_local_users(users)
-    except Exception:
-        pass
+    if not is_db_configured():
+        users = _load_local_users()
+        if email not in users:
+            users[email] = {
+                "id": uid,
+                "name": clean_name,
+                "email": email,
+                "year": clean_year,
+                "google_login": bool(user_data.get("google_login", False)),
+                "provider": user_data.get("provider", "google"),
+                "terms_accepted": bool(user_data.get("terms_accepted", False)),
+            }
+        users[email]["name"] = clean_name
+        users[email]["year"] = clean_year
+        users[email]["phone"] = clean_phone
+        users[email]["college_name"] = clean_college
+        users[email]["course"] = clean_course
+        users[email]["branch"] = clean_branch
+        try:
+            _save_local_users(users)
+        except Exception:
+            pass
 
     if clean_year is not None:
         current_prefs = get_user_preferences(uid)
@@ -857,10 +888,17 @@ def logout(request: Request, response: Response):
 
 
 def _get_public_base_url(request: Request) -> str:
+    allowed_hosts = set()
+    for origin in ALLOWED_ORIGINS:
+        clean = origin.replace("https://", "").replace("http://", "").split("/")[0].strip().lower()
+        if clean:
+            allowed_hosts.add(clean)
+    if request.url.netloc:
+        allowed_hosts.add(request.url.netloc.lower())
     xf_host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
-    xf_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip()
-    if xf_host:
-        proto = xf_proto or ("https" if os.getenv("VERCEL") else request.url.scheme)
+    xf_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if xf_host and xf_host.lower() in allowed_hosts:
+        proto = xf_proto if xf_proto in ("http", "https") else ("https" if os.getenv("VERCEL") else request.url.scheme)
         return f"{proto}://{xf_host}".rstrip("/")
     return str(request.base_url).rstrip("/")
 

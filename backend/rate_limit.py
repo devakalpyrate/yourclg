@@ -7,15 +7,17 @@ _MAX_BUCKETS = 5000
 
 
 def get_client_ip(request: Request) -> str:
-    """Extract client IP safely behind Vercel/reverse proxies."""
-    xff = (request.headers.get("x-forwarded-for") or "").strip()
-    if xff:
-        first_ip = xff.split(",")[0].strip()
-        if first_ip:
-            return first_ip[:64]
+    """Extract client IP safely behind Vercel/reverse proxies without trusting client-spoofed first XFF hop."""
+    vercel_ip = (request.headers.get("x-vercel-forwarded-for") or "").strip()
+    if vercel_ip:
+        return vercel_ip.split(",")[0].strip()[:64]
     x_real = (request.headers.get("x-real-ip") or "").strip()
     if x_real:
         return x_real[:64]
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    if xff:
+        # Take the proxy-appended right-most entry rather than a client-forged leading value
+        return xff.split(",")[-1].strip()[:64]
     return request.client.host if request.client else "unknown"
 
 

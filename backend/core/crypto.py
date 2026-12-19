@@ -63,25 +63,29 @@ def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:
 
 
 def encrypt_payload(data: dict) -> str:
-    """Encrypt a JSON-serializable dict using authenticated stream encryption."""
+    """Encrypt a JSON-serializable dict using AES-256-GCM with a random 96-bit nonce."""
     raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    nonce = secrets.token_bytes(16)
-    enc_key, mac_key = _derive_enc_keys(nonce)
-    stream = bytearray()
-    counter = 0
-    while len(stream) < len(raw):
-        stream.extend(hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest())
-        counter += 1
-    cipher = bytes(b ^ stream[i] for i, b in enumerate(raw))
-    b64_nonce = base64.urlsafe_b64encode(nonce).decode("ascii")
-    b64_cipher = base64.urlsafe_b64encode(cipher).decode("ascii")
-    tag = hmac.new(mac_key, f"v1.{b64_nonce}.{b64_cipher}".encode("ascii"), hashlib.sha256).hexdigest()
-    return f"v1.{b64_nonce}.{b64_cipher}.{tag}"
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(_get_aes256_key()).encrypt(nonce, raw, None)
+    return "aes256gcm." + base64.urlsafe_b64encode(nonce + ct).decode("ascii")
 
 
 def decrypt_payload(token: str) -> Optional[dict]:
-    """Verify HMAC tag and decrypt an authenticated payload."""
-    if not token or not token.startswith("v1."):
+    """Decrypt an AES-256-GCM payload (with read support for legacy v1. stream+HMAC tokens)."""
+    if not token:
+        return None
+    if token.startswith("aes256gcm."):
+        try:
+            blob = base64.urlsafe_b64decode(token[len("aes256gcm.") :].encode("ascii"))
+            if len(blob) <= 12:
+                return None
+            nonce, ct = blob[:12], blob[12:]
+            raw = AESGCM(_get_aes256_key()).decrypt(nonce, ct, None)
+            parsed = json.loads(raw.decode("utf-8"))
+            return parsed if isinstance(parsed, dict) else None
+        except Exception:
+            return None
+    if not token.startswith("v1."):
         return None
     parts = token.split(".")
     if len(parts) != 4:

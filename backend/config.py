@@ -29,10 +29,14 @@ elif SUPABASE_SERVICE_ROLE_KEY:
     LOCAL_AUTH_SECRET = hashlib.sha256(
         f"btechx:{SUPABASE_SERVICE_ROLE_KEY}:{SUPABASE_ANON_KEY}".encode("utf-8")
     ).hexdigest()
+elif DATA_ENCRYPTION_KEY:
+    LOCAL_AUTH_SECRET = hashlib.sha256(
+        f"btechx:auth:{DATA_ENCRYPTION_KEY}".encode("utf-8")
+    ).hexdigest()
 elif os.getenv("VERCEL"):
-    LOCAL_AUTH_SECRET = secrets.token_hex(32)
+    raise RuntimeError("LOCAL_AUTH_SECRET (or SUPABASE_SERVICE_ROLE_KEY / DATA_ENCRYPTION_KEY) must be set in production.")
 else:
-    LOCAL_AUTH_SECRET = "btechx-dev-secret-key"
+    LOCAL_AUTH_SECRET = secrets.token_hex(32)
 PORT = int(os.getenv("PORT", "8000"))
 
 ALLOWED_ORIGINS = [

@@ -63,6 +63,25 @@ class SecurityAndCacheMiddleware:
             await resp(scope, receive, send)
             return
 
+        method = (scope.get("method") or "GET").upper()
+        if raw_path.startswith("/api/") and method in ("POST", "PUT", "PATCH", "DELETE"):
+            req_origin = ""
+            req_host = ""
+            for hk, hv in scope.get("headers") or ():
+                if hk == b"origin":
+                    req_origin = hv.decode("latin-1").strip().rstrip("/")
+                elif hk == b"host":
+                    req_host = hv.decode("latin-1").strip()
+            if req_origin:
+                allowed = {o.rstrip("/") for o in ALLOWED_ORIGINS}
+                if req_host:
+                    allowed.add(f"https://{req_host}")
+                    allowed.add(f"http://{req_host}")
+                if req_origin not in allowed:
+                    resp = JSONResponse({"detail": "Cross-origin request blocked."}, status_code=403)
+                    await resp(scope, receive, send)
+                    return
+
         if raw_path.startswith("/api/"):
             limit = 60 if raw_path == "/api/health" else 120
             action = "api_health" if raw_path == "/api/health" else "api_global"
@@ -82,6 +101,17 @@ class SecurityAndCacheMiddleware:
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["X-Frame-Options"] = "SAMEORIGIN"
                 headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                headers["Content-Security-Policy"] = (
+                    "default-src 'self' https: data: blob:; "
+                    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+                    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+                    "img-src 'self' https: data: blob:; "
+                    "font-src 'self' https: data:; "
+                    "frame-src 'self' https://drive.google.com https://docs.google.com https://www.youtube.com https://www.youtube-nocookie.com; "
+                    "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+                )
+                if _IS_PROD:
+                    headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
                 if raw_path.startswith("/api/") or raw_path == "/version.json":
                     headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
                     headers["CDN-Cache-Control"] = "no-store"
