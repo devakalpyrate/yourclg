@@ -32,9 +32,9 @@ def search(query: str, language=None, max_results=None) -> list:
         "key": settings.YOUTUBE_API_KEY,
         "maxResults": max_results or settings.YT_MAX_RESULTS,
         "videoEmbeddable": "true",
+        "regionCode": settings.DEFAULT_REGION_CODE,
+        "relevanceLanguage": language or settings.DEFAULT_LANGUAGE,
     }
-    if language:
-        params["relevanceLanguage"] = language
     search_url = f"{_API}/search?{urllib.parse.urlencode(params)}"
     with urllib.request.urlopen(search_url, timeout=settings.YT_TIMEOUT_SEC) as r:
         data = json.loads(r.read().decode("utf-8"))

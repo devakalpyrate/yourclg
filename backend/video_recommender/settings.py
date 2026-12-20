@@ -44,6 +44,8 @@ HISTORY_MESSAGES = 5
 CLARIFY_ENABLED = False  # Keep XChat non-blocking; use defaults when intent is broad
 DEFAULT_INTENT = "concept"
 DEFAULT_LEVEL = "beginner"
+DEFAULT_LANGUAGE = "hi"  # Prefer Hindi / Indian educational videos by default
+DEFAULT_REGION_CODE = "IN"
 
 # ---- YouTube Quota ----
 YT_MAX_RESULTS = 10

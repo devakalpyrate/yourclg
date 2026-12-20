@@ -324,9 +324,13 @@
       .vv-rec-card {
         display: grid;
         grid-template-columns: 144px minmax(0, 1fr);
-        gap: 12px;
+        gap: 10px;
         align-items: center;
         padding: 8px;
+        height: 98px;
+        flex-shrink: 0;
+        overflow: hidden;
+        box-sizing: border-box;
         border-radius: 12px;
         text-decoration: none;
         background: rgba(255, 255, 255, 0.03);
@@ -389,10 +393,16 @@
       .vv-rec-title {
         margin: 0;
         font-family: "Inter", sans-serif;
-        font-size: 0.92rem;
+        font-size: 0.84rem;
         font-weight: 600;
-        line-height: 1.35;
+        line-height: 1.3;
         color: #ffffff;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
       }
 
       @media (max-width: 1024px) {

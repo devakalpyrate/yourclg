@@ -240,6 +240,13 @@ def protected_xchat(
     return _serve_protected_page("xchat.html", btechx_token, btechx_session, btechx_refresh)
 
 
+@app.get("/xchat.html/{subpage}.html")
+def redirect_xchat_relative_page(subpage: str):
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,40}", subpage):
+        raise HTTPException(status_code=404, detail="Not found")
+    return RedirectResponse(url=f"/{subpage}.html", status_code=302)
+
+
 @app.get("/xchat.html/c{chat_id}")
 def protected_xchat_thread(
     chat_id: str,

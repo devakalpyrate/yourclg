@@ -68,9 +68,10 @@ def _rest_request(
     url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{path.lstrip('/')}"
     headers = {
         "apikey": SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
         "Content-Type": "application/json",
     }
+    if not SUPABASE_SERVICE_ROLE_KEY.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {SUPABASE_SERVICE_ROLE_KEY}"
     if prefer:
         headers["Prefer"] = prefer
     data = json.dumps(payload).encode("utf-8") if payload is not None else None

@@ -87,6 +87,6 @@ def resolve_intent(
         "topic": topic,
         "intent": found["intent"] or settings.DEFAULT_INTENT,
         "level": found["level"] or settings.DEFAULT_LEVEL,
-        "language": found["language"] or preferred_language,
+        "language": found["language"] or preferred_language or settings.DEFAULT_LANGUAGE,
         "source": "query/history" if found["intent"] else "default",
     }

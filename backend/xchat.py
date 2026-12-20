@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -48,6 +49,7 @@ _QUOTA_COOKIE = "btechx_xchat_quota"
 _usage_by_user: dict[str, tuple[float, int]] = {}
 _yt_usage_by_user: dict[str, tuple[float, int]] = {}
 _yt_db_checked: dict[str, float] = {}
+_YT_CREDIT_LOCK = threading.Lock()
 _quota_db_checked: dict[str, float] = {}
 _QUOTA_DB_CACHE_TTL_S = 60.0
 _XCHAT_JOB_POOL = ThreadPoolExecutor(max_workers=8)
@@ -230,7 +232,8 @@ def _search_youtube_videos_tool(query: str) -> list[dict]:
             if len(collected) >= 3:
                 return collected[:3]
     try:
-        raw = youtube_client.search(clean_q, max_results=5) or []
+        search_q = clean_q if any(w in clean_q.lower() for w in ("hindi", "english", "odia", "tamil", "telugu")) else f"{clean_q} in hindi"
+        raw = youtube_client.search(search_q, language="hi", max_results=5) or []
         fresh = []
         for v in raw:
             vid = str(v.get("id") or "").strip()
@@ -488,20 +491,21 @@ def get_yt_credit_state(user_key: str) -> tuple[int, int]:
 
 
 def consume_yt_credit(user_key: str) -> tuple[bool, int, int]:
-    """Consume 1 YouTube search credit if available. Returns (allowed, remaining, reset_in)."""
-    now = time.time()
-    s_ts, c_val = _read_yt_quota_record(user_key)
-    if c_val >= _YT_CREDIT_LIMIT:
-        reset_in = max(60, int(_YT_RESET_WINDOW_SECONDS - (now - s_ts))) if s_ts > 0 else _YT_RESET_WINDOW_SECONDS
-        return False, 0, reset_in
-    new_count = c_val + 1
-    new_start = now
-    _yt_usage_by_user[user_key] = (new_start, new_count)
-    _yt_db_checked[user_key] = now
-    save_user_yt_quota(user_key, new_start, new_count)
-    remaining = max(0, _YT_CREDIT_LIMIT - new_count)
-    reset_in = _YT_RESET_WINDOW_SECONDS if remaining == 0 else 0
-    return True, remaining, reset_in
+    """Thread-safe: consume 1 YouTube search credit if available. Returns (allowed, remaining, reset_in)."""
+    with _YT_CREDIT_LOCK:
+        now = time.time()
+        s_ts, c_val = _read_yt_quota_record(user_key)
+        if c_val >= _YT_CREDIT_LIMIT:
+            reset_in = max(60, int(_YT_RESET_WINDOW_SECONDS - (now - s_ts))) if s_ts > 0 else _YT_RESET_WINDOW_SECONDS
+            return False, 0, reset_in
+        new_count = c_val + 1
+        new_start = now
+        _yt_usage_by_user[user_key] = (new_start, new_count)
+        _yt_db_checked[user_key] = now
+        save_user_yt_quota(user_key, new_start, new_count)
+        remaining = max(0, _YT_CREDIT_LIMIT - new_count)
+        reset_in = _YT_RESET_WINDOW_SECONDS if remaining == 0 else 0
+        return True, remaining, reset_in
 
 
 def _format_wait_time(seconds: int) -> str:

@@ -733,6 +733,16 @@
     window.location.replace(safePublicDest);
   });
 
+  const maskEmail = (raw) => {
+    const clean = String(raw || "").trim();
+    const atIdx = clean.indexOf("@");
+    if (atIdx <= 0) return clean;
+    const local = clean.slice(0, atIdx);
+    const domain = clean.slice(atIdx);
+    if (local.length === 1) return `${local}****${domain}`;
+    return `${local[0]}****${local[local.length - 1]}${domain}`;
+  };
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (submitBtn.disabled || !validate()) return;
@@ -750,7 +760,7 @@
         setBusy(submitBtn, false);
         setOtpStep(true);
         startResendCooldown(data.retry_after || 60);
-        showMessage("success", data.message || `OTP sent to ${email}.`);
+        showMessage("success", `The OTP is sent to your email ${maskEmail(email)}`);
       } catch (err) {
         showMessage("error", err.message);
         setBusy(submitBtn, false, idleLabel());
@@ -790,7 +800,7 @@
         "Couldn’t resend the OTP. Try again.",
       );
       startResendCooldown(data.retry_after || 60);
-      showMessage("success", data.message || "OTP resent.");
+      showMessage("success", `The OTP is sent to your email ${maskEmail(email)}`);
     } catch (err) {
       showMessage("error", err.message);
       const match = String(err.message || "").match(/(\d+)s/);
