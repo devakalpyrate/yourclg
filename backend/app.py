@@ -2,6 +2,7 @@ import os
 import re
 from urllib.parse import quote
 from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -14,6 +15,7 @@ from backend.db import check_user_exists, get_db_tables, get_profile_auth_info, 
 from backend.drive_sync import router as drive_sync_router
 from backend.paper_engine import router as paper_router
 from backend.rate_limit import is_rate_limited
+from backend.video_recommender.router import router as video_router
 from backend.xchat import router as xchat_router
 
 _IS_PROD = bool(os.getenv("VERCEL"))
@@ -37,7 +39,42 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(paper_router)
 app.include_router(xchat_router)
+app.include_router(video_router)
 app.include_router(drive_sync_router)
+
+
+def _wants_json_error(request: Request) -> bool:
+    path = (request.url.path or "/").lower()
+    if path.startswith("/api/"):
+        return True
+    accept = (request.headers.get("accept") or "").lower()
+    return "application/json" in accept and "text/html" not in accept
+
+
+def _render_error_page(status_code: int):
+    filename = {403: "403.html", 404: "404.html", 500: "500.html"}.get(status_code, "500.html")
+    target = BASE_DIR / "pages" / filename
+    if target.is_file():
+        return FileResponse(target, status_code=status_code, media_type="text/html")
+    return JSONResponse({"detail": "An error occurred."}, status_code=status_code)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if _wants_json_error(request):
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+    if exc.status_code in (403, 404):
+        return _render_error_page(exc.status_code)
+    if exc.status_code >= 500:
+        return _render_error_page(500)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
+@app.exception_handler(Exception)
+async def custom_unhandled_exception_handler(request: Request, exc: Exception):
+    if _wants_json_error(request):
+        return JSONResponse({"detail": "Something went wrong. Please try again."}, status_code=500)
+    return _render_error_page(500)
 
 
 class SecurityAndCacheMiddleware:

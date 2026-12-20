@@ -20,7 +20,13 @@ from backend.auth import (
     verify_access_token,
 )
 from backend.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
-from backend.db import get_user_account_epoch, get_user_drive_tokens, save_user_drive_tokens
+from backend.db import (
+    get_user_account_epoch,
+    get_user_drive_tokens,
+    get_user_xchat_chat_count,
+    save_user_drive_tokens,
+    save_user_xchat_chat_count,
+)
 from backend.rate_limit import is_rate_limited
 
 router = APIRouter(prefix="/api/xchat/drive", tags=["xchat-drive"])
@@ -340,6 +346,7 @@ def save_drive_backup_for_user(
             },
         )
         with urllib.request.urlopen(up_req, timeout=15):
+            save_user_xchat_chat_count(clean_uid, len(clean_threads))
             return True
     except Exception as exc:
         logger.warning("save_drive_backup_for_user failed: %s", exc)
@@ -452,7 +459,11 @@ def drive_status(
     user = _require_user(btechx_token, btechx_session, btechx_refresh)
     uid = str(user.get("id") or user.get("email") or "")
     tok = _get_valid_drive_token(request, response, btechx_drive_token, uid)
-    return {"ok": True, "connected": bool(tok)}
+    return {
+        "ok": True,
+        "connected": bool(tok),
+        "chatCount": get_user_xchat_chat_count(uid),
+    }
 
 
 @router.post("/disconnect")
@@ -490,7 +501,8 @@ def restore_from_drive(
     try:
         file_id = _find_backup_file_id(tok, backup_name)
         if not file_id:
-            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "backupMissing": True}
+            save_user_xchat_chat_count(uid, 0)
+            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "chatCount": 0, "backupMissing": True}
         dl_req = urllib.request.Request(
             f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
             headers={"Authorization": f"Bearer {tok}"},
@@ -521,15 +533,19 @@ def restore_from_drive(
                     pass
             except Exception:
                 pass
-            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "backupMissing": True}
+            save_user_xchat_chat_count(uid, 0)
+            return {"ok": True, "threads": [], "memory": "", "updatedAt": 0, "chatCount": 0, "backupMissing": True}
 
+        restored_threads = backup.get("threads") or []
+        save_user_xchat_chat_count(uid, len(restored_threads))
         return {
             "ok": True,
             "backupMissing": False,
             "fileId": file_id,
             "pendingThreadId": str(backup.get("pendingThreadId") or ""),
             "pendingStartedAt": int(backup.get("pendingStartedAt") or 0),
-            "threads": backup.get("threads") or [],
+            "threads": restored_threads,
+            "chatCount": len(restored_threads),
             "memory": str(backup.get("memory") or ""),
             "updatedAt": backup.get("updatedAt") or 0,
         }
@@ -613,7 +629,8 @@ def sync_to_drive(
         )
         with urllib.request.urlopen(up_req, timeout=20) as r:
             r.read()
-        return {"ok": True, "syncedAt": now_ms}
+        save_user_xchat_chat_count(uid, len(clean_threads))
+        return {"ok": True, "syncedAt": now_ms, "chatCount": len(clean_threads)}
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             response.delete_cookie(key=_DRIVE_COOKIE, path="/")

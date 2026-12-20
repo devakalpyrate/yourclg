@@ -344,17 +344,130 @@
         text-align: center;
       }
 
+      .xchat-history-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 6px 4px;
+      }
+
+      .xchat-skeleton-bar {
+        height: 36px;
+        border-radius: 9px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.04) 25%,
+          rgba(255, 255, 255, 0.11) 50%,
+          rgba(255, 255, 255, 0.04) 75%
+        );
+        background-size: 200% 100%;
+        animation: xchatSkeletonShimmer 1.35s ease-in-out infinite;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .xchat-skeleton-bar::after {
+        content: "";
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 10px;
+        width: 68%;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .xchat-skeleton-bar:nth-child(2)::after {
+        width: 82%;
+      }
+
+      .xchat-skeleton-bar:nth-child(3)::after {
+        width: 58%;
+      }
+
+      .xchat-skeleton-bar:nth-child(4)::after {
+        width: 74%;
+      }
+
+      @keyframes xchatSkeletonShimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+
       .xchat-sidebar-foot {
         margin: 6px 10px 18px;
-        padding: 10px 12px;
+        padding: 10px;
         border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 10px;
+        border-radius: 12px;
         background: rgba(255, 255, 255, 0.03);
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        font-size: 0.76rem;
-        color: rgba(255, 255, 255, 0.68);
+        gap: 8px;
+        font-size: 0.74rem;
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      .xchat-credit-circles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .xchat-credit-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        min-width: 0;
+      }
+
+      .xchat-credit-ring {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: conic-gradient(var(--ring-color, #60a5fa) var(--ring-deg, 360deg), rgba(255, 255, 255, 0.12) 0deg);
+        position: relative;
+      }
+
+      .xchat-credit-ring::before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        background: #0b0c10;
+      }
+
+      .xchat-credit-ring i {
+        position: relative;
+        z-index: 1;
+        font-size: 0.68rem;
+        color: var(--ring-color, #60a5fa);
+      }
+
+      .xchat-credit-meta {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+        min-width: 0;
+      }
+
+      .xchat-credit-label {
+        font-size: 0.64rem;
+        color: rgba(255, 255, 255, 0.5);
+      }
+
+      .xchat-credit-val {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #f4f4f6;
+        white-space: nowrap;
       }
 
       .xchat-sidebar-foot-row {
@@ -365,8 +478,9 @@
       }
 
       .xchat-quota-reset {
-        font-size: 0.7rem;
-        color: rgba(255, 196, 107, 0.9);
+        font-size: 0.68rem;
+        color: rgba(255, 196, 107, 0.92);
+        text-align: center;
       }
 
       .xchat-quota-reset[hidden] {
@@ -557,7 +671,7 @@
       }
 
       .xchat-messages-inner {
-        max-width: 780px;
+        max-width: 960px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
@@ -767,6 +881,124 @@
         max-height: 360px;
         height: auto;
         margin: 0 auto;
+      }
+      .xchat-videos-wrap {
+        margin-top: 0;
+        margin-bottom: 16px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 14px;
+        width: 100%;
+      }
+      @media (max-width: 680px) {
+        .xchat-videos-wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+      .xchat-video-slot {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 30px;
+        overflow: hidden;
+        text-decoration: none;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.04) 25%,
+          rgba(255, 255, 255, 0.12) 50%,
+          rgba(255, 255, 255, 0.04) 75%
+        );
+        background-size: 200% 100%;
+        animation: xchatVideoShimmer 3.2s ease-in-out infinite;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .xchat-video-slot:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+      .xchat-video-slot.is-loaded {
+        animation: none;
+        background: #000000;
+      }
+      @keyframes xchatVideoShimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      .xchat-video-embed {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border: 0;
+        border-radius: 30px;
+        display: block;
+        opacity: 0;
+        transition: opacity 0.45s ease, transform 0.25s ease;
+      }
+      .xchat-video-slot:hover .xchat-video-embed {
+        transform: scale(1.03);
+      }
+      .xchat-video-slot.is-loaded .xchat-video-embed {
+        opacity: 1;
+      }
+      .xchat-video-play {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 58px;
+        height: 40px;
+        border-radius: 12px;
+        background: rgba(220, 38, 38, 0.92);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font-size: 1rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        pointer-events: none;
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .xchat-video-slot:hover .xchat-video-play {
+        transform: translate(-50%, -50%) scale(1.08);
+        background: rgba(239, 68, 68, 1);
+      }
+
+      /* Liquid shimmer text animation for Thinking / Searching notes */
+      .xchat-liquid-text {
+        display: inline-block;
+        font-weight: 500;
+        background: linear-gradient(
+          90deg,
+          #71717a 0%,
+          #a1a1aa 22%,
+          #ffffff 45%,
+          #93c5fd 55%,
+          #ffffff 65%,
+          #a1a1aa 82%,
+          #71717a 100%
+        );
+        background-size: 240% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: btxLiquidFlow 4.2s linear infinite;
+      }
+      @keyframes btxLiquidFlow {
+        0% { background-position: 200% 50%; }
+        100% { background-position: -40% 50%; }
+      }
+
+      /* Word-by-word Swipe reveal animation */
+      .xchat-swipe-word {
+        display: inline-block;
+        opacity: 0;
+        transform: translateX(10px);
+        animation: btxWordSwipe 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes btxWordSwipe {
+        from { opacity: 0; transform: translateX(10px); }
+        to { opacity: 1; transform: translateX(0); }
       }
       .xchat-pie-wrap {
         display: flex;
@@ -1340,11 +1572,28 @@
           <div class="xchat-history-label">Recent Chats</div>
           <div class="xchat-history-list" id="xchatHistoryList"></div>
           <div class="xchat-sidebar-foot">
-            <div class="xchat-sidebar-foot-row">
-              <span>Credits</span>
-              <span id="xchatQuota">40 / 40</span>
+            <div class="xchat-credit-circles">
+              <div class="xchat-credit-pill" title="Chat Credits (40 per window)">
+                <div class="xchat-credit-ring" id="xchatChatRing" style="--ring-color:#60a5fa; --ring-deg:360deg;">
+                  <i class="fas fa-user"></i>
+                </div>
+                <div class="xchat-credit-meta">
+                  <span class="xchat-credit-label">Chat</span>
+                  <span class="xchat-credit-val" id="xchatQuota">40 / 40</span>
+                </div>
+              </div>
+              <div class="xchat-credit-pill" title="YouTube Search Credit (1 per 24 hours)">
+                <div class="xchat-credit-ring" id="xchatYtRing" style="--ring-color:#f87171; --ring-deg:360deg;">
+                  <i class="fab fa-youtube"></i>
+                </div>
+                <div class="xchat-credit-meta">
+                  <span class="xchat-credit-label">YouTube</span>
+                  <span class="xchat-credit-val" id="xchatYtQuota">1 / 1</span>
+                </div>
+              </div>
             </div>
             <div class="xchat-quota-reset" id="xchatQuotaReset" hidden></div>
+            <div class="xchat-quota-reset" id="xchatYtReset" hidden></div>
           </div>
         </aside>
 
@@ -1418,6 +1667,11 @@
         const sendBtn = document.getElementById("xchatSendBtn");
         const quotaEl = document.getElementById("xchatQuota");
         const quotaResetEl = document.getElementById("xchatQuotaReset");
+        const chatRingEl = document.getElementById("xchatChatRing");
+        const ytQuotaEl = document.getElementById("xchatYtQuota");
+        const ytResetEl = document.getElementById("xchatYtReset");
+        const ytRingEl = document.getElementById("xchatYtRing");
+        let ytRemaining = 1;
         const subjectEl = { value: "General B.Tech" };
         function renderMemoryModal() {}
 
@@ -1561,6 +1815,81 @@
         let driveConnected = false;
         let driveSyncTimer = null;
         let restoringDriveChats = false;
+        let expectedChatCount = 0;
+        const chatCountCacheKey = "btechx_xchat_count";
+
+        function loadCachedChatCount() {
+          try {
+            const v = Number(localStorage.getItem(chatCountCacheKey) || "0");
+            return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+          } catch (e) {
+            return 0;
+          }
+        }
+
+        function saveCachedChatCount(n) {
+          const safe = Math.max(0, Math.floor(Number(n) || 0));
+          expectedChatCount = safe;
+          try {
+            localStorage.setItem(chatCountCacheKey, String(safe));
+          } catch (e) {}
+        }
+
+        function renderHistorySkeleton(count) {
+          if (!historyListEl) return;
+          const n = Math.min(Math.max(Number(count) || 3, 3), 4);
+          let html = '<div class="xchat-history-skeleton" aria-busy="true" aria-label="Loading chat history">';
+          for (let i = 0; i < n; i++) {
+            html += '<div class="xchat-skeleton-bar"></div>';
+          }
+          html += "</div>";
+          historyListEl.innerHTML = html;
+        }
+
+        const DRIVE_SYNC_TTL_MS = 10 * 60 * 1000; // 10-minute cache window
+        const CHAT_BROWSER_CACHE = "btechx-xchat-cache-v1";
+        const CHAT_BROWSER_CACHE_KEY = "/__xchat_local_cache__/" + encodeURIComponent(storageKey);
+
+        async function writeChatsToBrowserCache(list) {
+          if (!("caches" in window)) return;
+          try {
+            const cache = await caches.open(CHAT_BROWSER_CACHE);
+            const payload = JSON.stringify((Array.isArray(list) ? list : []).slice(0, 40));
+            await cache.put(
+              CHAT_BROWSER_CACHE_KEY,
+              new Response(payload, { headers: { "Content-Type": "application/json" } }),
+            );
+          } catch (e) {}
+        }
+
+        async function readChatsFromBrowserCache() {
+          if (!("caches" in window)) return [];
+          try {
+            const cache = await caches.open(CHAT_BROWSER_CACHE);
+            const match = await cache.match(CHAT_BROWSER_CACHE_KEY);
+            if (!match) return [];
+            const data = await match.json();
+            return Array.isArray(data) ? data : [];
+          } catch (e) {
+            return [];
+          }
+        }
+
+        async function clearChatsBrowserCache() {
+          if (!("caches" in window)) return;
+          try {
+            const cache = await caches.open(CHAT_BROWSER_CACHE);
+            await cache.delete(CHAT_BROWSER_CACHE_KEY);
+          } catch (e) {}
+        }
+
+        function getDriveRestoredTs() {
+          try { return Number(localStorage.getItem("btechx_drive_restored_ts") || "0"); } catch (e) { return 0; }
+        }
+        function setDriveRestoredTs(ts) {
+          try { localStorage.setItem("btechx_drive_restored_ts", String(ts || Date.now())); } catch (e) {}
+        }
+        expectedChatCount = loadCachedChatCount();
 
         function setDriveUI(connected) {
           driveConnected = Boolean(connected);
@@ -1598,9 +1927,10 @@
             if (res.status === 401) {
               setDriveUI(false);
             } else if (res.ok) {
+              saveCachedChatCount(cleanThreads.length);
+              setDriveRestoredTs(Date.now());
               try {
                 localStorage.setItem("btechx_drive_had_backup", "1");
-                sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now()));
               } catch (e) {}
             }
           } catch (e) {}
@@ -1626,37 +1956,64 @@
               return;
             }
             const st = await res.json();
+            if (typeof st.chatCount === "number") {
+              saveCachedChatCount(st.chatCount);
+            }
             if (!st.connected) {
               setDriveUI(false);
+              restoringDriveChats = false;
+              renderHistory();
               return;
             }
             setDriveUI(true);
 
             const isJustConnected = new URLSearchParams(window.location.search).get("drive") === "connected";
-            const lastRestoredTs = Number(sessionStorage.getItem("btechx_drive_restored_ts") || "0");
-            const shouldRestore = isJustConnected || threads.length === 0 || (Date.now() - lastRestoredTs > 2 * 60 * 1000);
+            const lastRestoredTs = getDriveRestoredTs();
+            const shouldRestore = isJustConnected || threads.length === 0 || (Date.now() - lastRestoredTs > DRIVE_SYNC_TTL_MS);
 
             if (shouldRestore) {
-              if (threads.length === 0 && historyListEl) {
+              // Fast fallback: hydrate from Browser Cache API if localStorage was empty
+              if (threads.length === 0) {
+                const cachedFromBrowser = await readChatsFromBrowserCache();
+                const delSet = loadDeletedIds();
+                const validCached = cachedFromBrowser.filter((t) => t && t.id && !delSet.has(t.id));
+                if (validCached.length) {
+                  threads = validCached.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                  try { localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40))); } catch (e) {}
+                  saveCachedChatCount(threads.length);
+                  renderHistory();
+                  if (!busy && !_jobPollingActive) renderMessages();
+                }
+              }
+              // Show skeleton only on first load when there are no cached chats yet;
+              // subsequent 10-minute checks refresh silently in the background.
+              const showSkeleton = threads.length === 0 && !sessionStorage.getItem("btechx_history_loaded_once");
+              if (showSkeleton) {
                 restoringDriveChats = true;
-                historyListEl.innerHTML = '<div class="xchat-history-empty">Loading chats...</div>';
+                renderHistorySkeleton(expectedChatCount || 3);
               }
               const rRes = await fetch("/api/xchat/drive/restore");
-              restoringDriveChats = false;
+              try { sessionStorage.setItem("btechx_history_loaded_once", "1"); } catch (e) {}
               if (rRes.ok) {
-                sessionStorage.setItem("btechx_drive_restored_ts", String(Date.now()));
+                setDriveRestoredTs(Date.now());
                 const backup = await rRes.json();
+                if (typeof backup.chatCount === "number") {
+                  saveCachedChatCount(backup.chatCount);
+                }
                 let hadBackup = false;
                 try { hadBackup = localStorage.getItem("btechx_drive_had_backup") === "1"; } catch (e) {}
                 if (backup.backupMissing && hadBackup) {
                   threads = [];
                   activeThreadId = null;
+                  saveCachedChatCount(0);
+                  clearChatsBrowserCache();
                   try {
                     localStorage.removeItem(storageKey);
                     localStorage.removeItem(memoryKey);
                     localStorage.removeItem(deletedKey);
                     localStorage.removeItem("btechx_drive_had_backup");
                   } catch (e) {}
+                  restoringDriveChats = false;
                   renderHistory();
                   renderMessages();
                   renderMemoryModal();
@@ -1672,6 +2029,11 @@
                 const remoteDeleted = Array.isArray(backup.deleted_ids) ? backup.deleted_ids : [];
                 remoteDeleted.forEach((id) => markThreadDeleted(id));
                 const deleted = loadDeletedIds();
+                const prevSig = threads.map((t) => `${t.id}:${t.updatedAt || 0}:${t.title || ""}`).join("|");
+                const prevActive = threads.find((t) => t.id === activeThreadId);
+                const prevActiveLen = prevActive && Array.isArray(prevActive.messages) ? prevActive.messages.length : 0;
+                const prevActiveId = activeThreadId;
+                const wasShowingSkeleton = restoringDriveChats;
                 if (remoteThreads.length) {
                   const map = new Map();
                   threads.forEach((t) => {
@@ -1685,6 +2047,8 @@
                     }
                   });
                   threads = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                  saveCachedChatCount(threads.length);
+                  writeChatsToBrowserCache(threads);
                   try {
                     localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
                   } catch (e) {}
@@ -1692,16 +2056,29 @@
                   if (pathMatch && threads.some((t) => t.id === pathMatch[1])) {
                     activeThreadId = pathMatch[1];
                   }
-                  renderMessages();
+                  const nextActive = threads.find((t) => t.id === activeThreadId);
+                  const nextActiveLen = nextActive && Array.isArray(nextActive.messages) ? nextActive.messages.length : 0;
+                  const isUserTyping = Boolean(
+                    inputEl && (document.activeElement === inputEl || String(inputEl.value || "").trim()),
+                  );
+                  const activeChanged = activeThreadId !== prevActiveId || nextActiveLen !== prevActiveLen;
+                  if (activeChanged && !isUserTyping && !busy && !_jobPollingActive) {
+                    renderMessages();
+                  }
                 }
-                renderHistory();
+                const nextSig = threads.map((t) => `${t.id}:${t.updatedAt || 0}:${t.title || ""}`).join("|");
+                restoringDriveChats = false;
+                if (wasShowingSkeleton || nextSig !== prevSig) {
+                  renderHistory();
+                }
                 if (backup.memory && !loadMemory()) {
                   try {
                     localStorage.setItem(memoryKey, backup.memory);
                   } catch (e) {}
                   renderMemoryModal();
                 }
-              } else if (threads.length === 0) {
+              } else {
+                restoringDriveChats = false;
                 renderHistory();
               }
             }
@@ -1715,13 +2092,16 @@
             }
           } catch (e) {
             restoringDriveChats = false;
+            renderHistory();
           }
         }
 
         function saveThreads() {
+          const clean = threads.slice(0, 40);
           try {
-            localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+            localStorage.setItem(storageKey, JSON.stringify(clean));
           } catch (e) {}
+          writeChatsToBrowserCache(clean);
           scheduleDriveSync();
         }
 
@@ -2169,6 +2549,26 @@
               return "\n%%BTECHX_CODE_" + idx + "%%\n";
             }
 
+            if (lang === "youtube" || lang === "yt" || lang === "video") {
+              const ytItems = extractYouTubeIdsFromText(trimmed);
+              if (ytItems.length) {
+                const embedsHtml = ytItems.map((v) => {
+                  const thumbUrl = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+                  const viewerUrl = `/video-viewer.html?yt=${encodeURIComponent(v.id)}&title=${encodeURIComponent(v.title || "YouTube Video")}`;
+                  return (
+                    `<a class="xchat-video-slot" href="${escapeHtml(viewerUrl)}" title="${escapeHtml(v.title || "Watch Video")}">` +
+                    `<img class="xchat-video-embed" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(v.title || "YouTube Video")}" loading="lazy" ` +
+                    `onload="this.parentElement && this.parentElement.classList.add('is-loaded')" ` +
+                    `onerror="this.parentElement && this.parentElement.classList.add('is-loaded')" />` +
+                    `<span class="xchat-video-play" aria-hidden="true"><i class="fas fa-play"></i></span>` +
+                    `</a>`
+                  );
+                }).join("");
+                codeTokens.push(`<div class="xchat-videos-wrap">${embedsHtml}</div>`);
+                return "\n%%BTECHX_CODE_" + idx + "%%\n";
+              }
+            }
+
             if (lang === "chart" || lang === "bar" || lang === "pie" || lang === "circle" || lang === "json") {
               try {
                 const parsed = JSON.parse(trimmed);
@@ -2266,37 +2666,67 @@
           return html;
         }
 
+        function setThinkingState(bubble, label) {
+          if (!bubble) return;
+          bubble.innerHTML = `<span class="xchat-liquid-text">${escapeHtml(label || "Thinking & searching from the notes...")}</span>`;
+        }
+
         function streamReplyIntoBubble(bubble, fullText) {
           return new Promise((resolve) => {
-            const tokens = String(fullText || "").split(/(\s+)/);
-            if (tokens.length <= 1) {
-              bubble.innerHTML = formatMessage(fullText);
+            const text = String(fullText || "");
+            const parts = text.split(/(\s+)/);
+            if (parts.length <= 1) {
+              bubble.innerHTML = formatMessage(text);
               renderMath(bubble);
               resolve();
               return;
             }
+            const hasRichBlocks = /```|\$\$|^\s*\|/m.test(text);
+            bubble.innerHTML = "";
             let pos = 0;
-            const stepSize = tokens.length > 260 ? 6 : tokens.length > 100 ? 4 : 2;
+            const totalWords = Math.ceil(parts.length / 2);
+            const delayMs = totalWords > 220 ? 12 : totalWords > 100 ? 18 : 26;
+            const batchSize = totalWords > 220 ? 4 : totalWords > 100 ? 2 : 1;
+
             const timer = setInterval(() => {
-              pos = Math.min(tokens.length, pos + stepSize);
-              const partial = tokens.slice(0, pos).join("");
-              const isDone = pos >= tokens.length;
-              bubble.innerHTML =
-                formatMessage(partial) +
-                (isDone ? "" : '<span class="xchat-cursor" aria-hidden="true"></span>');
-              if (isDone) {
-                clearInterval(timer);
-                renderMath(bubble);
-                scrollEl.scrollTop = scrollEl.scrollHeight;
-                resolve();
-              } else {
-                scrollEl.scrollTop = scrollEl.scrollHeight;
+              let emitted = 0;
+              while (pos < parts.length && emitted < batchSize) {
+                const tok = parts[pos++];
+                if (/^\s+$/.test(tok)) {
+                  if (tok.includes("\n")) {
+                    const brs = tok.split("\n").length - 1;
+                    for (let k = 0; k < brs; k++) bubble.appendChild(document.createElement("br"));
+                  } else {
+                    bubble.appendChild(document.createTextNode(" "));
+                  }
+                } else {
+                  const span = document.createElement("span");
+                  span.className = "xchat-swipe-word";
+                  span.textContent = tok;
+                  bubble.appendChild(span);
+                  emitted++;
+                }
               }
-            }, 22);
+              scrollEl.scrollTop = scrollEl.scrollHeight;
+              if (pos >= parts.length) {
+                clearInterval(timer);
+                // Re-render full formatted Markdown, Math, Tables, Flowcharts & Graphs cleanly once swipe finishes
+                setTimeout(() => {
+                  bubble.innerHTML = formatMessage(text);
+                  renderMath(bubble);
+                  scrollEl.scrollTop = scrollEl.scrollHeight;
+                  resolve();
+                }, hasRichBlocks ? 80 : 120);
+              }
+            }, delayMs);
           });
         }
 
         function renderHistory() {
+          if (restoringDriveChats) {
+            renderHistorySkeleton(expectedChatCount || threads.length || 3);
+            return;
+          }
           historyListEl.innerHTML = "";
           const q = searchInput ? String(searchInput.value || "").trim().toLowerCase() : "";
           const list = q ? threads.filter((t) => String(t.title || "").toLowerCase().includes(q)) : threads;
@@ -2362,6 +2792,10 @@
           } else {
             bubble.innerHTML = formatMessage(text);
             renderMath(bubble);
+            const textVids = extractYouTubeIdsFromText(text);
+            if (textVids.length) {
+              renderVideosAboveBubble(bubble, textVids);
+            }
           }
 
           wrap.appendChild(bubble);
@@ -2399,6 +2833,10 @@
 
         let lastServerQuotaText = "40 / 40";
         let lastServerResetText = "";
+        let lastServerChatDeg = "360deg";
+        let lastServerYtQuotaText = "1 / 1";
+        let lastServerYtResetText = "";
+        let lastServerYtDeg = "360deg";
         let quotaExhausted = false;
         let quotaResetTimer = null;
         let mutatingQuota = false;
@@ -2417,6 +2855,24 @@
               if (quotaResetEl.hidden !== shouldHide) {
                 quotaResetEl.hidden = shouldHide;
               }
+            }
+            if (chatRingEl && chatRingEl.style.getPropertyValue("--ring-deg") !== lastServerChatDeg) {
+              chatRingEl.style.setProperty("--ring-deg", lastServerChatDeg);
+            }
+            if (ytQuotaEl && ytQuotaEl.textContent !== lastServerYtQuotaText) {
+              ytQuotaEl.textContent = lastServerYtQuotaText;
+            }
+            if (ytResetEl) {
+              if (ytResetEl.textContent !== lastServerYtResetText) {
+                ytResetEl.textContent = lastServerYtResetText;
+              }
+              const shouldHideYt = !lastServerYtResetText;
+              if (ytResetEl.hidden !== shouldHideYt) {
+                ytResetEl.hidden = shouldHideYt;
+              }
+            }
+            if (ytRingEl && ytRingEl.style.getPropertyValue("--ring-deg") !== lastServerYtDeg) {
+              ytRingEl.style.setProperty("--ring-deg", lastServerYtDeg);
             }
           } finally {
             mutatingQuota = false;
@@ -2445,6 +2901,9 @@
             }
           }
 
+          if (limit > 0) {
+            lastServerChatDeg = `${Math.max(0, Math.min(360, Math.round((remaining / limit) * 360)))}deg`;
+          }
           syncQuotaDom();
           if (sendBtn) sendBtn.disabled = quotaExhausted || busy;
           if (inputEl) {
@@ -2454,18 +2913,119 @@
           }
         }
 
+        function applyYtQuota(remaining, limit, resetIn) {
+          if (typeof remaining !== "number") return;
+          const safeLim = typeof limit === "number" && limit > 0 ? limit : 1;
+          ytRemaining = Math.max(0, Math.floor(remaining));
+          lastServerYtQuotaText = `${ytRemaining} / ${safeLim}`;
+          lastServerYtDeg = `${Math.max(0, Math.min(360, Math.round((ytRemaining / safeLim) * 360)))}deg`;
+          if (ytRemaining <= 0 && typeof resetIn === "number" && resetIn > 0) {
+            const totalMins = Math.max(1, Math.ceil(resetIn / 60));
+            const hrs = Math.floor(totalMins / 60);
+            const mins = totalMins % 60;
+            const waitLabel = hrs > 0 ? (mins > 0 ? `${hrs}h ${mins}m` : `${hrs} hours`) : `${mins}m`;
+            lastServerYtResetText = `YouTube: come back after ${waitLabel}`;
+          } else if (ytRemaining <= 0) {
+            lastServerYtResetText = "YouTube: come back after 24 hours";
+          } else {
+            lastServerYtResetText = "";
+          }
+          syncQuotaDom();
+        }
+
         if (quotaEl && typeof MutationObserver !== "undefined") {
           const qObserver = new MutationObserver(() => {
             if (mutatingQuota) return;
             syncQuotaDom();
           });
-          qObserver.observe(quotaEl, { childList: true, characterData: true, subtree: true });
-          if (quotaResetEl) {
-            qObserver.observe(quotaResetEl, { childList: true, characterData: true, subtree: true, attributes: true });
-          }
+          [quotaEl, quotaResetEl, chatRingEl, ytQuotaEl, ytResetEl, ytRingEl].forEach((el) => {
+            if (el) qObserver.observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
+          });
         }
 
         let _jobPollingActive = false;
+
+        function formatDurationShort(sec) {
+          const s = Math.max(0, Math.floor(Number(sec) || 0));
+          const m = Math.floor(s / 60);
+          const r = s % 60;
+          return `${m}:${String(r).padStart(2, "0")}`;
+        }
+
+        function extractYouTubeIdsFromText(text) {
+          const out = [];
+          const seen = new Set();
+          const rx = /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/g;
+          let m;
+          while ((m = rx.exec(String(text || ""))) !== null) {
+            const id = m[1];
+            if (!seen.has(id)) {
+              seen.add(id);
+              out.push({ id: id, title: "YouTube Video" });
+            }
+            if (out.length >= 3) break;
+          }
+          return out;
+        }
+
+        function renderVideosAboveBubble(bubble, videos) {
+          if (!bubble || !Array.isArray(videos) || !videos.length) return false;
+          bubble.querySelectorAll(".xchat-videos-wrap").forEach((el) => el.remove());
+          const wrap = document.createElement("div");
+          wrap.className = "xchat-videos-wrap";
+          const seen = new Set();
+          const items = [];
+          for (const v of videos) {
+            const safeId = /^[A-Za-z0-9_-]{6,20}$/.test(String(v && v.id || "")) ? String(v.id) : "";
+            if (!safeId || seen.has(safeId)) continue;
+            seen.add(safeId);
+            items.push({ id: safeId, title: String(v.title || "YouTube Video"), start: Number(v.start_seconds || 0) });
+            if (items.length >= 3) break;
+          }
+          if (!items.length) return false;
+          wrap.innerHTML = items.map((v) => {
+            const thumbUrl = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+            const startParam = v.start > 0 ? `&t=${Math.floor(v.start)}` : "";
+            const viewerUrl = `/video-viewer.html?yt=${encodeURIComponent(v.id)}&title=${encodeURIComponent(v.title || "YouTube Video")}${startParam}`;
+            return (
+              `<a class="xchat-video-slot" href="${escapeHtml(viewerUrl)}" title="${escapeHtml(v.title || "Watch Video")}">` +
+              `<img class="xchat-video-embed" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(v.title || "YouTube Video")}" loading="lazy" ` +
+              `onload="this.parentElement && this.parentElement.classList.add('is-loaded')" ` +
+              `onerror="this.parentElement && this.parentElement.classList.add('is-loaded')" />` +
+              `<span class="xchat-video-play" aria-hidden="true"><i class="fas fa-play"></i></span>` +
+              `</a>`
+            );
+          }).join("");
+          bubble.insertBefore(wrap, bubble.firstChild);
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+          return true;
+        }
+
+        async function fetchAndRenderVideos(bubble, userQuery, historyArr) {
+          if (!bubble || !userQuery) return;
+          try {
+            const vRes = await fetch("/api/xchat/videos", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                query: String(userQuery).slice(0, 600),
+                history: Array.isArray(historyArr) ? historyArr.slice(-5).map((m) => ({
+                  role: m.role === "assistant" ? "assistant" : "user",
+                  content: String(m.content || "").slice(0, 1200),
+                })) : [],
+              }),
+            });
+            if (!vRes.ok) return;
+            const vData = await vRes.json().catch(() => null);
+            if (!vData || typeof vData.yt_remaining === "number") {
+              if (vData && typeof vData.yt_remaining === "number") {
+                applyYtQuota(vData.yt_remaining, vData.yt_limit, vData.yt_reset_in);
+              }
+            }
+            if (!vData || vData.status !== "ok" || !Array.isArray(vData.videos) || !vData.videos.length) return;
+            renderVideosAboveBubble(bubble, vData.videos);
+          } catch (e) {}
+        }
 
         async function pollJobUntilDone(targetThreadId, existingBubble) {
           if (_jobPollingActive) return;
@@ -2477,7 +3037,8 @@
               renderMessages();
               renderHistory();
             }
-            bubble = appendBubble("assistant", "Thinking & checking notes...");
+            bubble = appendBubble("assistant", "");
+            setThinkingState(bubble, "Thinking & searching from the notes...");
           }
           try {
             while (true) {
@@ -2489,8 +3050,17 @@
               }
               if (!jRes.ok) continue;
               const jData = await jRes.json().catch(() => ({}));
-              if (jData.status === "thinking") continue;
+              if (jData.status === "thinking") {
+                const nextStage = String(jData.stage || "Thinking...");
+                if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
+                const curSpan = bubble.querySelector(".xchat-liquid-text");
+                if (!curSpan || curSpan.textContent !== nextStage) {
+                  setThinkingState(bubble, nextStage);
+                }
+                continue;
+              }
               if (jData.status === "error") {
+                if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
                 bubble.textContent = jData.error || "Unable to reply right now. Please try again.";
                 return;
               }
@@ -2510,7 +3080,24 @@
                   }
                 }
                 applyAuthoritativeQuota(jData.remaining, jData.limit, jData.reset_in);
+                if (typeof jData.yt_remaining === "number") {
+                  applyYtQuota(jData.yt_remaining, jData.yt_limit, jData.yt_reset_in);
+                }
+                if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
                 await streamReplyIntoBubble(bubble, reply);
+                if (Array.isArray(jData.videos) && jData.videos.length) {
+                  renderVideosAboveBubble(bubble, jData.videos);
+                } else {
+                  const textVids = extractYouTubeIdsFromText(reply);
+                  if (textVids.length) {
+                    renderVideosAboveBubble(bubble, textVids);
+                  } else if (ytRemaining > 0 && t && Array.isArray(t.messages)) {
+                    const lastUser = [...t.messages].reverse().find((m) => m.role === "user");
+                    if (lastUser && lastUser.content) {
+                      fetchAndRenderVideos(bubble, lastUser.content, t.messages.slice(-6, -1));
+                    }
+                  }
+                }
                 return;
               }
               return;
@@ -2548,7 +3135,13 @@
             }
             if (!res.ok) return;
             const data = await res.json();
+            if (typeof data.chat_count === "number") {
+              saveCachedChatCount(data.chat_count);
+            }
             applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
+            if (typeof data.yt_remaining === "number") {
+              applyYtQuota(data.yt_remaining, data.yt_limit, data.yt_reset_in);
+            }
             if (data.active_job && data.active_job.status === "thinking" && data.active_job.thread_id) {
               window.__btechxCheckPendingJob();
             }
@@ -2578,7 +3171,8 @@
           renderHistory();
           appendBubble("user", clean);
 
-          const thinkingBubble = appendBubble("assistant", "Thinking & checking notes...");
+          const thinkingBubble = appendBubble("assistant", "");
+          setThinkingState(thinkingBubble, "Thinking & searching from the notes...");
 
           try {
             const deleted = loadDeletedIds();
@@ -2610,6 +3204,9 @@
               }
             } else {
               applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
+            if (typeof data.yt_remaining === "number") {
+              applyYtQuota(data.yt_remaining, data.yt_limit, data.yt_reset_in);
+            }
               await pollJobUntilDone(thread.id, thinkingBubble);
             }
           } catch (err) {
@@ -2695,8 +3292,8 @@
         initDriveSync();
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible" && driveConnected) {
-            const lastTs = Number(sessionStorage.getItem("btechx_drive_restored_ts") || "0");
-            if (Date.now() - lastTs > 15000) {
+            const lastTs = getDriveRestoredTs();
+            if (Date.now() - lastTs > DRIVE_SYNC_TTL_MS) {
               initDriveSync();
             }
           }

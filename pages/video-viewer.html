@@ -261,6 +261,64 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
+        min-height: 0;
+        max-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 6px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+      }
+
+      .vv-sidebar::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .vv-sidebar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .vv-sidebar::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+      }
+
+      .vv-sidebar::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.35);
+      }
+
+      .vv-rec-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .vv-rec-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-family: "Inter", sans-serif;
+        font-size: 0.72rem;
+        color: #a1a1aa;
+        min-width: 0;
+      }
+
+      .vv-rec-channel {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .vv-rec-duration {
+        flex-shrink: 0;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #e4e4e7;
+        font-variant-numeric: tabular-nums;
       }
 
       .vv-rec-card {
@@ -877,20 +935,20 @@
 
         const params = new URLSearchParams(window.location.search);
         const requested = String(params.get("v") || "").trim();
+        const requestedYt = String(params.get("yt") || "").trim();
+        const requestedTitle = String(params.get("title") || "").trim();
+        const requestedStart = Math.max(0, Math.floor(Number(params.get("t") || 0) || 0));
+        const isYtMode = /^[A-Za-z0-9_-]{11}$/.test(requestedYt);
 
-        let currentIndex = BTECHX_ARTICLES.findIndex(
-          (item, idx) =>
-            btechxHexId(item.id || idx) === requested.toLowerCase() ||
-            String(item.id || idx) === requested,
-        );
-        if (currentIndex === -1) {
-          currentIndex = BTECHX_ARTICLES.findIndex((item) =>
-            Boolean(item.videoEmbed),
-          );
+        function escHtml(val) {
+          return String(val || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
         }
-        if (currentIndex === -1) return;
 
-        const current = BTECHX_ARTICLES[currentIndex];
         const frameEl = document.getElementById("vvFrame");
         const skeletonEl = document.getElementById("vvSkeleton");
         const fallbackEl = document.getElementById("vvFallback");
@@ -899,6 +957,30 @@
         const ytBtnEl = document.getElementById("vvYouTubeBtn");
         const notebookBtnEl = document.getElementById("vvNotebookBtn");
         const recEl = document.getElementById("videoRecommendations");
+
+        let currentIndex = -1;
+        let current = null;
+        if (isYtMode) {
+          current = {
+            videoTitle: requestedTitle || "YouTube Lecture",
+            videoEmbed: `https://www.youtube-nocookie.com/embed/${requestedYt}?rel=0&autoplay=1${requestedStart > 0 ? `&start=${requestedStart}` : ""}`,
+            url: "",
+          };
+          if (notebookBtnEl) notebookBtnEl.style.display = "none";
+        } else {
+          currentIndex = BTECHX_ARTICLES.findIndex(
+            (item, idx) =>
+              btechxHexId(item.id || idx) === requested.toLowerCase() ||
+              String(item.id || idx) === requested,
+          );
+          if (currentIndex === -1) {
+            currentIndex = BTECHX_ARTICLES.findIndex((item) =>
+              Boolean(item.videoEmbed),
+            );
+          }
+          if (currentIndex === -1) return;
+          current = BTECHX_ARTICLES[currentIndex];
+        }
 
         function getYouTubeWatchUrl(embedUrl) {
           const match = String(embedUrl || "").match(
@@ -946,12 +1028,36 @@
         }
 
         if (recEl) {
+          function formatDur(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            if (!s) return "";
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+            return `${m}:${String(r).padStart(2, "0")}`;
+          }
+
+          function extractVidId(url) {
+            const m = String(url || "").match(/(?:embed\/|watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : "";
+          }
+
+          const seenRecIds = new Set();
+          if (isYtMode && requestedYt) seenRecIds.add(requestedYt);
+          const curEmbedId = current && current.videoEmbed ? extractVidId(current.videoEmbed) : "";
+          if (curEmbedId) seenRecIds.add(curEmbedId);
+
           const otherVideos = BTECHX_ARTICLES.map((item, idx) => ({
             item,
             idx,
-          })).filter(
-            ({ item, idx }) => idx !== currentIndex && Boolean(item.videoEmbed),
-          );
+          })).filter(({ item, idx }) => {
+            if (idx === currentIndex || !item.videoEmbed) return false;
+            const vidId = extractVidId(item.videoEmbed);
+            if (vidId && seenRecIds.has(vidId)) return false;
+            if (vidId) seenRecIds.add(vidId);
+            return true;
+          });
 
           if (otherVideos.length > 0) {
             recEl.innerHTML = otherVideos
@@ -959,12 +1065,17 @@
                 const key = btechxHexId(item.id || idx);
                 const recTitle = item.videoTitle || item.title;
                 const thumb = item.thumbnail
-                  ? `<div class="vv-rec-skeleton" aria-hidden="true"></div><img src="${item.thumbnail}" alt="${recTitle}" />`
+                  ? `<div class="vv-rec-skeleton" aria-hidden="true"></div><img src="${escHtml(item.thumbnail)}" alt="${escHtml(recTitle)}" />`
                   : "";
                 return `
                   <a href="video-viewer.html?v=${key}" class="vv-rec-card">
                     <div class="vv-rec-thumb">${thumb}</div>
-                    <h2 class="vv-rec-title">${recTitle}</h2>
+                    <div class="vv-rec-info">
+                      <h2 class="vv-rec-title">${escHtml(recTitle)}</h2>
+                      <div class="vv-rec-meta">
+                        <span class="vv-rec-channel">BTechX</span>
+                      </div>
+                    </div>
                   </a>
                 `;
               })
@@ -994,6 +1105,61 @@
           } else {
             recEl.innerHTML = "";
           }
+
+          // Append cached Google Sheet recommended videos into sidebar (deduped)
+          (async function loadSheetRecommendedVideos() {
+            try {
+              const q = isYtMode ? `?exclude=${encodeURIComponent(requestedYt)}&limit=25` : "?limit=25";
+              const res = await fetch(`/api/xchat/videos/recommended${q}`, { cache: "no-store" });
+              if (!res.ok) return;
+              const data = await res.json().catch(() => null);
+              const list = (data && Array.isArray(data.videos)) ? data.videos : [];
+              if (!list.length) return;
+              const frag = document.createDocumentFragment();
+              list.forEach((v) => {
+                const vid = String(v.id || "").trim();
+                if (!/^[A-Za-z0-9_-]{6,20}$/.test(vid) || seenRecIds.has(vid)) return;
+                seenRecIds.add(vid);
+                const t = String(v.title || "YouTube Video");
+                const ch = String(v.channel || "YouTube");
+                const dur = formatDur(v.duration_sec);
+                const thumb = String(v.thumbnail || "").startsWith("https://")
+                  ? v.thumbnail
+                  : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+                const a = document.createElement("a");
+                a.href = `video-viewer.html?yt=${encodeURIComponent(vid)}&title=${encodeURIComponent(t)}`;
+                a.className = "vv-rec-card";
+                a.innerHTML =
+                  `<div class="vv-rec-thumb">` +
+                  `<div class="vv-rec-skeleton" aria-hidden="true"></div>` +
+                  `<img src="${escHtml(thumb)}" alt="${escHtml(t)}" loading="lazy" />` +
+                  `</div>` +
+                  `<div class="vv-rec-info">` +
+                  `<h2 class="vv-rec-title">${escHtml(t)}</h2>` +
+                  `<div class="vv-rec-meta">` +
+                  `<span class="vv-rec-channel">${escHtml(ch)}</span>` +
+                  `${dur ? `<span class="vv-rec-duration">${escHtml(dur)}</span>` : ""}` +
+                  `</div></div>`;
+                const img = a.querySelector("img");
+                const skel = a.querySelector(".vv-rec-skeleton");
+                const reveal = () => {
+                  if (img) img.classList.add("is-loaded");
+                  if (skel) skel.classList.add("is-hidden");
+                };
+                if (img && img.complete) reveal();
+                else if (img) {
+                  img.addEventListener("load", reveal, { once: true });
+                  img.addEventListener("error", reveal, { once: true });
+                }
+                frag.appendChild(a);
+              });
+              if (isYtMode) {
+                recEl.insertBefore(frag, recEl.firstChild);
+              } else {
+                recEl.appendChild(frag);
+              }
+            } catch (e) {}
+          })();
         }
       })();
     </script>

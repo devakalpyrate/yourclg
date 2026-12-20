@@ -52,9 +52,16 @@ CREATE TABLE IF NOT EXISTS public.user_xchat_state (
     user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
     xchat_msg_count INTEGER NOT NULL DEFAULT 0,
     xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+    xchat_chat_count INTEGER NOT NULL DEFAULT 0,
+    yt_search_count INTEGER NOT NULL DEFAULT 0,
+    yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
     encrypted_drive_token TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS xchat_chat_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_search_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0;
 
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;

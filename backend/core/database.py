@@ -88,8 +88,8 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         dsn = _get_db_url()
         if dsn:
             _POOL = ThreadedConnectionPool(
-                0,
-                5,
+                1,
+                15,
                 dsn=dsn,
                 sslmode="require",
                 connect_timeout=8,
@@ -97,8 +97,8 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         else:
             pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
             _POOL = ThreadedConnectionPool(
-                0,
-                5,
+                1,
+                15,
                 host=_get_db_host(),
                 port=5432,
                 dbname="postgres",
@@ -197,9 +197,15 @@ def _ensure_two_table_schema(cur) -> None:
             user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
             xchat_msg_count INTEGER NOT NULL DEFAULT 0,
             xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+            xchat_chat_count INTEGER NOT NULL DEFAULT 0,
+            yt_search_count INTEGER NOT NULL DEFAULT 0,
+            yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
             encrypted_drive_token TEXT NOT NULL DEFAULT '',
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS xchat_chat_count INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_search_count INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0;
         ALTER TABLE public.user_xchat_state ENABLE ROW LEVEL SECURITY;
         """
     )
