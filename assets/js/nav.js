@@ -1039,14 +1039,31 @@ function getBTechXActiveUid() {
           }
         });
 
-        signOutBtn.addEventListener("click", async () => {
-          await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-          localStorage.removeItem("btechx_access_token");
-          localStorage.removeItem("btechx_user");
-          sessionStorage.removeItem("btechx_cookie_synced");
-          sessionStorage.removeItem("btechx_me_ts");
-          window.location.replace(baseLoginHref);
-        });
+        function performInstantSignOut(btn) {
+          if (btn) btn.disabled = true;
+          try {
+            localStorage.removeItem("btechx_access_token");
+            localStorage.removeItem("btechx_user");
+            sessionStorage.removeItem("btechx_cookie_synced");
+            sessionStorage.removeItem("btechx_me_ts");
+            if ("caches" in window) caches.delete("btechx-xchat-cache-v1").catch(() => {});
+          } catch (e) {}
+          const sep = baseLoginHref.includes("?") ? "&" : "?";
+          const targetUrl = `${baseLoginHref}${sep}logged_out=1`;
+          const logoutReq = fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            keepalive: true,
+          }).catch(() => {});
+          Promise.race([
+            logoutReq,
+            new Promise((resolve) => setTimeout(resolve, 250)),
+          ]).finally(() => {
+            window.location.replace(targetUrl);
+          });
+        }
+
+        signOutBtn.addEventListener("click", () => performInstantSignOut(signOutBtn));
       } else {
         const signInBtn = document.createElement("a");
         signInBtn.href = href;
@@ -1142,13 +1159,28 @@ function getBTechXActiveUid() {
         }
         const mSignOut = section.querySelector("#mobileSignOutBtn");
         if (mSignOut) {
-          mSignOut.addEventListener("click", async () => {
-            await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-            localStorage.removeItem("btechx_access_token");
-            localStorage.removeItem("btechx_user");
-            sessionStorage.removeItem("btechx_cookie_synced");
-            sessionStorage.removeItem("btechx_me_ts");
-            window.location.replace(baseLoginHref);
+          mSignOut.addEventListener("click", () => {
+            mSignOut.disabled = true;
+            try {
+              localStorage.removeItem("btechx_access_token");
+              localStorage.removeItem("btechx_user");
+              sessionStorage.removeItem("btechx_cookie_synced");
+              sessionStorage.removeItem("btechx_me_ts");
+              if ("caches" in window) caches.delete("btechx-xchat-cache-v1").catch(() => {});
+            } catch (e) {}
+            const sep = baseLoginHref.includes("?") ? "&" : "?";
+            const targetUrl = `${baseLoginHref}${sep}logged_out=1`;
+            const logoutReq = fetch("/api/auth/logout", {
+              method: "POST",
+              credentials: "same-origin",
+              keepalive: true,
+            }).catch(() => {});
+            Promise.race([
+              logoutReq,
+              new Promise((resolve) => setTimeout(resolve, 250)),
+            ]).finally(() => {
+              window.location.replace(targetUrl);
+            });
           });
         }
       } else {

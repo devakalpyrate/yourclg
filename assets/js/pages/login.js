@@ -605,7 +605,18 @@
     return true;
   }
 
-  if (!handleOAuthCallback()) {
+  if (searchParams.get("logged_out") === "1") {
+    store("btechx_access_token", null);
+    store("btechx_user", null);
+    try {
+      sessionStorage.removeItem("btechx_cookie_synced");
+      sessionStorage.removeItem("btechx_me_ts");
+    } catch (e) {}
+    fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    searchParams.delete("logged_out");
+    const cleanOutQ = searchParams.toString();
+    history.replaceState(null, "", window.location.pathname + (cleanOutQ ? `?${cleanOutQ}` : ""));
+  } else if (!handleOAuthCallback()) {
     const token = store("btechx_access_token");
     if (token || store("btechx_user")) {
       fetch(

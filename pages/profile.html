@@ -1700,16 +1700,26 @@
 
         const signOutBtn = document.getElementById("accountSignOutBtn");
         if (signOutBtn) {
-          signOutBtn.addEventListener("click", async () => {
+          signOutBtn.addEventListener("click", () => {
             signOutBtn.disabled = true;
-            await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-            localStorage.removeItem("btechx_access_token");
-            localStorage.removeItem("btechx_user");
             try {
+              localStorage.removeItem("btechx_access_token");
+              localStorage.removeItem("btechx_user");
               sessionStorage.removeItem("btechx_cookie_synced");
               sessionStorage.removeItem("btechx_me_ts");
+              if ("caches" in window) caches.delete("btechx-xchat-cache-v1").catch(() => {});
             } catch (e) {}
-            window.location.replace("login.html");
+            const logoutReq = fetch("/api/auth/logout", {
+              method: "POST",
+              credentials: "same-origin",
+              keepalive: true,
+            }).catch(() => {});
+            Promise.race([
+              logoutReq,
+              new Promise((resolve) => setTimeout(resolve, 250)),
+            ]).finally(() => {
+              window.location.replace("/login.html?logged_out=1");
+            });
           });
         }
 
