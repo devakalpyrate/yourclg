@@ -967,7 +967,7 @@
       .xchat-flowchart-wrap svg {
         display: block;
         max-width: 100%;
-        max-height: 360px;
+        max-height: 1128px;
         height: auto;
         margin: 0 auto;
       }
@@ -2388,7 +2388,9 @@
             const bh = (v / maxV) * plotH;
             const x = padL + idx * step + (step - barW) / 2;
             const y = padT + plotH - bh;
-            const color = VIZ_PALETTE[idx % VIZ_PALETTE.length];
+            const rawColors = Array.isArray(cfg.colors) ? cfg.colors : [];
+            const c = String(rawColors[idx] || "").trim();
+            const color = /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : VIZ_PALETTE[idx % VIZ_PALETTE.length];
             const shortLbl = lbl.length > 10 ? lbl.slice(0, 9) + "…" : lbl;
             bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${color}" />`;
             bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(12, y - 5).toFixed(1)}" text-anchor="middle" fill="#f4f4f6" font-size="10" font-weight="600">${v}</text>`;
@@ -2417,7 +2419,9 @@
           labels.forEach((lbl, idx) => {
             const v = values[idx];
             const slice = (v / total) * Math.PI * 2;
-            const color = VIZ_PALETTE[idx % VIZ_PALETTE.length];
+            const rawColors = Array.isArray(cfg.colors) ? cfg.colors : [];
+            const c = String(rawColors[idx] || "").trim();
+            const color = /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : VIZ_PALETTE[idx % VIZ_PALETTE.length];
             if (v > 0) {
               if (slice >= Math.PI * 1.999) {
                 paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" />`;
@@ -2527,18 +2531,22 @@
           }
           nodes.forEach((_, id) => { if (!level.has(id)) level.set(id, 0); });
 
-          // Build layers (cap at 5 levels, max 3 nodes side-by-side per row)
+          // Build layers preserving topological order so every child is strictly below its parent
           const rawLayers = [];
           nodes.forEach((n, id) => {
-            const lv = Math.min(4, level.get(id) || 0);
+            const lv = Math.max(0, level.get(id) || 0);
             if (!rawLayers[lv]) rawLayers[lv] = [];
             rawLayers[lv].push(n);
           });
           const layers = [];
+          const nodeRow = new Map();
           rawLayers.forEach((row) => {
             if (!row || !row.length) return;
             for (let k = 0; k < row.length; k += 3) {
-              layers.push(row.slice(k, k + 3));
+              const slice = row.slice(k, k + 3);
+              const rIdx = layers.length;
+              layers.push(slice);
+              slice.forEach((n) => nodeRow.set(n.id, rIdx));
             }
           });
 
@@ -2619,20 +2627,35 @@
           edges.forEach((e, eIdx) => {
             const a = pos.get(e.from), b = pos.get(e.to);
             if (!a || !b) return;
+            const rA = nodeRow.get(e.from) ?? 0;
+            const rB = nodeRow.get(e.to) ?? 0;
             const x1 = isLR ? a.x + boxW : a.cx;
             const y1 = isLR ? a.cy : a.y + boxH;
             const x2 = isLR ? b.x : b.cx;
             const y2 = isLR ? b.cy : b.y;
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             const tTheme = nodeTheme.get(e.to) || NODE_COLORS[eIdx % NODE_COLORS.length];
-            const d = isLR
-              ? `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`
-              : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+            let d = "";
+            let lx = mx, ly = my;
+            if (!isLR && rB - rA > 1 && Math.abs(x1 - x2) < boxW * 0.75) {
+              // Skip-level vertical edge: route cleanly around the side gutter to avoid crossing intermediate boxes
+              const goRight = x1 >= svgW / 2;
+              const gutterX = goRight
+                ? Math.min(svgW - 8, Math.max(x1, x2) + boxW / 2 + 24)
+                : Math.max(8, Math.min(x1, x2) - boxW / 2 - 24);
+              d = `M ${x1} ${y1} C ${gutterX} ${y1 + 22}, ${gutterX} ${y2 - 22}, ${x2} ${y2}`;
+              lx = (x1 + gutterX) / 2;
+              ly = my;
+            } else {
+              d = isLR
+                ? `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`
+                : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+            }
             edgesSvg += `<path d="${d}" fill="none" stroke="${tTheme.stroke}" stroke-width="1.6" marker-end="url(#btxArrow)" />`;
             if (e.label) {
               const lw = Math.max(26, e.label.length * 6.5 + 10);
-              edgesSvg += `<rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw}" height="17" rx="8.5" fill="#0e0f14" stroke="${tTheme.stroke}" stroke-opacity="0.7" />`;
-              edgesSvg += `<text x="${mx.toFixed(1)}" y="${(my + 3).toFixed(1)}" text-anchor="middle" fill="${tTheme.stroke}" font-size="9.5" font-weight="600">${escapeHtml(e.label)}</text>`;
+              edgesSvg += `<rect x="${(lx - lw / 2).toFixed(1)}" y="${(ly - 9).toFixed(1)}" width="${lw}" height="17" rx="8.5" fill="#0e0f14" stroke="${tTheme.stroke}" stroke-opacity="0.7" />`;
+              edgesSvg += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="${tTheme.stroke}" font-size="9.5" font-weight="600">${escapeHtml(e.label)}</text>`;
             }
           });
 
@@ -2731,11 +2754,35 @@
           return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(String(line || ""));
         }
 
+        function parseTolerantChartJson(raw) {
+          let s = String(raw || "").trim().replace(/^json\s*/i, "");
+          // Strip JS-style // and /* */ comments outside string literals
+          s = s.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === '"' ? m : ""));
+          // Strip trailing commas before } or ]
+          s = s.replace(/,\s*([}\]])/g, "$1");
+          return JSON.parse(s);
+        }
+
+        function coerceText(val) {
+          if (val == null) return "";
+          if (typeof val === "string") return val;
+          if (Array.isArray(val)) return val.map(coerceText).filter(Boolean).join("\n");
+          if (typeof val === "object") {
+            if (typeof val.reply === "string") return val.reply;
+            if (typeof val.content === "string") return val.content;
+            if (typeof val.msg === "string") return val.msg;
+            if (typeof val.message === "string") return val.message;
+            if (typeof val.detail === "string") return val.detail;
+            try { return JSON.stringify(val); } catch (e) { return ""; }
+          }
+          return String(val);
+        }
+
         function formatMessage(text) {
           const mathTokens = [];
           const codeTokens = [];
           const tableTokens = [];
-          let src = String(text || "");
+          let src = coerceText(text);
 
           src = src.replace(/```([^\n`]*)\n?([\s\S]*?)```/g, function (full, _lang, code, offset) {
             const lang = String(_lang || "").trim().split(/\s+/)[0].toLowerCase();
@@ -2782,11 +2829,10 @@
               }
             }
 
-            if (lang === "chart" || lang === "bar" || lang === "pie" || lang === "circle" || lang === "donut" || lang === "doughnut" || lang === "json") {
+            if (lang === "chart" || lang === "bar" || lang === "pie" || lang === "circle" || lang === "donut" || lang === "doughnut" || lang === "json" || (!lang && /^\s*\{[\s\S]*"(?:labels|values)"/i.test(trimmed))) {
               try {
-                const cleanJson = trimmed.replace(/^json\s*/i, "");
-                const parsed = JSON.parse(cleanJson);
-                const cType = String((parsed && parsed.type) || (lang === "chart" ? "" : lang)).toLowerCase();
+                const parsed = parseTolerantChartJson(trimmed);
+                const cType = String((parsed && parsed.type) || (lang === "chart" || !lang ? "" : lang)).toLowerCase();
                 if (
                   parsed &&
                   ["bar", "pie", "circle", "donut", "doughnut"].includes(cType) &&
@@ -3013,12 +3059,13 @@
 
           const bubble = document.createElement("div");
           bubble.className = "xchat-bubble";
+          const safeText = coerceText(text);
           if (role === "user") {
-            bubble.textContent = text;
+            bubble.textContent = safeText;
           } else {
-            bubble.innerHTML = formatMessage(text);
+            bubble.innerHTML = formatMessage(safeText);
             renderMath(bubble);
-            const textVids = extractYouTubeIdsFromText(text);
+            const textVids = extractYouTubeIdsFromText(safeText);
             if (textVids.length) {
               renderVideosAboveBubble(bubble, textVids);
             }
@@ -3205,7 +3252,13 @@
             const safeId = /^[A-Za-z0-9_-]{6,20}$/.test(String(v && v.id || "")) ? String(v.id) : "";
             if (!safeId || seen.has(safeId)) continue;
             seen.add(safeId);
-            items.push({ id: safeId, title: String(v.title || "YouTube Video"), start: Number(v.start_seconds || 0) });
+            items.push({
+              id: safeId,
+              title: String(v.title || "YouTube Video"),
+              channel: String(v.channel || ""),
+              duration: Number(v.duration_sec || 0),
+              start: Number(v.start_seconds || 0),
+            });
             if (items.length >= 3) break;
           }
           if (!items.length) return false;
@@ -3223,6 +3276,26 @@
             );
           }).join("");
           bubble.insertBefore(wrap, bubble.firstChild);
+
+          // If removing the inline ```youtube``` block left an intro ending with ":" and nothing after it,
+          // append a clean numbered summary of the videos so the reply never looks cut off.
+          const cloned = bubble.cloneNode(true);
+          cloned.querySelectorAll(".xchat-videos-wrap").forEach((n) => n.remove());
+          const remainingTxt = String(cloned.textContent || "").trim();
+          if ((!remainingTxt || remainingTxt.endsWith(":")) && items.some((x) => x.title && x.title !== "YouTube Video")) {
+            const ol = document.createElement("ol");
+            ol.style.margin = "10px 0 0 18px";
+            ol.style.padding = "0";
+            items.forEach((v) => {
+              const li = document.createElement("li");
+              li.style.marginBottom = "6px";
+              const ch = v.channel ? ` — ${v.channel}` : "";
+              const dur = v.duration > 0 ? ` (${formatDurationShort(v.duration)})` : "";
+              li.innerHTML = `<strong>${escapeHtml(v.title)}</strong>${escapeHtml(ch)}${escapeHtml(dur)}`;
+              ol.appendChild(li);
+            });
+            bubble.appendChild(ol);
+          }
           scrollEl.scrollTop = scrollEl.scrollHeight;
           return true;
         }
@@ -3327,7 +3400,7 @@
               }
               if (jData.status === "error") {
                 if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
-                bubble.textContent = jData.error || "Unable to reply right now. Please try again.";
+                bubble.textContent = formatApiError(jData.error, "Unable to reply right now. Please try again.");
                 return;
               }
               if (jData.status === "done") {
@@ -3387,6 +3460,18 @@
           } catch (e) {}
         }
 
+        function formatApiError(val, fallback) {
+          if (!val) return fallback;
+          if (typeof val === "string") return val;
+          if (Array.isArray(val)) {
+            const first = val[0];
+            if (typeof first === "string") return first;
+            if (first && typeof first.msg === "string") return first.msg;
+          }
+          if (typeof val === "object" && typeof val.msg === "string") return val.msg;
+          return fallback;
+        }
+
         async function sendMessage(text) {
           const clean = String(text || "").trim();
           if (!clean || busy || quotaExhausted) return;
@@ -3430,7 +3515,10 @@
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                messages: thread.messages.slice(-12),
+                messages: thread.messages.slice(-12).map((m) => ({
+                  role: m.role === "assistant" ? "assistant" : "user",
+                  content: String(m.content || "").slice(0, 12000),
+                })).filter((m) => m.content.trim()),
                 subject: subjectEl.value,
                 memory: loadMemory(),
                 thread_id: thread.id,
@@ -3446,7 +3534,7 @@
 
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-              thinkingBubble.textContent = data.detail || "Unable to reply right now. Please try again.";
+              thinkingBubble.textContent = formatApiError(data.detail, "Unable to reply right now. Please try again.");
               thread.messages.pop();
               saveThreads();
               if (res.status === 429) {
@@ -3460,7 +3548,7 @@
               if (data.status === "done") {
                 await handleCompletedJob(data, thread.id, thinkingBubble);
               } else if (data.status === "error") {
-                thinkingBubble.textContent = data.error || "Unable to reply right now. Please try again.";
+                thinkingBubble.textContent = formatApiError(data.error, "Unable to reply right now. Please try again.");
               } else {
                 await pollJobUntilDone(thread.id, thinkingBubble);
               }

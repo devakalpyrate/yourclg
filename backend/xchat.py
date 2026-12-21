@@ -279,7 +279,7 @@ def _search_youtube_videos_tool(query: str) -> list[dict]:
 
 class ChatTurn(BaseModel):
     role: str = Field(..., pattern="^(user|assistant)$")
-    content: str = Field(..., min_length=1, max_length=4000)
+    content: str = Field(..., min_length=1, max_length=16000)
 
 
 class XChatRequest(BaseModel):
@@ -704,7 +704,8 @@ def _execute_xchat_completion(
                         "tool_call_id": tc.get("id") or f"call_vid_{searches_done}",
                         "content": (
                             f"<video_results>\n{safe_vids}\n</video_results>\n"
-                            "Include these exact URLs verbatim in your answer."
+                            "Put the exact URLs in a ```youtube ... ``` block, AND below your intro "
+                            "sentence write a concise numbered list with each video's title, channel, and what it covers."
                         ),
                     })
             continue

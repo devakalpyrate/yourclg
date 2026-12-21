@@ -87,10 +87,12 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         return None
     if _POOL is None:
         dsn = _get_db_url()
+        max_conns = 3 if os.getenv("VERCEL") else 6
+        min_conns = 0 if os.getenv("VERCEL") else 1
         if dsn:
             _POOL = ThreadedConnectionPool(
-                1,
-                15,
+                min_conns,
+                max_conns,
                 dsn=dsn,
                 sslmode="require",
                 connect_timeout=8,
@@ -102,8 +104,8 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         else:
             pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
             _POOL = ThreadedConnectionPool(
-                1,
-                15,
+                min_conns,
+                max_conns,
                 host=_get_db_host(),
                 port=5432,
                 dbname="postgres",

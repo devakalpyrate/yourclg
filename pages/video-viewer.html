@@ -919,15 +919,6 @@
                 href="#"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="vv-btn"
-                id="vvYouTubeBtn"
-              >
-                <i class="fab fa-youtube"></i> Watch on YouTube
-              </a>
-              <a
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
                 class="vv-btn vv-btn-primary"
                 id="vvNotebookBtn"
               >
@@ -999,7 +990,6 @@
         const fallbackEl = document.getElementById("vvFallback");
         const fallbackBtnEl = document.getElementById("vvFallbackBtn");
         const titleEl = document.getElementById("vvTitle");
-        const ytBtnEl = document.getElementById("vvYouTubeBtn");
         const notebookBtnEl = document.getElementById("vvNotebookBtn");
         const recEl = document.getElementById("videoRecommendations");
 
@@ -1041,7 +1031,6 @@
         if (titleEl) titleEl.textContent = displayTitle;
 
         const watchUrl = getYouTubeWatchUrl(current.videoEmbed);
-        if (ytBtnEl) ytBtnEl.href = watchUrl;
         if (fallbackBtnEl) fallbackBtnEl.href = watchUrl;
         if (notebookBtnEl) notebookBtnEl.href = current.url;
 
