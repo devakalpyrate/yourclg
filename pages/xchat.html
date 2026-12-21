@@ -1134,17 +1134,33 @@
 
       .xchat-bubble table {
         width: 100%;
+        min-width: max-content;
+        table-layout: auto;
         border-collapse: collapse;
         font-size: 0.88rem;
         line-height: 1.5;
+        word-break: normal;
+        overflow-wrap: normal;
       }
 
       .xchat-bubble th,
       .xchat-bubble td {
-        padding: 9px 13px;
+        padding: 9px 14px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.09);
         border-right: 1px solid rgba(255, 255, 255, 0.07);
         vertical-align: top;
+        word-break: keep-all;
+        overflow-wrap: normal;
+        hyphens: none;
+      }
+
+      .xchat-bubble th {
+        white-space: nowrap;
+      }
+
+      .xchat-bubble td {
+        white-space: normal;
+        max-width: 340px;
       }
 
       .xchat-bubble th:last-child,
@@ -2322,7 +2338,10 @@
           if (!el) return;
           if (typeof window.renderMathInElement !== "function") {
             const tries = attempt || 0;
-            if (tries < 20) {
+            if (tries === 0) {
+              renderVisuals(el);
+            }
+            if (tries < 40) {
               setTimeout(() => renderMath(el, tries + 1), 150);
             }
             return;
@@ -2718,10 +2737,19 @@
           const tableTokens = [];
           let src = String(text || "");
 
-          src = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_, _lang, code) {
-            const lang = String(_lang || "").trim().toLowerCase();
+          src = src.replace(/```([^\n`]*)\n?([\s\S]*?)```/g, function (full, _lang, code, offset) {
+            const lang = String(_lang || "").trim().split(/\s+/)[0].toLowerCase();
             const trimmed = code.trim();
             const idx = codeTokens.length;
+
+            // If a short fenced block sits INSIDE a Markdown table row, keep it inline so the table doesn't break
+            const before = src.slice(Math.max(0, offset - 200), offset);
+            const lastNl = before.lastIndexOf("\n");
+            const linePrefix = before.slice(lastNl + 1);
+            if (!trimmed.includes("\n") && linePrefix.includes("|")) {
+              codeTokens.push(`<code>${escapeHtml(trimmed)}</code>`);
+              return "%%BTECHX_CODE_" + idx + "%%";
+            }
 
             if (
               lang === "mermaid" ||
@@ -2754,13 +2782,14 @@
               }
             }
 
-            if (lang === "chart" || lang === "bar" || lang === "pie" || lang === "circle" || lang === "json") {
+            if (lang === "chart" || lang === "bar" || lang === "pie" || lang === "circle" || lang === "donut" || lang === "doughnut" || lang === "json") {
               try {
-                const parsed = JSON.parse(trimmed);
+                const cleanJson = trimmed.replace(/^json\s*/i, "");
+                const parsed = JSON.parse(cleanJson);
                 const cType = String((parsed && parsed.type) || (lang === "chart" ? "" : lang)).toLowerCase();
                 if (
                   parsed &&
-                  ["bar", "pie", "circle", "donut"].includes(cType) &&
+                  ["bar", "pie", "circle", "donut", "doughnut"].includes(cType) &&
                   Array.isArray(parsed.labels) &&
                   Array.isArray(parsed.values)
                 ) {
@@ -2832,6 +2861,9 @@
 
           let html = escapeHtml(outLines.join("\n"));
           html = html.replace(/^\s*(?:---|\*\*\*|___)\s*$/gm, "%%BTECHX_HR%%");
+          html = html.replace(/^######\s+(.+)$/gm, "<h4>$1</h4>");
+          html = html.replace(/^#####\s+(.+)$/gm, "<h4>$1</h4>");
+          html = html.replace(/^####\s+(.+)$/gm, "<h4>$1</h4>");
           html = html.replace(/^###\s+(.+)$/gm, "<h3>$1</h3>");
           html = html.replace(/^##\s+(.+)$/gm, "<h2>$1</h2>");
           html = html.replace(/^#\s+(.+)$/gm, "<h1>$1</h1>");
