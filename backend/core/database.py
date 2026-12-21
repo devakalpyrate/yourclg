@@ -94,6 +94,10 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
                 dsn=dsn,
                 sslmode="require",
                 connect_timeout=8,
+                keepalives=1,
+                keepalives_idle=30,
+                keepalives_interval=10,
+                keepalives_count=3,
             )
         else:
             pw = os.getenv("SUPABASE_DB_PASSWORD", "").strip()
@@ -107,6 +111,10 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
                 password=pw,
                 sslmode="require",
                 connect_timeout=8,
+                keepalives=1,
+                keepalives_idle=30,
+                keepalives_interval=10,
+                keepalives_count=3,
             )
     return _POOL
 
@@ -129,18 +137,22 @@ def get_db_conn():
     except Exception:
         _PG_FAIL_UNTIL = time.time() + 30.0
         raise
+    broken = False
     try:
         yield conn
         conn.commit()
-    except Exception:
+    except Exception as exc:
+        err_msg = str(exc).lower()
+        if any(tok in err_msg for tok in ("closed", "eof", "ssl error", "terminated", "connection reset")):
+            broken = True
         try:
             conn.rollback()
         except Exception:
-            pass
+            broken = True
         raise
     finally:
         try:
-            pool.putconn(conn)
+            pool.putconn(conn, close=broken or bool(conn.closed))
         except Exception:
             pass
 
@@ -208,6 +220,9 @@ def _ensure_two_table_schema(cur) -> None:
         ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_search_count INTEGER NOT NULL DEFAULT 0;
         ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0;
         ALTER TABLE public.user_xchat_state ENABLE ROW LEVEL SECURITY;
+        GRANT USAGE ON SCHEMA public TO service_role;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state TO service_role;
+        GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
         """
     )
     _SCHEMA_VERIFIED = True

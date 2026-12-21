@@ -8,6 +8,8 @@
     </script>
     <title>Document Viewer - BTechX</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://drive.google.com" crossorigin />
+    <link rel="dns-prefetch" href="https://docs.google.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
       rel="stylesheet"
@@ -18,8 +20,7 @@
     />
     <link rel="stylesheet" href="styles.css?v=25.2" />
     <link rel="icon" type="image/png" href="logo.png?v=7" />
-    <!-- PDF.js Library (Local for ultra-fast instant loading) -->
-    <script src="assets/js/pdf.min.js"></script>
+    <!-- PDF.js is lazy-loaded only for non-Drive local PDFs to keep Drive PDF opens instant -->
     <style>
       * {
         box-sizing: border-box;
@@ -3341,7 +3342,23 @@
           return;
         }
 
-        if (typeof pdfjsLib !== "undefined") {
+        function loadPdfJsOnce() {
+          if (typeof pdfjsLib !== "undefined") return Promise.resolve(true);
+          return new Promise((resolve) => {
+            const s = document.createElement("script");
+            s.src = "assets/js/pdf.min.js";
+            s.async = true;
+            s.onload = () => resolve(typeof pdfjsLib !== "undefined");
+            s.onerror = () => resolve(false);
+            document.head.appendChild(s);
+          });
+        }
+
+        loadPdfJsOnce().then((ready) => {
+          if (!ready) {
+            fallbackToIframe(cleanPdfPath);
+            return;
+          }
           try {
             pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
               "assets/js/pdf.worker.min.js",
@@ -3376,9 +3393,7 @@
               } catch (e) {}
               fallbackToIframe(cleanPdfPath);
             });
-        } else {
-          fallbackToIframe(cleanPdfPath);
-        }
+        });
       }
 
       initViewer();

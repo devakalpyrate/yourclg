@@ -63,6 +63,9 @@ def search(query: str, language=None, max_results=None) -> list:
         if not v:
             continue
         sn, st = v["snippet"], v.get("statistics", {})
+        dur_sec = parse_duration(v.get("contentDetails", {}).get("duration", ""))
+        if dur_sec and dur_sec < settings.MIN_VIDEO_DURATION_SEC:
+            continue
         out.append(
             {
                 "id": vid,
@@ -72,7 +75,7 @@ def search(query: str, language=None, max_results=None) -> list:
                 "tags": sn.get("tags", []),
                 "channel": sn.get("channelTitle", ""),
                 "thumbnail": sn.get("thumbnails", {}).get("medium", {}).get("url", ""),
-                "duration_sec": parse_duration(v.get("contentDetails", {}).get("duration", "")),
+                "duration_sec": dur_sec,
                 "views": int(st.get("viewCount", 0) or 0),
                 "likes": int(st.get("likeCount", 0) or 0),
                 "language": sn.get("defaultAudioLanguage") or sn.get("defaultLanguage"),

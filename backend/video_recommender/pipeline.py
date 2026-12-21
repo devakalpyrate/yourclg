@@ -47,6 +47,11 @@ def run(
     if cached is not None:
         return {"status": "ok" if cached else "none", "videos": cached, "cached": True}
 
+    # Fuzzy-search existing Google Sheet rows BEFORE spending YouTube API quota
+    sheet_matches = store.search_sheet_videos(f"{ctx['topic']} {query}", limit=settings.TOP_N)
+    if len(sheet_matches) >= settings.TOP_N:
+        return {"status": "ok", "videos": sheet_matches, "cached": True}
+
     queries = query_builder.build_queries(ctx)
     seen, videos = set(), []
     for q in queries:

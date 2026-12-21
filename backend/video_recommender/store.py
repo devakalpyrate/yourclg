@@ -216,6 +216,37 @@ def list_sheet_videos(limit: int = 12, exclude_id: str = "") -> list:
     return items[:safe_limit]
 
 
+def search_sheet_videos(query: str, limit: int = 3) -> list:
+    """Fuzzy token-match a query against all cached Google Sheet videos BEFORE calling YouTube API."""
+    from backend.video_recommender.normalize import content_tokens
+
+    q_tokens = set(content_tokens(query))
+    if not q_tokens:
+        return []
+    safe_limit = max(1, min(6, int(limit or 3)))
+    all_vids = list_sheet_videos(limit=300)
+    if not all_vids:
+        return []
+
+    scored = []
+    for v in all_vids:
+        dur = int(v.get("duration_sec") or 0)
+        if dur and dur < settings.MIN_VIDEO_DURATION_SEC:
+            continue
+        haystack = f"{v.get('title', '')} {v.get('channel', '')}"
+        v_tokens = set(content_tokens(haystack))
+        overlap = len(q_tokens & v_tokens)
+        if overlap == 0:
+            continue
+        # Score by token coverage (require at least 50% of meaningful tokens or 2 matches)
+        ratio = overlap / len(q_tokens)
+        if ratio >= 0.5 or overlap >= 2:
+            scored.append((overlap, ratio, v))
+
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    return [v for _, _, v in scored[:safe_limit]]
+
+
 def _sheet_append_videos(cache_key: str, videos: list, ctx: dict, ttl_sec: int) -> bool:
     if not is_sheets_configured() or not videos:
         return False

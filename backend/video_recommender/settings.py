@@ -51,6 +51,7 @@ DEFAULT_REGION_CODE = "IN"
 YT_MAX_RESULTS = 10
 YT_DAILY_SEARCH_CAP = 90
 MAX_QUERIES = 2
+MIN_VIDEO_DURATION_SEC = 120  # Exclude Shorts & <2 min clips; keep full lectures/videos
 
 # ---- Ranking Weights & Floors ----
 W_STAGE_A = {"rel": 0.50, "yt_rank": 0.15, "channel": 0.15, "quality": 0.10, "duration": 0.10}

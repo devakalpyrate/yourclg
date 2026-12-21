@@ -295,8 +295,26 @@
         cursor: pointer;
         color: rgba(255, 255, 255, 0.78);
         font-size: 0.84rem;
-        transition: background 0.15s ease;
+        transition: background 0.15s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, max-height 0.24s ease, padding 0.24s ease, margin 0.24s ease;
         border: 1px solid transparent;
+        max-height: 48px;
+        overflow: hidden;
+      }
+
+      .xchat-history-item:active {
+        transform: scale(0.97);
+      }
+
+      .xchat-history-item.is-deleting {
+        transform: translateX(-110%);
+        opacity: 0;
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        border-color: transparent;
+        pointer-events: none;
       }
 
       .xchat-history-item:hover {
@@ -325,7 +343,11 @@
         padding: 2px 4px;
         font-size: 0.78rem;
         opacity: 0;
-        transition: opacity 0.15s, color 0.15s;
+        transition: opacity 0.15s, color 0.15s, transform 0.14s ease;
+      }
+
+      .xchat-history-del:active {
+        transform: scale(0.84);
       }
 
       .xchat-history-item:hover .xchat-history-del,
@@ -335,6 +357,53 @@
 
       .xchat-history-del:hover {
         color: #ff6b6b;
+      }
+
+      /* Compact Undo Toast inside sidebar chat history area */
+      .xchat-undo-toast {
+        margin: 0 10px 8px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(24, 26, 34, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #f4f4f6;
+        font-size: 0.78rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+        transform: translateY(14px);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      }
+
+      .xchat-undo-toast.is-visible {
+        transform: translateY(0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .xchat-undo-btn {
+        background: #ffffff;
+        color: #09090b;
+        border: none;
+        border-radius: 6px;
+        padding: 3px 9px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: transform 0.14s ease, opacity 0.14s ease;
+      }
+
+      .xchat-undo-btn:hover {
+        opacity: 0.88;
+      }
+
+      .xchat-undo-btn:active {
+        transform: scale(0.92);
       }
 
       .xchat-history-empty {
@@ -677,6 +746,26 @@
         flex-direction: column;
         gap: 22px;
         min-height: 100%;
+        padding-bottom: 24px;
+      }
+
+      .xchat-main:not(.is-empty) .xchat-messages-inner {
+        padding-bottom: 130px;
+      }
+
+      .xchat-msg.is-entering {
+        animation: btxMsgPopUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      @keyframes btxMsgPopUp {
+        0% {
+          opacity: 0;
+          transform: translateY(26px) scale(0.96);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
       }
 
       .xchat-empty {
@@ -900,6 +989,8 @@
         display: block;
         width: 100%;
         aspect-ratio: 16 / 9;
+        flex-shrink: 0;
+        align-self: start;
         border-radius: 30px;
         overflow: hidden;
         text-decoration: none;
@@ -1126,6 +1217,13 @@
         font-size: 0.94rem;
         line-height: 1.5;
         outline: none;
+        box-shadow: none;
+      }
+
+      .xchat-input:focus,
+      .xchat-input:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
       }
 
       .xchat-send-btn {
@@ -1141,11 +1239,27 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        transition: opacity 0.15s ease, transform 0.15s ease;
+        transition: opacity 0.15s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, box-shadow 0.18s ease;
+        will-change: transform;
       }
 
       .xchat-send-btn:hover:not(:disabled) {
-        transform: scale(1.05);
+        transform: scale(1.06);
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+      }
+
+      .xchat-send-btn:active:not(:disabled) {
+        transform: scale(0.88);
+      }
+
+      .xchat-send-btn.is-clicked {
+        animation: btxSendPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes btxSendPop {
+        0% { transform: scale(1); }
+        40% { transform: scale(0.82); }
+        100% { transform: scale(1); }
       }
 
       .xchat-send-btn:disabled {
@@ -1571,6 +1685,10 @@
           </div>
           <div class="xchat-history-label">Recent Chats</div>
           <div class="xchat-history-list" id="xchatHistoryList"></div>
+          <div class="xchat-undo-toast" id="xchatUndoToast" role="status" aria-live="polite">
+            <span>Chat deleted</span>
+            <button type="button" class="xchat-undo-btn" id="xchatUndoBtn">Undo</button>
+          </div>
           <div class="xchat-sidebar-foot">
             <div class="xchat-credit-circles">
               <div class="xchat-credit-pill" title="Chat Credits (40 per window)">
@@ -1614,6 +1732,10 @@
                 class="xchat-input"
                 rows="1"
                 placeholder="Message XChat..."
+                autocomplete="off"
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
                 maxlength="4000"
               ></textarea>
               <button type="submit" class="xchat-send-btn" id="xchatSendBtn" title="Send">
@@ -1705,6 +1827,69 @@
           try {
             localStorage.setItem(deletedKey, JSON.stringify(Array.from(set).slice(-120)));
           } catch (e) {}
+        }
+
+        function unmarkThreadDeleted(id) {
+          if (!id) return;
+          const set = loadDeletedIds();
+          if (!set.delete(id)) return;
+          try {
+            localStorage.setItem(deletedKey, JSON.stringify(Array.from(set).slice(-120)));
+          } catch (e) {}
+        }
+
+        const undoToastEl = document.getElementById("xchatUndoToast");
+        const undoBtnEl = document.getElementById("xchatUndoBtn");
+        let pendingUndoTimer = null;
+        let pendingUndoState = null;
+
+        function finalizePendingDelete() {
+          if (pendingUndoTimer) {
+            clearTimeout(pendingUndoTimer);
+            pendingUndoTimer = null;
+          }
+          if (undoToastEl) undoToastEl.classList.remove("is-visible");
+          if (pendingUndoState) {
+            pendingUndoState = null;
+            syncToDriveNow(true);
+          }
+        }
+
+        function showUndoDeleteToast(deletedThread, origIndex, wasActive) {
+          if (pendingUndoState) finalizePendingDelete();
+          pendingUndoState = { thread: deletedThread, index: origIndex, wasActive };
+          if (undoToastEl) undoToastEl.classList.add("is-visible");
+          pendingUndoTimer = setTimeout(() => {
+            finalizePendingDelete();
+          }, 4200);
+        }
+
+        if (undoBtnEl) {
+          undoBtnEl.addEventListener("click", () => {
+            if (!pendingUndoState) return;
+            if (pendingUndoTimer) {
+              clearTimeout(pendingUndoTimer);
+              pendingUndoTimer = null;
+            }
+            const { thread: restored, index, wasActive } = pendingUndoState;
+            pendingUndoState = null;
+            if (undoToastEl) undoToastEl.classList.remove("is-visible");
+            unmarkThreadDeleted(restored.id);
+            const insertAt = Math.max(0, Math.min(threads.length, index));
+            threads.splice(insertAt, 0, restored);
+            if (wasActive) {
+              activeThreadId = restored.id;
+              syncUrlWithThread(activeThreadId);
+            }
+            saveCachedChatCount(threads.length);
+            writeChatsToBrowserCache(threads);
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+            } catch (err) {}
+            renderHistory();
+            if (wasActive) renderMessages();
+            syncToDriveNow(true);
+          });
         }
 
         function loadMemory() {
@@ -2750,18 +2935,27 @@
             delBtn.innerHTML = '<i class="fas fa-trash"></i>';
             delBtn.addEventListener("click", (e) => {
               e.stopPropagation();
-              markThreadDeleted(t.id);
-              threads = threads.filter((x) => x.id !== t.id);
-              if (activeThreadId === t.id) {
-                activeThreadId = null;
-                syncUrlWithThread(null);
-              }
-              try {
-                localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
-              } catch (err) {}
-              renderHistory();
-              renderMessages();
-              syncToDriveNow(true);
+              if (item.classList.contains("is-deleting")) return;
+              const origIndex = threads.findIndex((x) => x.id === t.id);
+              const deletedSnap = t;
+              const wasActive = activeThreadId === t.id;
+              item.classList.add("is-deleting");
+              setTimeout(() => {
+                markThreadDeleted(t.id);
+                threads = threads.filter((x) => x.id !== t.id);
+                if (wasActive) {
+                  activeThreadId = null;
+                  syncUrlWithThread(null);
+                }
+                saveCachedChatCount(threads.length);
+                writeChatsToBrowserCache(threads);
+                try {
+                  localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40)));
+                } catch (err) {}
+                renderHistory();
+                if (wasActive) renderMessages();
+                showUndoDeleteToast(deletedSnap, origIndex >= 0 ? origIndex : 0, wasActive);
+              }, 260);
             });
 
             item.addEventListener("click", () => {
@@ -3027,6 +3221,44 @@
           } catch (e) {}
         }
 
+        async function handleCompletedJob(jData, targetThreadId, existingBubble) {
+          const reply = jData.reply || "No response received.";
+          const t = threads.find((x) => x.id === (jData.thread_id || targetThreadId));
+          if (t) {
+            const lastMsg = t.messages[t.messages.length - 1];
+            if (!lastMsg || lastMsg.role !== "assistant" || lastMsg.content !== reply) {
+              t.messages.push({ role: "assistant", content: reply });
+              t.updatedAt = Date.now();
+              writeChatsToBrowserCache(threads);
+              try { localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40))); } catch (e) {}
+            }
+            const userTurns = t.messages.filter((m) => m.role === "user").length;
+            if (!loadMemory() || userTurns % 2 === 0) {
+              updateMemoryFromChats();
+            }
+          }
+          applyAuthoritativeQuota(jData.remaining, jData.limit, jData.reset_in);
+          if (typeof jData.yt_remaining === "number") {
+            applyYtQuota(jData.yt_remaining, jData.yt_limit, jData.yt_reset_in);
+          }
+          let bubble = existingBubble;
+          if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
+          await streamReplyIntoBubble(bubble, reply);
+          if (Array.isArray(jData.videos) && jData.videos.length) {
+            renderVideosAboveBubble(bubble, jData.videos);
+          } else {
+            const textVids = extractYouTubeIdsFromText(reply);
+            if (textVids.length) {
+              renderVideosAboveBubble(bubble, textVids);
+            } else if (ytRemaining > 0 && t && Array.isArray(t.messages)) {
+              const lastUser = [...t.messages].reverse().find((m) => m.role === "user");
+              if (lastUser && lastUser.content) {
+                fetchAndRenderVideos(bubble, lastUser.content, t.messages.slice(-6, -1));
+              }
+            }
+          }
+        }
+
         async function pollJobUntilDone(targetThreadId, existingBubble) {
           if (_jobPollingActive) return;
           _jobPollingActive = true;
@@ -3041,6 +3273,7 @@
             setThinkingState(bubble, "Thinking & searching from the notes...");
           }
           try {
+            let idleCount = 0;
             while (true) {
               await new Promise((r) => setTimeout(r, 1200));
               const jRes = await fetch("/api/xchat/job-status", { cache: "no-store" });
@@ -3051,6 +3284,7 @@
               if (!jRes.ok) continue;
               const jData = await jRes.json().catch(() => ({}));
               if (jData.status === "thinking") {
+                idleCount = 0;
                 const nextStage = String(jData.stage || "Thinking...");
                 if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
                 const curSpan = bubble.querySelector(".xchat-liquid-text");
@@ -3065,42 +3299,15 @@
                 return;
               }
               if (jData.status === "done") {
-                const reply = jData.reply || "No response received.";
-                const t = threads.find((x) => x.id === (jData.thread_id || targetThreadId));
-                if (t) {
-                  const lastMsg = t.messages[t.messages.length - 1];
-                  if (!lastMsg || lastMsg.role !== "assistant" || lastMsg.content !== reply) {
-                    t.messages.push({ role: "assistant", content: reply });
-                    t.updatedAt = Date.now();
-                    try { localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40))); } catch (e) {}
-                  }
-                  const userTurns = t.messages.filter((m) => m.role === "user").length;
-                  if (!loadMemory() || userTurns % 2 === 0) {
-                    updateMemoryFromChats();
-                  }
-                }
-                applyAuthoritativeQuota(jData.remaining, jData.limit, jData.reset_in);
-                if (typeof jData.yt_remaining === "number") {
-                  applyYtQuota(jData.yt_remaining, jData.yt_limit, jData.yt_reset_in);
-                }
-                if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
-                await streamReplyIntoBubble(bubble, reply);
-                if (Array.isArray(jData.videos) && jData.videos.length) {
-                  renderVideosAboveBubble(bubble, jData.videos);
-                } else {
-                  const textVids = extractYouTubeIdsFromText(reply);
-                  if (textVids.length) {
-                    renderVideosAboveBubble(bubble, textVids);
-                  } else if (ytRemaining > 0 && t && Array.isArray(t.messages)) {
-                    const lastUser = [...t.messages].reverse().find((m) => m.role === "user");
-                    if (lastUser && lastUser.content) {
-                      fetchAndRenderVideos(bubble, lastUser.content, t.messages.slice(-6, -1));
-                    }
-                  }
-                }
+                await handleCompletedJob(jData, targetThreadId, bubble);
                 return;
               }
-              return;
+              idleCount++;
+              if (idleCount >= 2) {
+                if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
+                bubble.textContent = "Response timed out. Please try sending your message again.";
+                return;
+              }
             }
           } finally {
             _jobPollingActive = false;
@@ -3153,7 +3360,10 @@
           if (!clean || busy || quotaExhausted) return;
 
           busy = true;
-          sendBtn.disabled = true;
+          sendBtn.classList.remove("is-clicked");
+          void sendBtn.offsetWidth;
+          sendBtn.classList.add("is-clicked");
+          setTimeout(() => { sendBtn.disabled = true; }, 120);
           inputEl.value = "";
           inputEl.style.height = "auto";
 
@@ -3169,7 +3379,15 @@
           thread.updatedAt = Date.now();
           try { localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 40))); } catch (e) {}
           renderHistory();
-          appendBubble("user", clean);
+          const userBubble = appendBubble("user", clean);
+          if (userBubble && userBubble.parentElement) {
+            userBubble.parentElement.classList.add("is-entering");
+            const msgWrap = userBubble.parentElement;
+            requestAnimationFrame(() => {
+              const targetTop = Math.max(0, msgWrap.offsetTop - Math.round(scrollEl.clientHeight * 0.28));
+              scrollEl.scrollTo({ top: targetTop, behavior: "smooth" });
+            });
+          }
 
           const thinkingBubble = appendBubble("assistant", "");
           setThinkingState(thinkingBubble, "Thinking & searching from the notes...");
@@ -3204,10 +3422,16 @@
               }
             } else {
               applyAuthoritativeQuota(data.remaining, data.limit, data.reset_in);
-            if (typeof data.yt_remaining === "number") {
-              applyYtQuota(data.yt_remaining, data.yt_limit, data.yt_reset_in);
-            }
-              await pollJobUntilDone(thread.id, thinkingBubble);
+              if (typeof data.yt_remaining === "number") {
+                applyYtQuota(data.yt_remaining, data.yt_limit, data.yt_reset_in);
+              }
+              if (data.status === "done") {
+                await handleCompletedJob(data, thread.id, thinkingBubble);
+              } else if (data.status === "error") {
+                thinkingBubble.textContent = data.error || "Unable to reply right now. Please try again.";
+              } else {
+                await pollJobUntilDone(thread.id, thinkingBubble);
+              }
             }
           } catch (err) {
             thinkingBubble.textContent = "Network error. Please try again.";

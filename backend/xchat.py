@@ -208,6 +208,21 @@ def _search_youtube_videos_tool(query: str) -> list[dict]:
 
     collected: list[dict] = []
     seen_ids: set[str] = set()
+
+    # 1. Check Google Sheet FIRST (exact + fuzzy token match) to avoid spending YouTube API quota
+    try:
+        sheet_hits = v_store.search_sheet_videos(clean_q, limit=3)
+        for v in sheet_hits:
+            vid = str(v.get("id") or "").strip()
+            if vid and vid not in seen_ids:
+                seen_ids.add(vid)
+                collected.append({**v, "score": 0.9, "stage": "sheet"})
+        if len(collected) >= 3:
+            return collected[:3]
+    except Exception as exc:
+        logger.warning("sheet pre-search failed: %s", exc)
+
+    # 2. Try ranked video pipeline (checks exact cache then YouTube API)
     try:
         res = v_pipeline.run(query=clean_q, history=[], skip_clarify=True)
         for v in list(res.get("videos") or []):
@@ -237,7 +252,8 @@ def _search_youtube_videos_tool(query: str) -> list[dict]:
         fresh = []
         for v in raw:
             vid = str(v.get("id") or "").strip()
-            if not vid:
+            dur = int(v.get("duration_sec") or 0)
+            if not vid or (dur and dur < 120):
                 continue
             item = {
                 "id": vid,
@@ -831,6 +847,22 @@ def xchat_message_start(
                 "limit": _CREDIT_LIMIT,
                 "reset_in": reset_in,
             }
+
+    # On Vercel serverless, background threads are frozen as soon as HTTP returns and
+    # _ACTIVE_JOBS is not shared across instances. Run synchronously on Vercel so the
+    # response (reply + videos + updated credits) is ALWAYS returned cleanly.
+    if os.getenv("VERCEL"):
+        _run_bg()
+        payload = dict(_ACTIVE_JOBS.get(user_key) or {
+            "status": "error",
+            "thread_id": tid,
+            "error": "Could not generate a response. Please try again.",
+            "remaining": remaining,
+            "limit": _CREDIT_LIMIT,
+            "reset_in": reset_in,
+        })
+        payload["ok"] = True
+        return payload
 
     _XCHAT_JOB_POOL.submit(_run_bg)
     return {

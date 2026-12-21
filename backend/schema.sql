@@ -66,3 +66,7 @@ ALTER TABLE public.user_xchat_state ADD COLUMN IF NOT EXISTS yt_window_start DOU
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deleted_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_xchat_state ENABLE ROW LEVEL SECURITY;
+
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state TO service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;

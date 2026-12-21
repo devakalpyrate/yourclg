@@ -44,7 +44,7 @@
   const isSubfolderInit =
     window.location.pathname.includes("/1stYearSub/") ||
     window.location.pathname.includes("/2ndYearSub/");
-  const linksJsonUrl = `${isSubfolderInit ? "../" : ""}Data/pdf-links.json?_v=${Date.now()}`;
+  const linksJsonUrl = `${isSubfolderInit ? "../" : ""}Data/pdf-links.json?v=19.9`;
 
   const linksReadyPromise = fetch(linksJsonUrl)
     .then((r) => (r.ok ? r.json() : null))
