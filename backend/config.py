@@ -39,6 +39,17 @@ elif os.getenv("VERCEL"):
     raise RuntimeError("LOCAL_AUTH_SECRET (or SUPABASE_SERVICE_ROLE_KEY / DATA_ENCRYPTION_KEY) must be set in production.")
 else:
     LOCAL_AUTH_SECRET = secrets.token_hex(32)
+
+_raw_otp_secret = os.getenv("OTP_SECRET", "").strip()
+OTP_SECRET = (
+    _raw_otp_secret
+    if _raw_otp_secret
+    else hashlib.sha256(f"btechx:otp:{LOCAL_AUTH_SECRET}".encode("utf-8")).hexdigest()
+)
+ALLOW_DEV_OTP = (
+    os.getenv("ALLOW_DEV_OTP", "").strip().lower() in ("1", "true", "yes")
+    and not os.getenv("VERCEL")
+)
 PORT = int(os.getenv("PORT", "8000"))
 
 ALLOWED_ORIGINS = [

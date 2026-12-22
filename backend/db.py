@@ -864,3 +864,153 @@ def save_user_yt_quota(user_id: str, window_start: float, count: int) -> bool:
     except Exception as exc:
         logger.warning("save_user_yt_quota pg failed: %s", exc)
     return False
+
+
+def create_otp_challenge(
+    challenge_id: str,
+    email: str,
+    otp_hash: str,
+    ttl_seconds: int = 600,
+    max_attempts: int = 5,
+) -> bool:
+    """Persist an OTP challenge hash server-side in public.otp_challenges."""
+    if not is_db_configured() or not challenge_id or not email or not otp_hash:
+        return False
+    clean_email = email.strip().lower()
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute("DELETE FROM public.otp_challenges WHERE expires_at <= NOW() OR LOWER(email) = LOWER(%s);", (clean_email,))
+                    cur.execute(
+                        """
+                        INSERT INTO public.otp_challenges (challenge_id, email, otp_hash, attempts, max_attempts, expires_at)
+                        VALUES (%s, %s, %s, 0, %s, NOW() + make_interval(secs => %s));
+                        """,
+                        (challenge_id, clean_email, otp_hash, int(max_attempts), int(ttl_seconds)),
+                    )
+                return True
+    except Exception as exc:
+        logger.warning("create_otp_challenge pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timedelta, timezone
+
+            now_iso = datetime.now(timezone.utc).isoformat()
+            exp_iso = (datetime.now(timezone.utc) + timedelta(seconds=int(ttl_seconds))).isoformat()
+            _rest_request("DELETE", f"otp_challenges?expires_at=lte.{quote(now_iso, safe='')}")
+            _rest_request("DELETE", f"otp_challenges?email=eq.{quote(clean_email, safe='')}")
+            _rest_request(
+                "POST",
+                "otp_challenges",
+                {
+                    "challenge_id": challenge_id,
+                    "email": clean_email,
+                    "otp_hash": otp_hash,
+                    "attempts": 0,
+                    "max_attempts": int(max_attempts),
+                    "expires_at": exp_iso,
+                },
+                prefer="return=minimal",
+            )
+            return True
+        except Exception as exc:
+            logger.warning("create_otp_challenge rest failed: %s", exc)
+    return False
+
+
+def verify_and_consume_otp_challenge(
+    challenge_id: str,
+    email: str,
+    expected_hash: str,
+) -> Optional[bool]:
+    """Verify server-side OTP hash, enforce expiry & attempt limit, and delete on success/exhaustion.
+
+    Returns True on match, False on mismatch/expired/missing, or None if DB is unconfigured/unavailable.
+    """
+    if not is_db_configured():
+        return None
+    if not challenge_id or not email or not expected_hash:
+        return False
+    import hmac as _hmac
+
+    clean_email = email.strip().lower()
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        SELECT challenge_id, email, otp_hash, attempts, max_attempts,
+                               (expires_at <= NOW()) AS is_expired
+                        FROM public.otp_challenges
+                        WHERE challenge_id = %s
+                        LIMIT 1;
+                        """,
+                        (challenge_id,),
+                    )
+                    row = cur.fetchone()
+                    if not row:
+                        return False
+                    if row.get("is_expired") or str(row.get("email", "")).strip().lower() != clean_email:
+                        cur.execute("DELETE FROM public.otp_challenges WHERE challenge_id = %s;", (challenge_id,))
+                        return False
+                    attempts = int(row.get("attempts") or 0)
+                    max_attempts = int(row.get("max_attempts") or 5)
+                    if attempts >= max_attempts:
+                        cur.execute("DELETE FROM public.otp_challenges WHERE challenge_id = %s;", (challenge_id,))
+                        return False
+                    if _hmac.compare_digest(str(row.get("otp_hash", "")), expected_hash):
+                        cur.execute("DELETE FROM public.otp_challenges WHERE challenge_id = %s;", (challenge_id,))
+                        return True
+                    new_attempts = attempts + 1
+                    if new_attempts >= max_attempts:
+                        cur.execute("DELETE FROM public.otp_challenges WHERE challenge_id = %s;", (challenge_id,))
+                    else:
+                        cur.execute(
+                            "UPDATE public.otp_challenges SET attempts = %s WHERE challenge_id = %s;",
+                            (new_attempts, challenge_id),
+                        )
+                    return False
+    except Exception as exc:
+        logger.warning("verify_and_consume_otp_challenge pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+
+            rows = _rest_request(
+                "GET",
+                f"otp_challenges?challenge_id=eq.{quote(challenge_id, safe='')}&select=challenge_id,email,otp_hash,attempts,max_attempts,expires_at&limit=1",
+            )
+            if not rows:
+                return False
+            row = rows[0]
+            exp_raw = str(row.get("expires_at") or "").replace("Z", "+00:00")
+            is_expired = datetime.fromisoformat(exp_raw) <= datetime.now(timezone.utc)
+            if is_expired or str(row.get("email", "")).strip().lower() != clean_email:
+                _rest_request("DELETE", f"otp_challenges?challenge_id=eq.{quote(challenge_id, safe='')}")
+                return False
+            attempts = int(row.get("attempts") or 0)
+            max_attempts = int(row.get("max_attempts") or 5)
+            if attempts >= max_attempts:
+                _rest_request("DELETE", f"otp_challenges?challenge_id=eq.{quote(challenge_id, safe='')}")
+                return False
+            if _hmac.compare_digest(str(row.get("otp_hash", "")), expected_hash):
+                _rest_request("DELETE", f"otp_challenges?challenge_id=eq.{quote(challenge_id, safe='')}")
+                return True
+            new_attempts = attempts + 1
+            if new_attempts >= max_attempts:
+                _rest_request("DELETE", f"otp_challenges?challenge_id=eq.{quote(challenge_id, safe='')}")
+            else:
+                _rest_request(
+                    "PATCH",
+                    f"otp_challenges?challenge_id=eq.{quote(challenge_id, safe='')}",
+                    {"attempts": new_attempts},
+                    prefer="return=minimal",
+                )
+            return False
+        except Exception as exc:
+            logger.warning("verify_and_consume_otp_challenge rest failed: %s", exc)
+    return None

@@ -23,6 +23,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from backend.config import (
+    ALLOW_DEV_OTP,
     ALLOWED_ORIGINS,
     BASE_DIR,
     GMAIL_APP_PASSWORD,
@@ -30,6 +31,7 @@ from backend.config import (
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
     LOCAL_AUTH_SECRET,
+    OTP_SECRET,
     SUPABASE_ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY,
     SUPABASE_URL,
@@ -38,6 +40,7 @@ from backend.config import (
 from backend.db import (
     archive_deleted_user,
     check_user_exists,
+    create_otp_challenge,
     get_profile_auth_info,
     get_user_preferences,
     is_db_configured,
@@ -45,6 +48,7 @@ from backend.db import (
     save_user_preferences,
     update_user_profile,
     upsert_user_on_login,
+    verify_and_consume_otp_challenge,
 )
 from backend.rate_limit import check_rate_limit as _check_rate_limit
 from backend.supabase_client import get_supabase_client
@@ -68,7 +72,7 @@ _ME_PROFILE_CACHE: dict[str, tuple[float, Optional[dict], dict]] = {}
 _ME_PROFILE_CACHE_TTL_S = 60.0
 _USER_EXISTS_CACHE: dict[str, tuple[float, bool]] = {}
 _USER_EXISTS_CACHE_TTL_S = 15.0
-_LOCAL_OTPS: dict[str, tuple[str, float]] = {}
+_LOCAL_OTP_CHALLENGES: dict[str, dict] = {}
 
 
 def _is_user_active_cached(email_str: str = "", uid_str: str = "") -> bool:
@@ -469,21 +473,46 @@ def _send_otp_gmail(to_email: str, code: str) -> None:
         raise exc from last_err
 
 
-def _create_otp_challenge_token(email: str, code: str) -> str:
-    return _create_local_token(
-        {"otp_email": email, "otp_hash": hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()},
-        ttl_seconds=600,
-    )
+def _hash_otp(email: str, code: str) -> str:
+    message = f"{email.strip().lower()}:{code.strip()}".encode("utf-8")
+    return hmac.new(OTP_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
-def _verify_otp_challenge_token(challenge_cookie: Optional[str], email: str, code: str) -> bool:
+def _create_otp_challenge_cookie(challenge_id: str) -> str:
+    return _create_local_token({"cid": challenge_id}, ttl_seconds=600)
+
+
+def _extract_otp_challenge_id(challenge_cookie: Optional[str]) -> str:
     if not challenge_cookie:
-        return False
+        return ""
     payload = _verify_local_token(challenge_cookie)
-    if not payload or payload.get("otp_email") != email:
+    if not payload:
+        return ""
+    return str(payload.get("cid", "")).strip()
+
+
+def _verify_local_otp_challenge(challenge_id: str, email: str, expected_hash: str) -> bool:
+    entry = _LOCAL_OTP_CHALLENGES.get(challenge_id)
+    if not entry:
         return False
-    expected = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
-    return hmac.compare_digest(str(payload.get("otp_hash", "")), expected)
+    now = time.time()
+    if now > entry.get("expires_at", 0) or entry.get("email") != email:
+        _LOCAL_OTP_CHALLENGES.pop(challenge_id, None)
+        return False
+    attempts = int(entry.get("attempts", 0))
+    max_attempts = int(entry.get("max_attempts", 5))
+    if attempts >= max_attempts:
+        _LOCAL_OTP_CHALLENGES.pop(challenge_id, None)
+        return False
+    if hmac.compare_digest(str(entry.get("otp_hash", "")), expected_hash):
+        _LOCAL_OTP_CHALLENGES.pop(challenge_id, None)
+        return True
+    attempts += 1
+    if attempts >= max_attempts:
+        _LOCAL_OTP_CHALLENGES.pop(challenge_id, None)
+    else:
+        entry["attempts"] = attempts
+    return False
 
 
 
@@ -503,7 +532,16 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
             status_code=429,
             detail=f"Please wait {wait_s}s before requesting another OTP.",
         )
+
+    if not (GMAIL_USER and GMAIL_APP_PASSWORD) and not ALLOW_DEV_OTP:
+        raise HTTPException(
+            status_code=503,
+            detail="Email OTP service is not configured. Please sign in with Google or try again later.",
+        )
+
     code = f"{secrets.randbelow(1000000):06d}"
+    challenge_id = secrets.token_urlsafe(24)
+    otp_hash = _hash_otp(email, code)
 
     if GMAIL_USER and GMAIL_APP_PASSWORD:
         try:
@@ -524,12 +562,25 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
                 detail="Could not send 6-digit OTP email right now. Please try again.",
             )
 
-        _LOCAL_OTPS[email] = (code, time.time() + 600)
+        stored_db = create_otp_challenge(challenge_id, email, otp_hash, ttl_seconds=600, max_attempts=5)
+        if not stored_db:
+            if is_db_configured() and _IS_VERCEL:
+                raise HTTPException(
+                    status_code=503,
+                    detail="OTP verification store is temporarily unavailable. Please try again.",
+                )
+            _LOCAL_OTP_CHALLENGES[challenge_id] = {
+                "email": email,
+                "otp_hash": otp_hash,
+                "attempts": 0,
+                "max_attempts": 5,
+                "expires_at": time.time() + 600,
+            }
         _OTP_COOLDOWNS[email] = time.time() + _OTP_COOLDOWN_SECONDS
         is_https = bool(os.getenv("VERCEL"))
         response.set_cookie(
             key="btechx_otp_challenge",
-            value=_create_otp_challenge_token(email, code),
+            value=_create_otp_challenge_cookie(challenge_id),
             httponly=True,
             secure=is_https,
             samesite="lax",
@@ -543,13 +594,21 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
             "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
         }
 
-    # Local dev fallback when GMAIL_USER / GMAIL_APP_PASSWORD are not set
-    _LOCAL_OTPS[email] = (code, time.time() + 600)
+    # Explicit local dev demo mode (requires ALLOW_DEV_OTP=1 and non-Vercel)
+    stored_db = create_otp_challenge(challenge_id, email, otp_hash, ttl_seconds=600, max_attempts=5)
+    if not stored_db:
+        _LOCAL_OTP_CHALLENGES[challenge_id] = {
+            "email": email,
+            "otp_hash": otp_hash,
+            "attempts": 0,
+            "max_attempts": 5,
+            "expires_at": time.time() + 600,
+        }
     _OTP_COOLDOWNS[email] = time.time() + _OTP_COOLDOWN_SECONDS
     is_https = bool(os.getenv("VERCEL"))
     response.set_cookie(
         key="btechx_otp_challenge",
-        value=_create_otp_challenge_token(email, code),
+        value=_create_otp_challenge_cookie(challenge_id),
         httponly=True,
         secure=is_https,
         samesite="lax",
@@ -579,13 +638,19 @@ def verify_email_otp(
     if not code:
         raise HTTPException(status_code=400, detail="Please enter the 6-digit verification code.")
 
-    entry = _LOCAL_OTPS.get(email)
-    mem_ok = bool(entry and time.time() <= entry[1] and hmac.compare_digest(entry[0], code))
-    cookie_ok = _verify_otp_challenge_token(btechx_otp_challenge, email, code)
-    if not (mem_ok or cookie_ok):
+    challenge_id = _extract_otp_challenge_id(btechx_otp_challenge)
+    if not challenge_id:
         raise HTTPException(status_code=401, detail="Invalid or expired 6-digit OTP code.")
 
-    _LOCAL_OTPS.pop(email, None)
+    expected_hash = _hash_otp(email, code)
+    db_ok = verify_and_consume_otp_challenge(challenge_id, email, expected_hash)
+    if db_ok is None:
+        verified = _verify_local_otp_challenge(challenge_id, email, expected_hash)
+    else:
+        verified = bool(db_ok)
+    if not verified:
+        raise HTTPException(status_code=401, detail="Invalid or expired 6-digit OTP code.")
+
     response.delete_cookie(key="btechx_otp_challenge", path="/")
 
     name = email.split("@")[0] if email else "Student"
