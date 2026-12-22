@@ -122,7 +122,7 @@
         justify-content: center;
         background: #000000;
         overflow: hidden;
-        transition: opacity 0.35s ease;
+        transition: opacity 0.65s ease;
       }
 
       .vv-skeleton canvas {
@@ -302,7 +302,7 @@
         gap: 4px;
         min-width: 0;
         opacity: 0;
-        transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .vv-rec-info-real.is-loaded {
@@ -318,7 +318,7 @@
         gap: 7px;
         pointer-events: none;
         opacity: 1;
-        transition: opacity 0.55s ease;
+        transition: opacity 0.75s ease;
       }
 
       .vv-rec-text-skeleton.is-hidden {
@@ -346,7 +346,7 @@
           rgba(255, 255, 255, 0.08) 55%,
           transparent 100%
         );
-        animation: vvShimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        animation: vvShimmer 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         will-change: transform;
       }
 
@@ -426,7 +426,7 @@
         object-fit: cover;
         display: block;
         opacity: 0;
-        transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .vv-rec-thumb img.is-loaded {
@@ -444,7 +444,7 @@
         );
         background-size: 10px 10px;
         overflow: hidden;
-        transition: opacity 0.55s ease;
+        transition: opacity 0.75s ease;
       }
 
       .vv-rec-skeleton::after {
@@ -460,7 +460,7 @@
           rgba(255, 255, 255, 0.08) 55%,
           transparent 100%
         );
-        animation: vvShimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        animation: vvShimmer 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         will-change: transform;
       }
 
@@ -1168,7 +1168,7 @@
             if (revealed) return;
             revealed = true;
             const elapsed = Date.now() - loadStartedAt;
-            const minDelay = Math.max(0, 400 - elapsed);
+            const minDelay = Math.max(0, 2000 - elapsed);
             setTimeout(() => {
               frameEl.classList.add("is-ready");
               if (skeletonEl) skeletonEl.classList.add("is-hidden");
@@ -1177,7 +1177,7 @@
           }
 
           frameEl.addEventListener("load", revealVideo, { once: true });
-          setTimeout(revealVideo, 6000);
+          setTimeout(revealVideo, 2000);
           frameEl.src = current.videoEmbed;
         }
 
@@ -1290,8 +1290,8 @@
                 })
                 .join("") + renderSkeletonPlaceholders(padCount);
 
-            recEl.querySelectorAll(".vv-rec-card:not(.vv-rec-skel-card)").forEach((cardEl) => {
-              attachCardReveal(cardEl, 380);
+            recEl.querySelectorAll(".vv-rec-card:not(.vv-rec-skel-card)").forEach((cardEl, i) => {
+              attachCardReveal(cardEl, 650 + Math.min(i, 5) * 90);
             });
           }
 
@@ -1338,7 +1338,7 @@
                     `<span class="vv-rec-channel">${escHtml(ch)}</span>` +
                     `${dur ? `<span class="vv-rec-duration">${escHtml(dur)}</span>` : ""}` +
                     `</div></div></div>`;
-                  attachCardReveal(a, 280 + Math.min(idx, 5) * 60);
+                  attachCardReveal(a, 580 + Math.min(idx, 5) * 90);
                   frag.appendChild(a);
                 });
                 if (isYtMode) {
@@ -1372,7 +1372,7 @@
                     `<h2 class="vv-rec-title">${escHtml(recTitle)}</h2>` +
                     `<div class="vv-rec-meta"><span class="vv-rec-channel">BTechX</span></div>` +
                     `</div></div>`;
-                  attachCardReveal(a, 280);
+                  attachCardReveal(a, 580);
                   artFrag.appendChild(a);
                 });
                 recEl.appendChild(artFrag);
@@ -1471,11 +1471,11 @@
           ctx.fillRect(0, 0, W, H);
 
           const unitScale = Math.max(0.65, Math.min(1.35, Math.min(W, H) / 560));
-          const rotL = Math.sin(clock * 0.45) * 0.06;
+          const rotL = Math.sin(clock * 0.26) * 0.06;
           const cosL = Math.cos(rotL), sinL = Math.sin(rotL);
-          const bloomT = smootherstep(clock / 0.85);
+          const bloomT = smootherstep(clock / 1.35);
           const lotusBloom = 0.55 + 0.45 * bloomT;
-          const lotusBreath = 1 + 0.025 * Math.sin(clock * 2.2);
+          const lotusBreath = 1 + 0.022 * Math.sin(clock * 1.3);
           const pullBack = 0.045;
           const damp = Math.pow(0.86, dt60);
 
@@ -1488,7 +1488,7 @@
             const sc = S * 1.12 * lotusBreath * layerScale;
             bx[i] = CX + (lx * cosL - ly * sinL) * sc;
             by[i] = CY + (lx * sinL + ly * cosL) * sc;
-            const tipGlow = 0.5 + 0.5 * Math.sin(clock * 2.6 - rNorm * 4.0);
+            const tipGlow = 0.5 + 0.5 * Math.sin(clock * 1.5 - rNorm * 4.0);
             br[i] = (layer === 2 ? 2.3 + rNorm * 0.9 : layer === 1 ? 2.1 + tipGlow * 0.4 : 2.0 + tipGlow * 0.5) * unitScale;
             bl[i] = (layer === 2 ? 0.78 + rNorm * 0.22 : layer === 1 ? 0.55 + tipGlow * 0.28 : 0.65 + tipGlow * 0.32) * (0.35 + 0.65 * bloomT);
 
@@ -1531,10 +1531,11 @@
             return;
           }
           raf = requestAnimationFrame(loop);
+          if (!last) { last = now; draw(0.016); return; }
           const dt = (now - last) * 0.001;
           if (dt < 0.007) return;
           last = now;
-          draw(Math.min(dt, 0.05));
+          draw(Math.min(dt, 0.033));
         }
 
         function stopLoader() {

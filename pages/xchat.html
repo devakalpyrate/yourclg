@@ -430,7 +430,7 @@
           rgba(255, 255, 255, 0.04) 75%
         );
         background-size: 200% 100%;
-        animation: xchatSkeletonShimmer 1.35s ease-in-out infinite;
+        animation: xchatSkeletonShimmer 2.4s ease-in-out infinite;
         position: relative;
         overflow: hidden;
       }
@@ -550,10 +550,28 @@
         font-size: 0.68rem;
         color: rgba(255, 196, 107, 0.92);
         text-align: center;
+        margin-bottom: 6px;
       }
 
       .xchat-quota-reset[hidden] {
         display: none;
+      }
+
+      .xchat-credit-val.is-loading {
+        display: inline-block;
+        width: 44px;
+        height: 13px;
+        border-radius: 6px;
+        color: transparent !important;
+        user-select: none;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.06) 20%,
+          rgba(255, 255, 255, 0.16) 50%,
+          rgba(255, 255, 255, 0.06) 80%
+        );
+        background-size: 200% 100%;
+        animation: xchatSkeletonShimmer 2.6s ease-in-out infinite;
       }
 
       .xchat-memory-trigger {
@@ -754,7 +772,7 @@
       }
 
       .xchat-msg.is-entering {
-        animation: btxMsgPopUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: btxMsgPopUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
 
       @keyframes btxMsgPopUp {
@@ -1264,11 +1282,11 @@
       }
 
       .xchat-composer.is-tracing .xchat-trace-beam {
-        animation: xchat-border-trace-beam 2.35s cubic-bezier(0.35, 0, 0.25, 1) 1 forwards;
+        animation: xchat-border-trace-beam 3.4s cubic-bezier(0.35, 0, 0.25, 1) 1 forwards;
       }
 
       .xchat-composer.is-tracing .xchat-trace-head {
-        animation: xchat-border-trace-head 2.35s cubic-bezier(0.35, 0, 0.25, 1) 1 forwards;
+        animation: xchat-border-trace-head 3.4s cubic-bezier(0.35, 0, 0.25, 1) 1 forwards;
       }
 
       .xchat-input {
@@ -1358,12 +1376,12 @@
 
       .xchat-composer[data-state="thinking"] .xchat-send-ripple {
         border-color: rgba(255, 255, 255, 0.25);
-        animation: xchat-aura-pulse 2.2s ease-in-out infinite;
+        animation: xchat-aura-pulse 2.8s ease-in-out infinite;
       }
 
       .xchat-composer[data-state="youtube"] .xchat-send-ripple {
         border-color: rgba(255, 0, 51, 0.42);
-        animation: xchat-aura-pulse 1.8s ease-in-out infinite;
+        animation: xchat-aura-pulse 2.4s ease-in-out infinite;
       }
 
       .xchat-orbit-ring {
@@ -1402,13 +1420,13 @@
       }
 
       .xchat-composer[data-state="thinking"] .xchat-ring-arc {
-        animation: xchat-spin-cw 1.35s linear infinite;
+        animation: xchat-spin-cw 2.2s linear infinite;
       }
 
       .xchat-composer[data-state="youtube"] .xchat-ring-arc {
         stroke: #ff0033;
         stroke-dasharray: 46 96;
-        animation: xchat-spin-cw 1.45s linear infinite;
+        animation: xchat-spin-cw 2.2s linear infinite;
       }
 
       .xchat-yt-orbit-dot {
@@ -1420,7 +1438,7 @@
 
       .xchat-composer[data-state="youtube"] .xchat-yt-orbit-dot {
         opacity: 1;
-        animation: xchat-spin-cw 1.45s linear infinite;
+        animation: xchat-spin-cw 2.2s linear infinite;
       }
 
       .xchat-icon-wrap {
@@ -1474,10 +1492,10 @@
       }
 
       .xchat-composer[data-state="thinking"] .xchat-think-dot {
-        animation: xchat-dot-wave 1.15s ease-in-out infinite;
+        animation: xchat-dot-wave 1.65s ease-in-out infinite;
       }
-      .xchat-composer[data-state="thinking"] .xchat-think-dot:nth-child(2) { animation-delay: 0.16s; }
-      .xchat-composer[data-state="thinking"] .xchat-think-dot:nth-child(3) { animation-delay: 0.32s; }
+      .xchat-composer[data-state="thinking"] .xchat-think-dot:nth-child(2) { animation-delay: 0.22s; }
+      .xchat-composer[data-state="thinking"] .xchat-think-dot:nth-child(3) { animation-delay: 0.44s; }
 
       .xchat-composer[data-state="youtube"] .xchat-layer-youtube {
         opacity: 1;
@@ -1490,7 +1508,7 @@
       }
 
       .xchat-composer[data-state="youtube"] .xchat-yt-badge {
-        animation: xchat-yt-pop 1.5s ease-in-out infinite;
+        animation: xchat-yt-pop 2.1s ease-in-out infinite;
       }
 
       .xchat-yt-play {
@@ -1499,7 +1517,7 @@
       }
 
       .xchat-composer[data-state="youtube"] .xchat-yt-play {
-        animation: xchat-yt-play-pulse 1.5s ease-in-out infinite;
+        animation: xchat-yt-play-pulse 2.1s ease-in-out infinite;
       }
 
       @keyframes xchat-border-trace-beam {
@@ -2046,6 +2064,8 @@
             <button type="button" class="xchat-undo-btn" id="xchatUndoBtn">Undo</button>
           </div>
           <div class="xchat-sidebar-foot">
+            <div class="xchat-quota-reset" id="xchatQuotaReset" hidden></div>
+            <div class="xchat-quota-reset" id="xchatYtReset" hidden></div>
             <div class="xchat-credit-circles">
               <div class="xchat-credit-pill" title="Chat Credits (40 per window)">
                 <div class="xchat-credit-ring" id="xchatChatRing" style="--ring-color:#60a5fa; --ring-deg:360deg;">
@@ -2053,7 +2073,7 @@
                 </div>
                 <div class="xchat-credit-meta">
                   <span class="xchat-credit-label">Chat</span>
-                  <span class="xchat-credit-val" id="xchatQuota">40 / 40</span>
+                  <span class="xchat-credit-val is-loading" id="xchatQuota">&nbsp;</span>
                 </div>
               </div>
               <div class="xchat-credit-pill" title="YouTube Search Credit (1 per 24 hours)">
@@ -2062,12 +2082,10 @@
                 </div>
                 <div class="xchat-credit-meta">
                   <span class="xchat-credit-label">YouTube</span>
-                  <span class="xchat-credit-val" id="xchatYtQuota">1 / 1</span>
+                  <span class="xchat-credit-val is-loading" id="xchatYtQuota">&nbsp;</span>
                 </div>
               </div>
             </div>
-            <div class="xchat-quota-reset" id="xchatQuotaReset" hidden></div>
-            <div class="xchat-quota-reset" id="xchatYtReset" hidden></div>
           </div>
         </aside>
 
@@ -3682,10 +3700,12 @@
           scrollEl.scrollTop = scrollEl.scrollHeight;
         }
 
-        let lastServerQuotaText = "40 / 40";
+        let chatQuotaLoaded = false;
+        let ytQuotaLoaded = false;
+        let lastServerQuotaText = "\u00a0";
         let lastServerResetText = "";
         let lastServerChatDeg = "360deg";
-        let lastServerYtQuotaText = "1 / 1";
+        let lastServerYtQuotaText = "\u00a0";
         let lastServerYtResetText = "";
         let lastServerYtDeg = "360deg";
         let quotaExhausted = false;
@@ -3695,8 +3715,11 @@
         function syncQuotaDom() {
           mutatingQuota = true;
           try {
-            if (quotaEl && quotaEl.textContent !== lastServerQuotaText) {
-              quotaEl.textContent = lastServerQuotaText;
+            if (quotaEl) {
+              quotaEl.classList.toggle("is-loading", !chatQuotaLoaded);
+              if (quotaEl.textContent !== lastServerQuotaText) {
+                quotaEl.textContent = lastServerQuotaText;
+              }
             }
             if (quotaResetEl) {
               if (quotaResetEl.textContent !== lastServerResetText) {
@@ -3710,8 +3733,11 @@
             if (chatRingEl && chatRingEl.style.getPropertyValue("--ring-deg") !== lastServerChatDeg) {
               chatRingEl.style.setProperty("--ring-deg", lastServerChatDeg);
             }
-            if (ytQuotaEl && ytQuotaEl.textContent !== lastServerYtQuotaText) {
-              ytQuotaEl.textContent = lastServerYtQuotaText;
+            if (ytQuotaEl) {
+              ytQuotaEl.classList.toggle("is-loading", !ytQuotaLoaded);
+              if (ytQuotaEl.textContent !== lastServerYtQuotaText) {
+                ytQuotaEl.textContent = lastServerYtQuotaText;
+              }
             }
             if (ytResetEl) {
               if (ytResetEl.textContent !== lastServerYtResetText) {
@@ -3732,6 +3758,7 @@
 
         function applyAuthoritativeQuota(remaining, limit, resetIn) {
           if (typeof remaining !== "number" || typeof limit !== "number") return;
+          chatQuotaLoaded = true;
           lastServerQuotaText = `${remaining} / ${limit}`;
           quotaExhausted = remaining <= 0;
 
@@ -3766,6 +3793,7 @@
 
         function applyYtQuota(remaining, limit, resetIn) {
           if (typeof remaining !== "number") return;
+          ytQuotaLoaded = true;
           const safeLim = typeof limit === "number" && limit > 0 ? limit : 1;
           ytRemaining = Math.max(0, Math.floor(remaining));
           lastServerYtQuotaText = `${ytRemaining} / ${safeLim}`;
