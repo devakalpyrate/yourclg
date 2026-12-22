@@ -18,7 +18,8 @@
           "robots.txt",
           "btechxmap.xml",
           "BingSiteAuth.xml",
-          "llms.txt"
+          "llms.txt",
+          "google.txt"
         ]
       }
     }

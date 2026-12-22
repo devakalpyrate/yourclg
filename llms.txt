@@ -23,6 +23,7 @@
 - [Discrete Mathematics & Graph Theory (DMGT)](https://www.btechx.online/2ndYearSub/dmgt.html): Logic, set theory, combinatorics, and graph algorithms.
 - [Database Engineering (DBE)](https://www.btechx.online/2ndYearSub/dbe.html): Relational models, SQL, normalization, and transactions.
 - [Data Communication & Computer Networks (DCCN)](https://www.btechx.online/2ndYearSub/dccn.html): OSI/TCP-IP layers, routing, and network protocols.
+- [Computer Organization (CO)](https://www.btechx.online/2ndYearSub/co.html): Computer system structure, memory organization, processor, control unit, and I/O.
 - [Environmental Science (BEVS)](https://www.btechx.online/2ndYearSub/bevs.html): Ecosystems, biodiversity, and environmental sustainability.
 - [Universal Human Values (UHV)](https://www.btechx.online/2ndYearSub/uhv.html): Harmony, ethics, and holistic engineering values.
 - [Engineering Chemistry](https://www.btechx.online/2ndYearSub/chemistry.html): Electrochemistry, polymers, corrosion, and spectroscopy.
@@ -34,6 +35,7 @@
 - [Profile & Settings](https://www.btechx.online/profile.html): Account profile, academic year, course, branch, and theme preferences.
 
 ## AI Search & Knowledge Guides
+- [Google GEO Guide (google.txt)](https://www.btechx.online/google.txt): Advanced GEO entity map, rank keywords, and Q&A knowledge graph for Google Search, AI Overviews & Gemini.
 - [Gemini / Google Guide](https://www.btechx.online/forgemini.txt): Full BTechX directory, subjects, and creator portfolio for Gemini & Google Search.
 - [Claude Guide](https://www.btechx.online/forclaude.txt): Full BTechX directory, subjects, and creator portfolio for Claude.
 - [Sarvam / Indus Guide](https://www.btechx.online/forsarvam.txt): Full BTechX directory, subjects, and creator portfolio for Sarvam & Indus AI.

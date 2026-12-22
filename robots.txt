@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Allow: /llms.txt
+Allow: /google.txt
 Allow: /forgemini.txt
 Allow: /forclaude.txt
 Allow: /forsarvam.txt

@@ -605,6 +605,7 @@
     return true;
   }
 
+  const searchParams = new URLSearchParams(window.location.search);
   if (searchParams.get("logged_out") === "1") {
     store("btechx_access_token", null);
     store("btechx_user", null);
