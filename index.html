@@ -179,7 +179,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: #05060a;
+        background: #000000;
         color: #fff;
         overflow: hidden;
         cursor: pointer;
@@ -193,6 +193,18 @@
         transition:
           opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
           transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      #btx-intro canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        z-index: 1;
+      }
+      #btx-intro .btx-skip {
+        z-index: 2;
       }
       #btx-intro.btx-out {
         opacity: 0;
@@ -580,18 +592,9 @@
       </defs>
     </svg>
 
-    <!-- ══ BTechX INTRO SCREEN ══ -->
+    <!-- ══ BTechX INTRO SCREEN (X Dot Animation) ══ -->
     <div id="btx-intro" aria-hidden="true">
-      <div class="btx-bg"></div>
-      <div class="btx-logo">
-        <span class="btx-word">BTechX</span>
-        <svg class="btx-chev" viewBox="0 0 40 70">
-          <path d="M8 6 L32 35 L8 64" />
-        </svg>
-      </div>
-      <div class="btx-line"></div>
-      <div class="btx-tag">Engineering • Notes • Redefined</div>
-      <div class="btx-by">Powered by <b id="btx-by-name">DLM</b></div>
+      <canvas id="btxIntroCanvas" aria-hidden="true"></canvas>
       <div class="btx-skip">Tap to skip</div>
     </div>
 
@@ -2949,12 +2952,9 @@
         } catch (e) {}
 
         var CONFIG = {
-          poweredBy: "DLM",
           totalMs: 2800,
         };
 
-        var byEl = document.getElementById("btx-by-name");
-        if (byEl) byEl.textContent = CONFIG.poweredBy;
         root.classList.add("btx-lock");
 
         // Prevent wheel / touch scrolling while intro overlay is active
@@ -2973,12 +2973,219 @@
           { passive: false },
         );
 
+        var reduced =
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // X Dot Animation (Desktop + Mobile responsive)
+        var stopIntroCanvas = function () {};
+        (function initIntroXCanvas() {
+          var canvas = document.getElementById("btxIntroCanvas");
+          if (!canvas) return;
+          var ctx = canvas.getContext("2d", { alpha: false });
+          if (!ctx) return;
+
+          var N = 288;
+          var TAU = Math.PI * 2;
+          var LETTER_X = new Int16Array([-559,-874,-606,-827,-512,-921,-465,-906,-402,-969,-354,-969,-291,-921,-244,-953,-197,-906,-323,-1000,-260,-1000,-197,-1000,-150,-984,-102,-969,-134,-937,-55,-937,-24,-890,8,-827,543,-827,575,-890,606,-953,654,-953,654,-1000,685,-921,-654,-764,-606,-764,-685,-701,-449,-953,-417,-874,-402,-921,-354,-921,-244,-906,-197,-858,-181,-795,-150,-858,-134,-780,-71,-795,-8,-764,24,-654,-55,-858,39,-764,55,-701,512,-780,575,-795,480,-717,685,-827,622,-843,685,-874,-701,-654,-575,-638,-559,-717,-512,-732,-512,-811,-465,-827,-165,-622,-165,-732,-165,-685,-134,-654,-118,-717,-55,-575,24,-575,-55,-685,71,-528,71,-591,71,-638,354,-528,433,-654,417,-606,480,-669,528,-717,654,-780,638,-732,-717,-606,-654,-669,-543,-591,-528,-685,-528,-638,-480,-780,-150,-512,-165,-559,-150,-449,-118,-543,-39,-496,39,-496,39,-370,87,-465,87,-417,228,-339,323,-480,260,-386,386,-559,370,-480,465,-543,591,-732,496,-606,559,-622,-717,-543,-685,-575,-591,-543,-543,-543,-543,-496,-150,-386,-150,-323,-118,-291,-102,-370,-102,-465,-24,-402,-55,-323,8,-307,55,-228,87,-370,87,-307,197,-291,244,-291,323,-370,307,-433,386,-402,465,-465,496,-512,543,-575,-701,-496,-654,-496,-575,-449,-528,-449,-512,-402,-134,-181,-118,-24,-150,-260,-39,-55,-87,-213,-39,-260,-24,-134,-8,-197,87,-260,87,-197,150,-228,181,-197,150,-118,244,-213,291,-228,386,-354,433,-402,591,-654,764,307,-669,-449,-638,717,-354,402,-575,-402,-213,244,-134,-102,-102,-134,-118,55,-118,134,-87,24,-39,134,-8,39,55,-102,87,39,39,-24,102,-55,150,-39,181,-87,213,-118,244,-165,339,-291,701,417,732,354,795,354,-622,-417,-496,559,-417,480,-323,370,-260,291,-291,339,-165,181,-134,213,-134,307,-87,323,-55,228,8,181,55,71,24,244,102,244,71,165,118,-8,102,87,102,134,102,197,118,291,654,480,717,496,780,402,-591,669,-528,606,-559,638,-465,528,-386,449,-339,465,-260,386,-181,354,-181,307,-102,276,-87,370,-39,354,-24,291,71,402,55,323,118,339,134,433,118,386,134,480,528,669,559,638,591,591,622,543,748,449,-669,748,-638,795,-559,717,-480,622,-417,543,-339,543,-244,433,-291,480,-213,402,-71,465,-55,512,-71,417,-24,449,-8,543,55,480,118,559,181,654,150,528,165,575,465,748,496,701,559,701,654,622,685,559,-764,874,-717,874,-717,811,-449,654,-528,748,-559,780,-417,622,-386,591,-24,654,-55,559,-39,606,8,622,71,685,102,780,134,638,197,701,228,732,307,811,370,811,417,780,386,906,622,654,606,701,512,764,-795,1000,-780,937,-701,921,-669,890,-638,858,-591,811,-496,701,8,732,39,780,71,827,118,874,165,906,213,921,165,858,276,921,181,780,260,827,260,780,339,921,354,874,433,827,465,858,559,764,512,811]);
+          var LETTER_X_E = "111010100111110111111011101110111100000011101101100101111000001111110011101111111000011111100000100111100000001110010111100111110000011100011111111111011000010011111111111111101100001011111111111110010110000111111111100001111111000011111011101111111110000011111010111111111111101001100111";
+
+          var GRAYS = Array.from({ length: 32 }, function (_, i) {
+            var v = Math.round(45 + (i / 31) * 210);
+            return "rgb(" + v + "," + v + "," + v + ")";
+          });
+          var HUE_BUCKETS = 24;
+          var X_COLORS = Array.from({ length: HUE_BUCKETS }, function (_, i) {
+            return "hsl(" + Math.round((i / HUE_BUCKETS) * 360) + ",92%,62%)";
+          });
+          var bucketPairs = Array.from({ length: HUE_BUCKETS }, function () { return []; });
+
+          var fromX = new Float32Array(N), fromY = new Float32Array(N);
+          var bx = new Float32Array(N), by = new Float32Array(N), br = new Float32Array(N), bl = new Float32Array(N);
+          var dotDelay = new Float32Array(N);
+          var ox = new Float32Array(N), oy = new Float32Array(N), ovx = new Float32Array(N), ovy = new Float32Array(N);
+          var px = new Float32Array(N), py = new Float32Array(N);
+
+          var W = 0, H = 0, dpr = 1, S = 1, CX = 0, CY = 0;
+          var clock = 0, raf = 0, last = 0, stopped = false;
+          var mx = -9999, my = -9999;
+
+          function smootherstep(u) {
+            var t = u <= 0 ? 0 : u >= 1 ? 1 : u;
+            return t * t * t * (t * (t * 6 - 15) + 10);
+          }
+
+          function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = Math.max(1, window.innerWidth || el.clientWidth || 360);
+            H = Math.max(1, window.innerHeight || el.clientHeight || 640);
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            CX = W * 0.5;
+            CY = H * 0.5;
+            S = Math.min(W, H) * (W < H ? 0.38 : 0.33);
+          }
+
+          function initDots() {
+            for (var i = 0; i < N; i++) {
+              var ang = (i / N) * TAU * 3 + (i % 7) * 0.4;
+              var rad = Math.max(W, H) * (0.22 + ((i * 37) % 100) / 360);
+              fromX[i] = bx[i] = px[i] = CX + Math.cos(ang) * rad;
+              fromY[i] = by[i] = py[i] = CY + Math.sin(ang) * rad;
+              var lx = LETTER_X[i * 2] * 0.001, ly = LETTER_X[i * 2 + 1] * 0.001;
+              var ord = Math.max(0, Math.min(1, ((lx + 0.85) / 1.7) * 0.65 + ((ly + 1) / 2) * 0.35));
+              dotDelay[i] = ord * 0.38;
+            }
+          }
+
+          function drawLinks(linkAlpha) {
+            if (linkAlpha <= 0.008) return;
+            var maxD = S * 0.115;
+            var maxD2 = maxD * maxD;
+            for (var b = 0; b < HUE_BUCKETS; b++) bucketPairs[b].length = 0;
+            var invSpan = 1 / Math.max(1, S * 1.8);
+            var baseHue = clock * 78;
+            for (var i = 0; i < N; i++) {
+              var ax = px[i], ay = py[i];
+              for (var j = i + 1; j < N; j++) {
+                var dx = ax - px[j], dy = ay - py[j];
+                if (dx * dx + dy * dy < maxD2) {
+                  var mxMid = ((ax + px[j]) * 0.5 - CX) * invSpan;
+                  var myMid = ((ay + py[j]) * 0.5 - CY) * invSpan;
+                  var deg = (baseHue + mxMid * 150 + myMid * 140) % 360;
+                  var bucket = Math.floor((((deg % 360) + 360) % 360) * (HUE_BUCKETS / 360)) % HUE_BUCKETS;
+                  bucketPairs[bucket].push(i, j);
+                }
+              }
+            }
+            ctx.globalAlpha = linkAlpha * 0.52;
+            ctx.lineWidth = W < 600 ? 0.9 : 1.05;
+            for (var b2 = 0; b2 < HUE_BUCKETS; b2++) {
+              var list = bucketPairs[b2];
+              if (!list.length) continue;
+              ctx.strokeStyle = X_COLORS[b2];
+              ctx.beginPath();
+              for (var k = 0; k < list.length; k += 2) {
+                var a = list[k], c = list[k + 1];
+                ctx.moveTo(px[a], py[a]);
+                ctx.lineTo(px[c], py[c]);
+              }
+              ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          function draw(dt) {
+            var dtSim = dt * (reduced ? 0.5 : 1);
+            var dt60 = Math.min(dt, 0.05) * 60;
+            clock += dtSim;
+
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, W, H);
+
+            var unitScale = Math.max(0.68, Math.min(1.4, Math.min(W, H) / 620));
+            var xScale = S * 1.02;
+            var breath = 1 + 0.015 * Math.sin(clock * 2.2);
+            var sheenPhase = ((clock / 2.6) * 2.8 - 1.4);
+            var sheenGain = smootherstep((clock - 0.55) / 0.85);
+            var morphDur = 0.85;
+            var linkAlpha = smootherstep((clock - 0.28) / 0.75);
+            var pullBack = 0.045;
+            var damp = Math.pow(0.86, dt60);
+
+            for (var i = 0; i < N; i++) {
+              var lx = LETTER_X[i * 2] * 0.001;
+              var ly = LETTER_X[i * 2 + 1] * 0.001;
+              var isEdge = LETTER_X_E.charCodeAt(i) === 49;
+              var tx = CX + lx * xScale * breath;
+              var ty = CY + ly * xScale * breath;
+              var dSheen = Math.abs((lx * 0.7 + ly * 0.7) - sheenPhase);
+              var glint = Math.max(0, 1 - dSheen * 3.0) * sheenGain;
+              var tr = (isEdge ? 2.4 + glint * 1.05 : 2.7 + glint * 0.9) * unitScale;
+              var tl = isEdge ? Math.min(1, 0.80 + glint * 0.2) : Math.min(0.95, 0.56 + glint * 0.40);
+
+              var e = smootherstep((clock - dotDelay[i]) / morphDur);
+              var dx = tx - fromX[i], dy = ty - fromY[i];
+              var arc = Math.sin(Math.PI * e) * 0.11;
+              bx[i] = fromX[i] + dx * e - dy * arc;
+              by[i] = fromY[i] + dy * e + dx * arc;
+              br[i] = tr * (0.45 + 0.55 * e);
+              bl[i] = tl * (0.25 + 0.75 * e);
+
+              if (mx > -5000) {
+                var curX = bx[i] + ox[i], curY = by[i] + oy[i];
+                var pdx = curX - mx, pdy = curY - my;
+                var dist = Math.hypot(pdx, pdy) || 1;
+                var influence = 100 * unitScale;
+                if (dist < influence) {
+                  var fall = 1 - dist / influence;
+                  var str = fall * 1.8 * dt60;
+                  ovx[i] += (pdx / dist) * str * 2.0;
+                  ovy[i] += (pdy / dist) * str * 2.0;
+                }
+              }
+
+              ovx[i] = (ovx[i] - ox[i] * pullBack * dt60) * damp;
+              ovy[i] = (ovy[i] - oy[i] * pullBack * dt60) * damp;
+              ox[i] += ovx[i] * dt60;
+              oy[i] += ovy[i] * dt60;
+              px[i] = bx[i] + ox[i];
+              py[i] = by[i] + oy[i];
+            }
+
+            drawLinks(linkAlpha);
+
+            for (var j = 0; j < N; j++) {
+              var spd = Math.min(7, Math.hypot(ovx[j], ovy[j]));
+              var gIdx = Math.min(31, Math.max(0, Math.round((bl[j] + spd * 0.025) * 31)));
+              ctx.fillStyle = GRAYS[gIdx];
+              ctx.beginPath();
+              ctx.arc(px[j], py[j], br[j] + spd * 0.05, 0, TAU);
+              ctx.fill();
+            }
+          }
+
+          function loop(now) {
+            if (stopped) return;
+            raf = requestAnimationFrame(loop);
+            var dt = (now - last) * 0.001;
+            if (dt < 0.007) return;
+            last = now;
+            draw(Math.min(dt, 0.05));
+          }
+
+          function onPointerMove(e) {
+            var rect = canvas.getBoundingClientRect();
+            mx = e.clientX - rect.left;
+            my = e.clientY - rect.top;
+          }
+          function onPointerLeave() { mx = my = -9999; }
+
+          canvas.addEventListener("pointermove", onPointerMove);
+          canvas.addEventListener("pointerleave", onPointerLeave);
+          window.addEventListener("resize", resize);
+
+          stopIntroCanvas = function () {
+            stopped = true;
+            cancelAnimationFrame(raf);
+            raf = 0;
+            window.removeEventListener("resize", resize);
+          };
+
+          resize();
+          initDots();
+          last = performance.now();
+          raf = requestAnimationFrame(loop);
+        })();
+
         var done = false;
         function finish() {
           if (done) return;
           done = true;
           el.classList.add("btx-out");
           setTimeout(function () {
+            stopIntroCanvas();
             el.remove();
             root.classList.remove("btx-lock");
           }, 420);
@@ -2990,9 +3197,6 @@
             finish();
         });
 
-        var reduced =
-          window.matchMedia &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         setTimeout(finish, reduced ? 900 : CONFIG.totalMs);
       })();
     </script>

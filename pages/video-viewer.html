@@ -120,17 +120,17 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(
-          110deg,
-          #0b0c10 22%,
-          #14161f 42%,
-          #1d202d 50%,
-          #14161f 58%,
-          #0b0c10 78%
-        );
-        background-size: 220% 100%;
-        animation: vvShimmer 3s linear infinite;
+        background: #000000;
+        overflow: hidden;
         transition: opacity 0.35s ease;
+      }
+
+      .vv-skeleton canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: crosshair;
       }
 
       .vv-skeleton.is-hidden {
@@ -138,20 +138,16 @@
         pointer-events: none;
       }
 
-      .vv-skeleton-play {
-        width: 68px;
-        height: 48px;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+      .vv-skeleton.is-hidden canvas {
+        pointer-events: none;
       }
 
       @keyframes vvShimmer {
         0% {
-          background-position: 120% 0;
+          transform: translateX(-100%);
         }
-        100% {
-          background-position: -120% 0;
+        65%, 100% {
+          transform: translateX(100%);
         }
       }
 
@@ -375,22 +371,41 @@
       .vv-rec-skeleton {
         position: absolute;
         inset: 0;
-        background: linear-gradient(
-          110deg,
-          #0b0c10 22%,
-          #14161f 42%,
-          #1d202d 50%,
-          #14161f 58%,
-          #0b0c10 78%
+        background-color: #07080c;
+        background-image: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.28) 1.35px,
+          transparent 1.45px
         );
-        background-size: 220% 100%;
-        animation: vvShimmer 3s linear infinite;
-        transition: opacity 0.4s ease;
+        background-size: 10px 10px;
+        overflow: hidden;
+        transition: opacity 0.35s ease;
+      }
+
+      .vv-rec-skeleton::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.08) 45%,
+          rgba(255, 255, 255, 0.2) 50%,
+          rgba(255, 255, 255, 0.08) 55%,
+          transparent 100%
+        );
+        animation: vvShimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform;
       }
 
       .vv-rec-skeleton.is-hidden {
         opacity: 0;
         pointer-events: none;
+      }
+
+      .vv-rec-skeleton.is-hidden::after {
+        animation: none;
       }
 
       .vv-rec-title {
@@ -873,7 +888,7 @@
         <section class="vv-main">
           <div class="vv-player-box">
             <div class="vv-skeleton" id="vvSkeleton" aria-hidden="true">
-              <div class="vv-skeleton-play"></div>
+              <canvas id="vvDotCanvas" aria-hidden="true"></canvas>
             </div>
             <iframe
               id="vvFrame"
@@ -1049,10 +1064,11 @@
             if (revealed) return;
             revealed = true;
             const elapsed = Date.now() - loadStartedAt;
-            const minDelay = Math.max(0, 700 - elapsed);
+            const minDelay = Math.max(0, 400 - elapsed);
             setTimeout(() => {
               frameEl.classList.add("is-ready");
               if (skeletonEl) skeletonEl.classList.add("is-hidden");
+              if (window.__vvStopDotLoader) window.__vvStopDotLoader();
             }, minDelay);
           }
 
@@ -1124,7 +1140,7 @@
               const reveal = () => {
                 if (done) return;
                 done = true;
-                const waitMs = Math.max(0, 3000 - (Date.now() - recRenderedAt));
+                const waitMs = Math.max(0, 350 - (Date.now() - recRenderedAt));
                 setTimeout(() => {
                   img.classList.add("is-loaded");
                   skel.classList.add("is-hidden");
@@ -1195,6 +1211,192 @@
             } catch (e) {}
           })();
         }
+      })();
+    </script>
+    <script>
+      (() => {
+        "use strict";
+        const host = document.getElementById("vvSkeleton");
+        const canvas = document.getElementById("vvDotCanvas");
+        if (!host || !canvas || host.classList.contains("is-hidden")) return;
+        const ctx = canvas.getContext("2d", { alpha: false });
+        if (!ctx) return;
+
+        const N = 288;
+        const TAU = Math.PI * 2;
+        const LOTUS = new Int16Array([-693,-693,-679,-603,-603,-679,-513,-664,-341,-620,-268,-647,-224,-602,-197,-680,-184,-601,-156,-757,-107,-832,-53,-907,0,-980,53,-907,107,-832,156,-757,197,-680,224,-602,268,-647,341,-620,425,-646,513,-664,603,-679,693,-693,-664,-513,-646,-425,-620,-341,-425,-646,-320,-463,-295,-555,-267,-584,-229,-522,-207,-531,-164,-456,-102,-553,-32,-498,32,-498,102,-553,164,-456,184,-601,207,-531,229,-522,267,-584,295,-555,320,-463,646,-425,664,-513,679,-603,-647,-268,-584,-267,-555,-295,-463,-320,-375,-329,-329,-375,-296,-310,-207,-439,-146,-351,-145,-351,-10,-429,-9,-337,9,-337,10,-429,145,-351,146,-351,207,-439,296,-310,329,-375,375,-329,463,-320,555,-295,620,-341,647,-268,-757,-156,-602,-224,-531,-207,-522,-229,-439,-207,-310,-296,-244,-232,-232,-244,-177,-177,-95,-198,-49,-214,0,-250,0,-220,49,-214,95,-198,177,-177,232,-244,244,-232,310,-296,439,-207,522,-229,584,-267,602,-224,680,-197,-907,-53,-680,-197,-601,-184,-456,-164,-351,-146,-351,-145,-198,-95,-194,-80,-172,-137,-137,-172,-80,-194,-42,-102,0,-110,42,-102,80,-194,137,-172,172,-137,198,-95,351,-145,351,-146,456,-164,531,-207,601,-184,832,-107,-980,0,-832,-107,-553,-102,-498,-32,-429,-10,-337,-9,-250,0,-214,-49,-110,0,-102,-42,-78,-78,-36,0,0,-36,78,-78,102,-42,194,-80,214,-49,220,0,337,-9,429,-10,498,-32,553,-102,757,-156,907,-53,-907,53,-757,156,-553,102,-498,32,-429,10,-337,9,-220,0,-214,49,-194,80,-102,42,-78,78,0,36,36,0,78,78,102,42,110,0,214,49,250,0,337,9,429,10,498,32,553,102,832,107,980,0,-832,107,-601,184,-531,207,-456,164,-351,145,-351,146,-198,95,-172,137,-137,172,-80,194,-42,102,0,110,42,102,80,194,137,172,172,137,194,80,198,95,351,145,351,146,456,164,601,184,680,197,907,53,-680,197,-602,224,-584,267,-522,229,-439,207,-310,296,-244,232,-232,244,-177,177,-95,198,-49,214,0,250,0,220,49,214,95,198,177,177,232,244,244,232,310,296,439,207,522,229,531,207,602,224,757,156,-647,268,-620,341,-555,295,-463,320,-375,329,-329,375,-296,310,-207,439,-146,351,-145,351,-10,429,-9,337,9,337,10,429,145,351,146,351,207,439,296,310,329,375,375,329,463,320,555,295,584,267,647,268,-679,603,-664,513,-646,425,-320,463,-295,555,-267,584,-229,522,-207,531,-184,601,-164,456,-102,553,-32,498,32,498,102,553,164,456,207,531,229,522,267,584,295,555,320,463,425,646,620,341,646,425,664,513,-693,693,-603,679,-513,664,-425,646,-341,620,-268,647,-224,602,-197,680,-156,757,-107,832,-53,907,0,980,53,907,107,832,156,757,184,601,197,680,224,602,268,647,341,620,513,664,603,679,679,603,693,693]);
+        const LOTUS_L = "222221221222222222122222222211222211112122211222121111122211112221111121222221112002000211122222221222010010001000222212221111200000000100111122221111001000000002111122212222000100010010222122222221112002000211122222121111122211112221111121222112221211112222112222222221222222222122122222";
+
+        const GRAYS = Array.from({ length: 32 }, (_, i) => {
+          const v = Math.round(45 + (i / 31) * 210);
+          return `rgb(${v},${v},${v})`;
+        });
+
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const bx = new Float32Array(N), by = new Float32Array(N), br = new Float32Array(N), bl = new Float32Array(N);
+        const ox = new Float32Array(N), oy = new Float32Array(N), ovx = new Float32Array(N), ovy = new Float32Array(N);
+        const px = new Float32Array(N), py = new Float32Array(N);
+
+        let W = 0, H = 0, dpr = 1, S = 1, CX = 0, CY = 0, isLand = true;
+        let clock = 0, stopped = false, raf = 0, last = 0;
+        let mx = -9999, my = -9999;
+
+        function smootherstep(u) {
+          const t = u <= 0 ? 0 : u >= 1 ? 1 : u;
+          return t * t * t * (t * (t * 6 - 15) + 10);
+        }
+
+        function resize() {
+          const rect = host.getBoundingClientRect();
+          const nextW = Math.max(1, Math.round(rect.width || host.clientWidth || 640));
+          const nextH = Math.max(1, Math.round(rect.height || host.clientHeight || 360));
+          const prevW = W, prevH = H;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = nextW;
+          H = nextH;
+          isLand = W >= H;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          CX = W * 0.5;
+          CY = H * 0.5;
+          S = Math.min(W, H) * 0.36;
+          if (prevW > 0 && prevH > 0 && (prevW !== W || prevH !== H)) {
+            const sx = W / prevW, sy = H / prevH;
+            for (let i = 0; i < N; i++) {
+              bx[i] *= sx; by[i] *= sy;
+              ox[i] *= sx; oy[i] *= sy;
+            }
+          }
+        }
+
+        function drawLinks(alpha) {
+          if (alpha <= 0.008) return;
+          const maxD2 = (S * 0.130) * (S * 0.130);
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 0.85;
+          ctx.strokeStyle = "#ffffff";
+          ctx.beginPath();
+          for (let i = 0; i < N; i++) {
+            const ax = px[i], ay = py[i];
+            for (let j = i + 1; j < N; j++) {
+              const dx = ax - px[j], dy = ay - py[j];
+              if (dx * dx + dy * dy < maxD2) {
+                ctx.moveTo(ax, ay);
+                ctx.lineTo(px[j], py[j]);
+              }
+            }
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        function draw(dt) {
+          const dtSim = dt * (calm ? 0.5 : 1);
+          const dt60 = Math.min(dt, 0.05) * 60;
+          clock += dtSim;
+
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, W, H);
+
+          const unitScale = Math.max(0.65, Math.min(1.35, Math.min(W, H) / 560));
+          const rotL = Math.sin(clock * 0.45) * 0.06;
+          const cosL = Math.cos(rotL), sinL = Math.sin(rotL);
+          const bloomT = smootherstep(clock / 0.85);
+          const lotusBloom = 0.55 + 0.45 * bloomT;
+          const lotusBreath = 1 + 0.025 * Math.sin(clock * 2.2);
+          const pullBack = 0.045;
+          const damp = Math.pow(0.86, dt60);
+
+          for (let i = 0; i < N; i++) {
+            const lx = (isLand ? LOTUS[i * 2] : LOTUS[i * 2 + 1]) * 0.001;
+            const ly = (isLand ? LOTUS[i * 2 + 1] : LOTUS[i * 2]) * 0.001;
+            const layer = LOTUS_L.charCodeAt(i) - 48;
+            const rNorm = Math.hypot(lx, ly);
+            const layerScale = layer === 2 ? lotusBloom : layer === 1 ? (0.72 + 0.28 * lotusBloom) : (0.88 + 0.12 * lotusBloom);
+            const sc = S * 1.12 * lotusBreath * layerScale;
+            bx[i] = CX + (lx * cosL - ly * sinL) * sc;
+            by[i] = CY + (lx * sinL + ly * cosL) * sc;
+            const tipGlow = 0.5 + 0.5 * Math.sin(clock * 2.6 - rNorm * 4.0);
+            br[i] = (layer === 2 ? 2.3 + rNorm * 0.9 : layer === 1 ? 2.1 + tipGlow * 0.4 : 2.0 + tipGlow * 0.5) * unitScale;
+            bl[i] = (layer === 2 ? 0.78 + rNorm * 0.22 : layer === 1 ? 0.55 + tipGlow * 0.28 : 0.65 + tipGlow * 0.32) * (0.35 + 0.65 * bloomT);
+
+            if (mx > -5000) {
+              const curX = bx[i] + ox[i], curY = by[i] + oy[i];
+              const dx = curX - mx, dy = curY - my;
+              const dist = Math.hypot(dx, dy) || 1;
+              const influence = 95 * unitScale;
+              if (dist < influence) {
+                const fall = 1 - dist / influence;
+                const str = fall * 1.8 * dt60;
+                ovx[i] += (dx / dist) * str * 2.0;
+                ovy[i] += (dy / dist) * str * 2.0;
+              }
+            }
+
+            ovx[i] = (ovx[i] - ox[i] * pullBack * dt60) * damp;
+            ovy[i] = (ovy[i] - oy[i] * pullBack * dt60) * damp;
+            ox[i] += ovx[i] * dt60;
+            oy[i] += ovy[i] * dt60;
+            px[i] = bx[i] + ox[i];
+            py[i] = by[i] + oy[i];
+          }
+
+          drawLinks(0.24 * bloomT);
+
+          for (let i = 0; i < N; i++) {
+            const spd = Math.min(7, Math.hypot(ovx[i], ovy[i]));
+            const gIdx = Math.min(31, Math.max(0, Math.round((bl[i] + spd * 0.025) * 31)));
+            ctx.fillStyle = GRAYS[gIdx];
+            ctx.beginPath();
+            ctx.arc(px[i], py[i], br[i] + spd * 0.05, 0, TAU);
+            ctx.fill();
+          }
+        }
+
+        function loop(now) {
+          if (stopped || host.classList.contains("is-hidden")) {
+            stopLoader();
+            return;
+          }
+          raf = requestAnimationFrame(loop);
+          const dt = (now - last) * 0.001;
+          if (dt < 0.007) return;
+          last = now;
+          draw(Math.min(dt, 0.05));
+        }
+
+        function stopLoader() {
+          stopped = true;
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        window.__vvStopDotLoader = stopLoader;
+
+        function wake() {
+          cancelAnimationFrame(raf);
+          raf = 0;
+          if (!stopped && !document.hidden && !host.classList.contains("is-hidden")) {
+            last = performance.now();
+            raf = requestAnimationFrame(loop);
+          }
+        }
+
+        canvas.addEventListener("pointermove", (e) => {
+          const rect = canvas.getBoundingClientRect();
+          mx = e.clientX - rect.left;
+          my = e.clientY - rect.top;
+        });
+        canvas.addEventListener("pointerleave", () => { mx = my = -9999; });
+
+        if (typeof ResizeObserver === "function") {
+          new ResizeObserver(resize).observe(host);
+        }
+        window.addEventListener("resize", resize);
+        document.addEventListener("visibilitychange", wake);
+
+        resize();
+        wake();
       })();
     </script>
     <script src="assets/js/version-check.js?v=17.2"></script>
