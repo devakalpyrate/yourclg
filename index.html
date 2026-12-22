@@ -54,7 +54,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <link rel="stylesheet" href="styles.css?v=25.7" />
+    <link rel="stylesheet" href="styles.css?v=25.8" />
     <link rel="icon" type="image/png" href="logo.png?v=8" />
     <style>
       html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
@@ -2952,7 +2952,7 @@
         } catch (e) {}
 
         var CONFIG = {
-          totalMs: 4800,
+          totalMs: 5600,
         };
 
         root.classList.add("btx-lock");
@@ -3035,7 +3035,7 @@
               fromY[i] = by[i] = py[i] = CY + Math.sin(ang) * rad;
               var lx = LETTER_X[i * 2] * 0.001, ly = LETTER_X[i * 2 + 1] * 0.001;
               var ord = Math.max(0, Math.min(1, ((lx + 0.85) / 1.7) * 0.65 + ((ly + 1) / 2) * 0.35));
-              dotDelay[i] = ord * 1.05;
+              dotDelay[i] = ord * 1.2;
             }
           }
 
@@ -3086,11 +3086,11 @@
 
             var unitScale = Math.max(0.68, Math.min(1.4, Math.min(W, H) / 620));
             var xScale = S * 1.02;
-            var breath = 1 + 0.012 * Math.sin(clock * 0.9);
-            var sheenPhase = ((clock / 4.6) * 2.8 - 1.4);
-            var sheenGain = smootherstep((clock - 1.4) / 1.6);
-            var morphDur = 2.2;
-            var linkAlpha = smootherstep((clock - 0.75) / 1.5);
+            var breath = 1 + 0.012 * Math.sin(clock * 0.75);
+            var sheenPhase = ((clock / 5.4) * 2.8 - 1.4);
+            var sheenGain = smootherstep((clock - 1.8) / 1.8);
+            var morphDur = 2.8;
+            var linkAlpha = smootherstep((clock - 0.9) / 1.8);
             var pullBack = 0.045;
             var damp = Math.pow(0.86, dt60);
 

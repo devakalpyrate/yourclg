@@ -18,7 +18,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <link rel="stylesheet" href="styles.css?v=25.7" />
+    <link rel="stylesheet" href="styles.css?v=25.8" />
     <style>
       html:not(.btechx-authed) .navbar-links a[href*="paper.html"],
       html:not(.btechx-authed) .navbar-links a[href*="articles.html"],
@@ -146,7 +146,7 @@
         0% {
           transform: translateX(-100%);
         }
-        65%, 100% {
+        100% {
           transform: translateX(100%);
         }
       }
@@ -346,7 +346,7 @@
           rgba(255, 255, 255, 0.08) 55%,
           transparent 100%
         );
-        animation: vvShimmer 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        animation: vvShimmer 4.8s linear infinite;
         will-change: transform;
       }
 
@@ -460,7 +460,7 @@
           rgba(255, 255, 255, 0.08) 55%,
           transparent 100%
         );
-        animation: vvShimmer 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        animation: vvShimmer 4.8s linear infinite;
         will-change: transform;
       }
 
@@ -1292,7 +1292,7 @@
                 .join("") + renderSkeletonPlaceholders(padCount);
 
             recEl.querySelectorAll(".vv-rec-card:not(.vv-rec-skel-card)").forEach((cardEl, i) => {
-              attachCardReveal(cardEl, 850 + Math.min(i, 5) * 120);
+              attachCardReveal(cardEl, 1600 + Math.min(i, 5) * 180);
             });
           }
 
@@ -1339,7 +1339,7 @@
                     `<span class="vv-rec-channel">${escHtml(ch)}</span>` +
                     `${dur ? `<span class="vv-rec-duration">${escHtml(dur)}</span>` : ""}` +
                     `</div></div></div>`;
-                  attachCardReveal(a, 850 + Math.min(idx, 5) * 120);
+                  attachCardReveal(a, 1600 + Math.min(idx, 5) * 180);
                   frag.appendChild(a);
                 });
                 if (isYtMode) {
@@ -1373,7 +1373,7 @@
                     `<h2 class="vv-rec-title">${escHtml(recTitle)}</h2>` +
                     `<div class="vv-rec-meta"><span class="vv-rec-channel">BTechX</span></div>` +
                     `</div></div>`;
-                  attachCardReveal(a, 850);
+                  attachCardReveal(a, 1600);
                   artFrag.appendChild(a);
                 });
                 recEl.appendChild(artFrag);

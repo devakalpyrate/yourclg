@@ -3287,13 +3287,6 @@ html.btechx-minimal .avatar-flip-card {
   transform: rotateY(0deg) !important;
 }
 
-html.btechx-minimal *,
-html.btechx-minimal *::before,
-html.btechx-minimal *::after {
-  animation-duration: 0.01ms !important;
-  transition-duration: 0.08s !important;
-}
-
 /* Invert Light Theme */
 html.btechx-light-theme {
   filter: invert(1) hue-rotate(180deg);
