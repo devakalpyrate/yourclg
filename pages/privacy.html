@@ -116,13 +116,12 @@
             <ul>
               <li>
                 <strong>Account &amp; Profile Data:</strong> Name, email address,
-                academic year, college name, course, and branch when you sign in
-                via Google OAuth or Email OTP.
-              </li>
-              <li>
-                <strong>Optional Phone Number:</strong> If you add a phone number
-                in your profile, it is encrypted at rest using
-                <strong>AES-256-GCM</strong> before being stored in our database.
+                academic year, college name, course, branch, and optional phone
+                number when you sign in via Google OAuth or Email OTP. All
+                profile text fields (name, email, phone, college, course, branch)
+                are encrypted at rest using <strong>AES-256-GCM</strong>, with a
+                keyed HMAC-SHA256 blind index (<code>email_hash</code>) for
+                account lookup.
               </li>
               <li>
                 <strong>Session &amp; Preferences:</strong> Secure HTTP-only session
@@ -180,10 +179,14 @@
               <p>We use trusted cloud providers only to run BTechX—never to sell your data or show ads.</p>
             </div>
             <ul>
-              <li><strong>Vercel:</strong> Hosts the BTechX web application and APIs.</li>
-              <li><strong>Supabase / PostgreSQL:</strong> Stores encrypted user profiles and authentication state.</li>
-              <li><strong>Google OAuth &amp; Drive API:</strong> Handles sign-in and private XChat backup.</li>
-              <li><strong>AI &amp; Search (NVIDIA / Pinecone):</strong> Powers XChat academic answers and Question Paper generation from syllabus/notes context.</li>
+              <li><strong>Vercel:</strong> Hosts the BTechX web application, APIs, and daily scheduled retention purge job.</li>
+              <li><strong>Supabase / PostgreSQL:</strong> Stores AES-256-GCM encrypted user profiles, keyed <code>email_hash</code> lookup indexes, OTP challenge hashes, and XChat quota metadata.</li>
+              <li><strong>Google OAuth &amp; Drive API (<code>appDataFolder</code>):</strong> Handles Google sign-in and private XChat backup sync in your own hidden app folder.</li>
+              <li><strong>Groq (Primary Chat AI):</strong> Receives your XChat study prompts and retrieved syllabus/notes context to generate academic responses.</li>
+              <li><strong>NVIDIA AI (Fallback Chat &amp; Embeddings):</strong> Receives XChat prompts as a fallback if Groq is unavailable, and generates vector embeddings for syllabus/notes search.</li>
+              <li><strong>Pinecone (Vector Search):</strong> Stores and queries syllabus/notes embeddings to ground XChat answers and model papers (no personal user profile data is stored in Pinecone).</li>
+              <li><strong>YouTube Data API v3:</strong> Receives topic search queries when XChat fetches relevant engineering lecture videos.</li>
+              <li><strong>Gmail SMTP:</strong> Receives your email address solely to deliver 6-digit login verification OTPs.</li>
             </ul>
           </section>
 
@@ -197,9 +200,9 @@
               When you delete your account from Profile or Settings:
             </p>
             <ul>
-              <li>Your XChat backup file in Google Drive <code>appDataFolder</code> is automatically deleted.</li>
+              <li>Your XChat backup file in Google Drive <code>appDataFolder</code> is automatically deleted (if deletion fails, you are shown an explicit warning with manual Drive cleanup steps).</li>
               <li>Your active account, Drive tokens, and profile are permanently removed from <code>public.users</code> and <code>user_xchat_state</code>, logging out all active sessions across devices.</li>
-              <li>An encrypted deletion record is retained in <code>deleted_users</code> for <strong>30 days</strong> for audit/abuse prevention and then automatically purged.</li>
+              <li>A deletion record containing only your keyed <code>email_hash</code> and an <strong>AES-256-GCM encrypted</strong> snapshot is retained in <code>deleted_users</code> for <strong>30 days</strong> for audit/abuse prevention and automatically purged daily via scheduled job.</li>
             </ul>
           </section>
 

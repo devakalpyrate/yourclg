@@ -11,22 +11,32 @@ from backend.config import DATA_ENCRYPTION_KEY, LOCAL_AUTH_SECRET
 
 
 def _get_aes256_key() -> bytes:
-    """Return a 32-byte AES-256 key from DATA_ENCRYPTION_KEY (with dev fallback)."""
-    raw = DATA_ENCRYPTION_KEY
-    if raw:
-        if len(raw) == 64:
-            try:
-                return bytes.fromhex(raw)
-            except ValueError:
-                pass
+    """Return a validated 32-byte AES-256 key from DATA_ENCRYPTION_KEY (no weak fallback)."""
+    raw = (DATA_ENCRYPTION_KEY or "").strip()
+    if not raw:
+        raise RuntimeError(
+            "DATA_ENCRYPTION_KEY must be set to a random 32-byte hex (64 chars) or base64 key."
+        )
+    if len(raw) == 64:
         try:
-            decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
-            if len(decoded) == 32:
-                return decoded
-        except Exception:
+            key = bytes.fromhex(raw)
+            if len(key) == 32:
+                return key
+        except ValueError:
             pass
-    seed = raw or LOCAL_AUTH_SECRET
-    return hashlib.sha256(seed.encode("utf-8")).digest()
+    try:
+        decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+        if len(decoded) == 32:
+            return decoded
+    except Exception:
+        pass
+    raise RuntimeError(
+        "DATA_ENCRYPTION_KEY is malformed; it must decode to exactly 32 bytes (64 hex chars or 44-char base64)."
+    )
+
+
+# Fail fast at startup if DATA_ENCRYPTION_KEY is missing or invalid
+_VALIDATED_AES256_KEY = _get_aes256_key()
 
 
 def encrypt_text(value: str, max_len: int = 256) -> str:
