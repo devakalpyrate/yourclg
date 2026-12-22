@@ -24,10 +24,12 @@ ALTER TABLE public.users ADD COLUMN IF NOT EXISTS college_name TEXT NOT NULL DEF
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS course TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS email_hash TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
 ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
+CREATE INDEX IF NOT EXISTS idx_users_email_hash ON public.users (email_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS uidx_users_lower_email ON public.users (LOWER(email));
 
 CREATE TABLE IF NOT EXISTS public.deleted_users (
@@ -44,7 +46,9 @@ CREATE TABLE IF NOT EXISTS public.deleted_users (
 );
 
 ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
+ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS email_hash TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
+CREATE INDEX IF NOT EXISTS idx_deleted_users_email_hash ON public.deleted_users (email_hash);
 CREATE INDEX IF NOT EXISTS idx_deleted_users_original_id ON public.deleted_users (original_user_id);
 CREATE INDEX IF NOT EXISTS idx_deleted_users_purge_at ON public.deleted_users (purge_at);
 

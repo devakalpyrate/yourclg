@@ -915,7 +915,7 @@ function getBTechXActiveUid() {
           if (data && data.user) {
             localStorage.removeItem("btechx_guest");
             localStorage.setItem("btechx_user", JSON.stringify(data.user));
-            localStorage.setItem("btechx_access_token", data.access_token || "cookie");
+            localStorage.setItem("btechx_access_token", "cookie");
             window.location.reload();
           }
         })

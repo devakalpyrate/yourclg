@@ -736,7 +736,7 @@ def verify_email_otp(
         "ok": True,
         "mode": "smtp" if (GMAIL_USER and GMAIL_APP_PASSWORD) else "local-demo",
         "user": user_data,
-        "access_token": token,
+        "access_token": "cookie",
         "terms_accepted": terms_accepted,
     }
 
@@ -792,7 +792,7 @@ def me(
         "ok": True,
         "mode": "supabase" if is_supabase_configured() else "local-demo",
         "user": user_data,
-        "access_token": btechx_session or token or _create_local_token(user_data),
+        "access_token": "cookie",
         "preferences": prefs,
     }
 
@@ -1314,7 +1314,7 @@ def oauth_session(
             "ok": True,
             "mode": "supabase",
             "user": user_data,
-            "access_token": payload.access_token,
+            "access_token": "cookie",
             "is_new_user": is_new_user,
             "terms_accepted": terms_accepted,
         }
@@ -1383,7 +1383,7 @@ def accept_terms(
         "terms_accepted": True,
         "db_saved": db_saved,
         "user": updated_user,
-        "access_token": new_session_token,
+        "access_token": "cookie",
     }
 
 

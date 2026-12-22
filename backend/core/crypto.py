@@ -29,18 +29,20 @@ def _get_aes256_key() -> bytes:
     return hashlib.sha256(seed.encode("utf-8")).digest()
 
 
-def encrypt_phone(phone: str) -> str:
-    """Encrypt a phone number using AES-256-GCM with a random 96-bit nonce."""
-    clean = (phone or "").strip()[:20]
+def encrypt_text(value: str, max_len: int = 256) -> str:
+    """Encrypt a text field using AES-256-GCM with a random 96-bit nonce."""
+    clean = (value or "").strip()[:max_len]
     if not clean:
         return ""
+    if clean.startswith("aes256gcm."):
+        return clean
     nonce = secrets.token_bytes(12)
     ct = AESGCM(_get_aes256_key()).encrypt(nonce, clean.encode("utf-8"), None)
     return "aes256gcm." + base64.urlsafe_b64encode(nonce + ct).decode("ascii")
 
 
-def decrypt_phone(stored: str) -> str:
-    """Decrypt an AES-256-GCM encrypted phone number (passes through legacy plain text)."""
+def decrypt_text(stored: str) -> str:
+    """Decrypt an AES-256-GCM encrypted text field (passes through legacy plain text)."""
     val = (stored or "").strip()
     if not val:
         return ""
@@ -54,6 +56,24 @@ def decrypt_phone(stored: str) -> str:
         return AESGCM(_get_aes256_key()).decrypt(nonce, ct, None).decode("utf-8")
     except Exception:
         return ""
+
+
+def hash_email(email: str) -> str:
+    """Return a deterministic keyed HMAC-SHA256 blind index for an email address."""
+    clean = (email or "").strip().lower()
+    if not clean:
+        return ""
+    return hmac.new(_get_aes256_key(), clean.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def encrypt_phone(phone: str) -> str:
+    """Encrypt a phone number using AES-256-GCM with a random 96-bit nonce."""
+    return encrypt_text(phone, max_len=20)
+
+
+def decrypt_phone(stored: str) -> str:
+    """Decrypt an AES-256-GCM encrypted phone number (passes through legacy plain text)."""
+    return decrypt_text(stored)
 
 
 def _derive_enc_keys(nonce: bytes) -> tuple[bytes, bytes]:

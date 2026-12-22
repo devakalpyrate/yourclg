@@ -7,8 +7,11 @@ from psycopg2.extras import RealDictCursor
 from backend.core.crypto import (
     decrypt_payload,
     decrypt_phone,
+    decrypt_text,
     encrypt_payload,
     encrypt_phone,
+    encrypt_text,
+    hash_email,
 )
 from backend.core.database import (
     _ensure_two_table_schema,
@@ -31,7 +34,9 @@ def _decode_user_row(row: Optional[dict]) -> Optional[dict]:
     if not row:
         return None
     out = dict(row)
-    out["phone"] = decrypt_phone(str(out.get("phone") or ""))
+    for field in ("name", "email", "phone", "college_name", "course", "branch"):
+        if field in out:
+            out[field] = decrypt_text(str(out.get(field) or ""))
     return out
 
 
@@ -45,7 +50,10 @@ def upsert_user_on_login(
     if not is_db_configured() or not email:
         return None
     clean_email = email.strip().lower()
+    email_h = hash_email(clean_email)
     clean_name = (name or clean_email.split("@")[0]).strip()[:80]
+    enc_email = encrypt_text(clean_email, max_len=320)
+    enc_name = encrypt_text(clean_name, max_len=80)
     clean_year = max(1, min(4, int(year))) if year in (1, 2, 3, 4, "1", "2", "3", "4") else None
     try:
         with get_db_conn() as conn:
@@ -55,16 +63,40 @@ def upsert_user_on_login(
                 _ensure_two_table_schema(cur)
                 cur.execute(
                     """
-                    INSERT INTO public.users (name, email, google_login, year)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (email) DO UPDATE
-                      SET name = COALESCE(NULLIF(public.users.name, ''), EXCLUDED.name),
-                          last_login_at = NOW(),
-                          updated_at = NOW()
-                    RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
+                    SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs, email_hash
+                    FROM public.users
+                    WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
+                    LIMIT 1;
                     """,
-                    (clean_name, clean_email, bool(google_login), clean_year),
+                    (email_h, clean_email),
                 )
+                existing_row = cur.fetchone()
+                if existing_row:
+                    decoded_name = decrypt_text(str(existing_row.get("name") or ""))
+                    final_name_enc = existing_row.get("name") if (decoded_name and str(existing_row.get("name") or "").startswith("aes256gcm.")) else encrypt_text(decoded_name or clean_name, max_len=80)
+                    final_email_enc = existing_row.get("email") if str(existing_row.get("email") or "").startswith("aes256gcm.") else enc_email
+                    cur.execute(
+                        """
+                        UPDATE public.users
+                        SET name = %s,
+                            email = %s,
+                            email_hash = %s,
+                            last_login_at = NOW(),
+                            updated_at = NOW()
+                        WHERE id = %s::uuid
+                        RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
+                        """,
+                        (final_name_enc, final_email_enc, email_h, existing_row["id"]),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO public.users (name, email, email_hash, google_login, year)
+                        VALUES (%s, %s, %s, %s, %s)
+                        RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
+                        """,
+                        (enc_name, enc_email, email_h, bool(google_login), clean_year),
+                    )
                 row = cur.fetchone()
                 return _decode_user_row(row)
     except Exception as exc:
@@ -72,26 +104,36 @@ def upsert_user_on_login(
     if _is_rest_configured():
         try:
             q_email = quote(clean_email, safe="")
+            q_hash = quote(email_h, safe="")
             existing = _rest_request(
                 "GET",
-                f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs&email=ilike.{q_email}&limit=1",
+                f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs,email_hash&or=(email_hash.eq.{q_hash},email.ilike.{q_email})&limit=1",
             )
             if isinstance(existing, list) and existing:
                 row = existing[0]
-                if not (row.get("name") or "").strip() and clean_name:
-                    _rest_request(
-                        "PATCH",
-                        f"users?id=eq.{quote(str(row['id']), safe='')}",
-                        {"name": clean_name},
-                    )
-                    row["name"] = clean_name
+                patch = {}
+                decoded_name = decrypt_text(str(row.get("name") or ""))
+                if not decoded_name and clean_name:
+                    patch["name"] = enc_name
+                    row["name"] = enc_name
+                elif decoded_name and not str(row.get("name") or "").startswith("aes256gcm."):
+                    patch["name"] = encrypt_text(decoded_name, max_len=80)
+                    row["name"] = patch["name"]
+                if not str(row.get("email") or "").startswith("aes256gcm."):
+                    patch["email"] = enc_email
+                    row["email"] = enc_email
+                if row.get("email_hash") != email_h:
+                    patch["email_hash"] = email_h
+                if patch:
+                    _rest_request("PATCH", f"users?id=eq.{quote(str(row['id']), safe='')}", patch)
                 return _decode_user_row(row)
             created = _rest_request(
                 "POST",
                 "users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs",
                 {
-                    "name": clean_name,
-                    "email": clean_email,
+                    "name": enc_name,
+                    "email": enc_email,
+                    "email_hash": email_h,
                     "google_login": bool(google_login),
                     "year": clean_year,
                 },
@@ -127,14 +169,15 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                     if row:
                         return _decode_user_row(row)
                 if email:
+                    email_h = hash_email(email)
                     cur.execute(
                         """
                         SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
                         FROM public.users
-                        WHERE LOWER(email) = LOWER(%s)
+                        WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
                         LIMIT 1;
                         """,
-                        (email.strip(),),
+                        (email_h, email.strip()),
                     )
                     row = cur.fetchone()
                     if row:
@@ -151,9 +194,10 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if isinstance(rows, list) and rows:
                     return _decode_user_row(rows[0])
             if email:
+                email_h = hash_email(email)
                 rows = _rest_request(
                     "GET",
-                    f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&email=ilike.{quote(email.strip(), safe='')}&limit=1",
+                    f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&or=(email_hash.eq.{quote(email_h, safe='')},email.ilike.{quote(email.strip(), safe='')})&limit=1",
                 )
                 if isinstance(rows, list) and rows:
                     return _decode_user_row(rows[0])
@@ -176,7 +220,8 @@ def check_user_exists(email: str = "", user_id: str = "") -> Optional[bool]:
                         if cur.fetchone():
                             return True
                     if clean_email:
-                        cur.execute("SELECT 1 FROM public.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;", (clean_email,))
+                        email_h = hash_email(clean_email)
+                        cur.execute("SELECT 1 FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s) LIMIT 1;", (email_h, clean_email))
                         if cur.fetchone():
                             return True
                     return False
@@ -189,7 +234,8 @@ def check_user_exists(email: str = "", user_id: str = "") -> Optional[bool]:
                 if isinstance(rows, list):
                     return len(rows) > 0
             if clean_email:
-                rows = _rest_request("GET", f"users?select=id&email=ilike.{quote(clean_email, safe='')}&limit=1")
+                email_h = hash_email(clean_email)
+                rows = _rest_request("GET", f"users?select=id&or=(email_hash.eq.{quote(email_h, safe='')},email.ilike.{quote(clean_email, safe='')})&limit=1")
                 if isinstance(rows, list):
                     return len(rows) > 0
         except Exception as exc:
@@ -218,18 +264,20 @@ def get_user_account_epoch(email: str = "", user_id: str = "") -> dict:
                         out["user_id"] = str(r[0])
                         out["created_at_ms"] = int(r[1] or 0)
                 elif clean_email:
+                    email_h = hash_email(clean_email)
                     cur.execute(
-                        "SELECT id::text, FLOOR(EXTRACT(EPOCH FROM created_at) * 1000)::bigint FROM public.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
-                        (clean_email,),
+                        "SELECT id::text, FLOOR(EXTRACT(EPOCH FROM created_at) * 1000)::bigint FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s) LIMIT 1;",
+                        (email_h, clean_email),
                     )
                     r = cur.fetchone()
                     if r:
                         out["user_id"] = str(r[0])
                         out["created_at_ms"] = int(r[1] or 0)
                 if clean_email:
+                    email_h = hash_email(clean_email)
                     cur.execute(
-                        "SELECT COALESCE(FLOOR(EXTRACT(EPOCH FROM MAX(deleted_at)) * 1000)::bigint, 0) FROM public.deleted_users WHERE LOWER(email) = LOWER(%s);",
-                        (clean_email,),
+                        "SELECT COALESCE(FLOOR(EXTRACT(EPOCH FROM MAX(deleted_at)) * 1000)::bigint, 0) FROM public.deleted_users WHERE email_hash = %s OR LOWER(email) = LOWER(%s);",
+                        (email_h, clean_email),
                     )
                     dr = cur.fetchone()
                     if dr:
@@ -250,7 +298,10 @@ def mark_terms_accepted(
     if not is_db_configured() or (not user_id and not email):
         return False
     clean_email = email.strip().lower()
+    email_h = hash_email(clean_email)
     clean_name = (name or clean_email.split("@")[0] or "Student").strip()[:80]
+    enc_email = encrypt_text(clean_email, max_len=320)
+    enc_name = encrypt_text(clean_name, max_len=80)
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -259,16 +310,30 @@ def mark_terms_accepted(
                 _ensure_two_table_schema(cur)
                 if clean_email:
                     cur.execute(
-                        """
-                        INSERT INTO public.users (name, email, google_login, year, terms_accepted, terms_accepted_at)
-                        VALUES (%s, %s, %s, %s, TRUE, NOW())
-                        ON CONFLICT (email) DO UPDATE
-                          SET terms_accepted = TRUE,
-                              terms_accepted_at = COALESCE(public.users.terms_accepted_at, NOW()),
-                              updated_at = NOW();
-                        """,
-                        (clean_name, clean_email, bool(google_login), max(1, min(4, int(year or 1)))),
+                        "SELECT id::text FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s) LIMIT 1;",
+                        (email_h, clean_email),
                     )
+                    found = cur.fetchone()
+                    if found:
+                        cur.execute(
+                            """
+                            UPDATE public.users
+                            SET terms_accepted = TRUE,
+                                terms_accepted_at = COALESCE(terms_accepted_at, NOW()),
+                                email_hash = %s,
+                                updated_at = NOW()
+                            WHERE id = %s::uuid;
+                            """,
+                            (email_h, found[0]),
+                        )
+                    else:
+                        cur.execute(
+                            """
+                            INSERT INTO public.users (name, email, email_hash, google_login, year, terms_accepted, terms_accepted_at)
+                            VALUES (%s, %s, %s, %s, %s, TRUE, NOW());
+                            """,
+                            (enc_name, enc_email, email_h, bool(google_login), max(1, min(4, int(year or 1)))),
+                        )
                 else:
                     cur.execute(
                         """
@@ -291,7 +356,7 @@ def mark_terms_accepted(
             if clean_email:
                 existing = _rest_request(
                     "GET",
-                    f"users?select=id,terms_accepted_at&email=ilike.{quote(clean_email, safe='')}&limit=1",
+                    f"users?select=id,terms_accepted_at&or=(email_hash.eq.{quote(email_h, safe='')},email.ilike.{quote(clean_email, safe='')})&limit=1",
                 )
                 if isinstance(existing, list) and existing:
                     row = existing[0]
@@ -301,6 +366,7 @@ def mark_terms_accepted(
                         {
                             "terms_accepted": True,
                             "terms_accepted_at": row.get("terms_accepted_at") or now_iso,
+                            "email_hash": email_h,
                             "updated_at": now_iso,
                         },
                     )
@@ -309,8 +375,9 @@ def mark_terms_accepted(
                         "POST",
                         "users",
                         {
-                            "name": clean_name,
-                            "email": clean_email,
+                            "name": enc_name,
+                            "email": enc_email,
+                            "email_hash": email_h,
                             "google_login": bool(google_login),
                             "year": max(1, min(4, int(year or 1))),
                             "terms_accepted": True,
@@ -348,13 +415,15 @@ def update_user_profile(
     if not is_db_configured() or (not user_id and not email):
         return None
     clean_email = (email or "").strip().lower()
+    email_h = hash_email(clean_email) if clean_email else ""
     clean_name = (name or "").strip()[:80]
+    enc_name = encrypt_text(clean_name, max_len=80) if clean_name else ""
     clean_year = max(1, min(4, int(year))) if year in (1, 2, 3, 4, "1", "2", "3", "4") else None
     clean_phone = (phone or "").strip()[:20]
     enc_phone = encrypt_phone(clean_phone)
-    clean_college = (college_name or "").strip()[:120]
-    clean_course = (course or "").strip()[:80]
-    clean_branch = (branch or "").strip()[:80]
+    enc_college = encrypt_text(college_name, max_len=120)
+    enc_course = encrypt_text(course, max_len=80)
+    enc_branch = encrypt_text(branch, max_len=80)
     try:
         with get_db_conn() as conn:
             if conn is None:
@@ -371,11 +440,12 @@ def update_user_profile(
                             college_name = %s,
                             course = %s,
                             branch = %s,
+                            email_hash = COALESCE(NULLIF(email_hash, ''), %s),
                             updated_at = NOW()
-                        WHERE LOWER(email) = LOWER(%s)
+                        WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
                         RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted;
                         """,
-                        (clean_name, clean_year, enc_phone, clean_college, clean_course, clean_branch, clean_email),
+                        (enc_name, clean_year, enc_phone, enc_college, enc_course, enc_branch, email_h, email_h, clean_email),
                     )
                 else:
                     cur.execute(
@@ -391,7 +461,7 @@ def update_user_profile(
                         WHERE id = %s::uuid
                         RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted;
                         """,
-                        (clean_name, clean_year, enc_phone, clean_college, clean_course, clean_branch, user_id),
+                        (enc_name, clean_year, enc_phone, enc_college, enc_course, enc_branch, user_id),
                     )
                 row = cur.fetchone()
                 if row:
@@ -406,14 +476,16 @@ def update_user_profile(
             patch_data = {
                 "year": clean_year,
                 "phone": enc_phone,
-                "college_name": clean_college,
-                "course": clean_course,
-                "branch": clean_branch,
+                "college_name": enc_college,
+                "course": enc_course,
+                "branch": enc_branch,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
-            if clean_name:
-                patch_data["name"] = clean_name
-            filter_q = f"email=ilike.{quote(clean_email, safe='')}" if clean_email else f"id=eq.{quote(str(user_id), safe='')}"
+            if enc_name:
+                patch_data["name"] = enc_name
+            if email_h:
+                patch_data["email_hash"] = email_h
+            filter_q = f"or=(email_hash.eq.{quote(email_h, safe='')},email.ilike.{quote(clean_email, safe='')})" if clean_email else f"id=eq.{quote(str(user_id), safe='')}"
             rows = _rest_request(
                 "PATCH",
                 f"users?{filter_q}&select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted",
@@ -564,20 +636,23 @@ def archive_deleted_user(
                 return False
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 _ensure_two_table_schema(cur)
+                email_h = hash_email(clean_email)
                 cur.execute(
-                    "SELECT * FROM public.users WHERE LOWER(email) = LOWER(%s) LIMIT 1;",
-                    (clean_email,),
+                    "SELECT * FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s) LIMIT 1;",
+                    (email_h, clean_email),
                 )
                 row = cur.fetchone()
                 if row:
                     user_id = str(row["id"])
-                    name = name or row.get("name", "")
+                    decoded_row = _decode_user_row(row) or {}
+                    name = name or decoded_row.get("name", "")
                     year = int(row.get("year") or year)
                     google_login = bool(row.get("google_login", google_login))
                     full_snapshot["user_row"] = {
                         k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v
-                        for k, v in dict(row).items()
+                        for k, v in dict(decoded_row).items()
                     }
+                full_snapshot.update({"archived_name": name, "archived_email": clean_email, "archived_reason": reason})
 
                 encrypted_snap = encrypt_payload(full_snapshot)
                 cur.execute("DELETE FROM public.deleted_users WHERE purge_at <= NOW();")
@@ -589,22 +664,20 @@ def archive_deleted_user(
                 cur.execute(
                     """
                     INSERT INTO public.deleted_users
-                        (original_user_id, name, email, google_login, year, reason, encrypted_snapshot, purge_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, NOW() + INTERVAL '30 days');
+                        (original_user_id, name, email, email_hash, google_login, year, reason, encrypted_snapshot, purge_at)
+                    VALUES (%s, '', '', %s, %s, %s, '', %s, NOW() + INTERVAL '30 days');
                     """,
                     (
                         str(user_id or ""),
-                        name,
-                        clean_email,
+                        email_h,
                         bool(google_login),
                         int(year or 1),
-                        reason,
                         encrypted_snap,
                     ),
                 )
                 cur.execute(
-                    "DELETE FROM public.users WHERE LOWER(email) = LOWER(%s);",
-                    (clean_email,),
+                    "DELETE FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s);",
+                    (email_h, clean_email),
                 )
         _PREFS_CACHE.pop(str(user_id), None)
         return True

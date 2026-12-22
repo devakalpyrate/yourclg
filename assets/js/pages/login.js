@@ -431,9 +431,11 @@
   function saveSession(data, fallbackToken) {
     store("btechx_guest", null);
     store("btechx_onboarded", "1");
+    const cap = window.Capacitor && window.Capacitor.Plugins;
+    const isNativeCap = Boolean(cap && cap.Browser && cap.App);
     store(
       "btechx_access_token",
-      data.access_token || fallbackToken || "",
+      isNativeCap ? data.access_token || fallbackToken || "cookie" : "cookie",
     );
     store("btechx_user", JSON.stringify(data.user || {}));
     if (data.user && data.user.year)
