@@ -424,6 +424,19 @@
       }
 
       @media (max-width: 1024px) {
+        .vv-stage,
+        .vv-sidebar {
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .vv-stage::-webkit-scrollbar,
+        .vv-sidebar::-webkit-scrollbar,
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
         .vv-stage {
           position: fixed;
           top: 46px;
@@ -436,6 +449,7 @@
           padding: 0 0 24px;
           overflow-x: hidden;
           overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
         }
         .vv-layout {
           display: flex;
