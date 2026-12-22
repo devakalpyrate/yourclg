@@ -825,8 +825,10 @@
       }
 
       .xchat-msg.assistant {
+        flex-direction: column;
         justify-content: flex-start;
         align-items: flex-start;
+        gap: 6px;
       }
 
       .xchat-avatar {
@@ -857,7 +859,7 @@
       }
 
       .xchat-msg.assistant .xchat-bubble {
-        flex: 1;
+        width: 100%;
         min-width: 0;
         color: rgba(255, 255, 255, 0.93);
         font-size: 0.95rem;
@@ -1203,20 +1205,70 @@
       }
 
       .xchat-composer {
+        position: relative;
         max-width: 780px;
         margin: 0 auto;
         background: #121318;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 26px;
         padding: 8px 10px 8px 18px;
         display: flex;
         align-items: flex-end;
         gap: 10px;
-        transition: border-color 0.15s ease;
+        transition: border-color 0.25s ease, opacity 0.25s ease;
       }
 
-      .xchat-composer:focus-within {
-        border-color: rgba(255, 255, 255, 0.38);
+      .xchat-composer:focus-within:not(.is-locked) {
+        border-color: rgba(255, 255, 255, 0.42);
+      }
+
+      .xchat-composer.is-busy {
+        border-color: rgba(255, 255, 255, 0.14);
+      }
+
+      .xchat-pill-trace {
+        position: absolute;
+        top: -1px;
+        left: -1px;
+        display: block;
+        pointer-events: none;
+        overflow: visible;
+        opacity: 0;
+        z-index: 2;
+      }
+
+      .xchat-composer.is-tracing .xchat-pill-trace {
+        opacity: 1;
+      }
+
+      .xchat-trace-beam,
+      .xchat-trace-head {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0;
+      }
+
+      .xchat-trace-beam {
+        stroke: rgba(255, 255, 255, 0.62);
+        stroke-width: 1.5;
+        stroke-dasharray: var(--beam-len, 220px) var(--gap-len, 2000px);
+        stroke-dashoffset: var(--beam-len, 220px);
+      }
+
+      .xchat-trace-head {
+        stroke: #ffffff;
+        stroke-width: 2;
+        stroke-dasharray: var(--head-len, 64px) var(--gap-len, 2000px);
+        stroke-dashoffset: var(--head-len, 64px);
+      }
+
+      .xchat-composer.is-tracing .xchat-trace-beam {
+        animation: xchat-border-trace-beam 2.35s cubic-bezier(0.35, 0, 0.25, 1) 1 forwards;
+      }
+
+      .xchat-composer.is-tracing .xchat-trace-head {
+        animation: xchat-border-trace-head 2.35s cubic-bezier(0.35, 0, 0.25, 1) 1 forwards;
       }
 
       .xchat-input {
@@ -1242,44 +1294,306 @@
       }
 
       .xchat-send-btn {
-        width: 38px;
-        height: 38px;
+        position: relative;
+        width: 40px;
+        height: 40px;
+        padding: 0;
         border-radius: 50%;
         border: none;
         background: #ffffff;
         color: #000000;
         font-size: 0.88rem;
         cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
-        transition: opacity 0.15s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, box-shadow 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.2s ease,
+                    box-shadow 0.18s ease;
         will-change: transform;
       }
 
-      .xchat-send-btn:hover:not(:disabled) {
+      .xchat-composer:not(.is-locked) .xchat-send-btn:hover:not(:disabled) {
         transform: scale(1.06);
         box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
       }
 
-      .xchat-send-btn:active:not(:disabled) {
-        transform: scale(0.88);
+      .xchat-composer:not(.is-locked) .xchat-send-btn:active:not(:disabled) {
+        transform: scale(0.92);
       }
 
-      .xchat-send-btn.is-clicked {
-        animation: btxSendPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      .xchat-composer.is-locked .xchat-send-btn,
+      .xchat-composer.is-locked .xchat-send-btn:disabled {
+        pointer-events: none;
+        cursor: default;
+        transform: none;
+        opacity: 1;
       }
 
-      @keyframes btxSendPop {
-        0% { transform: scale(1); }
-        40% { transform: scale(0.82); }
-        100% { transform: scale(1); }
-      }
-
-      .xchat-send-btn:disabled {
+      .xchat-composer:not(.is-locked) .xchat-send-btn:disabled {
         opacity: 0.35;
         cursor: not-allowed;
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-send-btn,
+      .xchat-composer[data-state="youtube"] .xchat-send-btn {
+        background: #1b1d26;
+        color: #ffffff;
+      }
+
+      .xchat-send-ripple {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.85);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .xchat-composer[data-state="sending"] .xchat-send-ripple {
+        animation: xchat-launch-ripple 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-send-ripple {
+        border-color: rgba(255, 255, 255, 0.25);
+        animation: xchat-aura-pulse 2.2s ease-in-out infinite;
+      }
+
+      .xchat-composer[data-state="youtube"] .xchat-send-ripple {
+        border-color: rgba(255, 0, 51, 0.42);
+        animation: xchat-aura-pulse 1.8s ease-in-out infinite;
+      }
+
+      .xchat-orbit-ring {
+        position: absolute;
+        inset: -3px;
+        width: 46px;
+        height: 46px;
+        pointer-events: none;
+        opacity: 0;
+        transform: scale(0.92);
+        overflow: visible;
+        transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-orbit-ring,
+      .xchat-composer[data-state="youtube"] .xchat-orbit-ring {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      .xchat-ring-track {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.12);
+        stroke-width: 1.6;
+      }
+
+      .xchat-ring-arc {
+        fill: none;
+        stroke: #ffffff;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        transform-box: view-box;
+        transform-origin: 50% 50%;
+        stroke-dasharray: 38 104;
+        transition: stroke 0.35s ease, stroke-dasharray 0.4s ease;
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-ring-arc {
+        animation: xchat-spin-cw 1.35s linear infinite;
+      }
+
+      .xchat-composer[data-state="youtube"] .xchat-ring-arc {
+        stroke: #ff0033;
+        stroke-dasharray: 46 96;
+        animation: xchat-spin-cw 1.45s linear infinite;
+      }
+
+      .xchat-yt-orbit-dot {
+        transform-box: view-box;
+        transform-origin: 50% 50%;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+
+      .xchat-composer[data-state="youtube"] .xchat-yt-orbit-dot {
+        opacity: 1;
+        animation: xchat-spin-cw 1.45s linear infinite;
+      }
+
+      .xchat-icon-wrap {
+        position: relative;
+        width: 24px;
+        height: 24px;
+        overflow: hidden;
+        border-radius: 50%;
+      }
+
+      .xchat-btn-layer {
+        position: absolute;
+        inset: 0;
+        width: 24px;
+        height: 24px;
+        opacity: 0;
+        transform: scale(0.7);
+        transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+
+      .xchat-layer-arrow {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .xchat-composer:not(.is-locked) .xchat-send-btn:hover .xchat-layer-arrow {
+        transform: translateY(-1.5px) scale(1.02);
+      }
+
+      .xchat-composer[data-state="sending"] .xchat-layer-arrow {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.85);
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-layer-arrow,
+      .xchat-composer[data-state="youtube"] .xchat-layer-arrow {
+        opacity: 0;
+        transform: scale(0.6);
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-layer-dots {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      .xchat-think-dot {
+        fill: #ffffff;
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+
+      .xchat-composer[data-state="thinking"] .xchat-think-dot {
+        animation: xchat-dot-wave 1.15s ease-in-out infinite;
+      }
+      .xchat-composer[data-state="thinking"] .xchat-think-dot:nth-child(2) { animation-delay: 0.16s; }
+      .xchat-composer[data-state="thinking"] .xchat-think-dot:nth-child(3) { animation-delay: 0.32s; }
+
+      .xchat-composer[data-state="youtube"] .xchat-layer-youtube {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      .xchat-yt-badge {
+        transform-box: view-box;
+        transform-origin: 50% 50%;
+      }
+
+      .xchat-composer[data-state="youtube"] .xchat-yt-badge {
+        animation: xchat-yt-pop 1.5s ease-in-out infinite;
+      }
+
+      .xchat-yt-play {
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+
+      .xchat-composer[data-state="youtube"] .xchat-yt-play {
+        animation: xchat-yt-play-pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes xchat-border-trace-beam {
+        0%   { stroke-dashoffset: var(--beam-len, 220px); opacity: 0; }
+        6%   { opacity: 1; }
+        92%  { opacity: 1; }
+        100% { stroke-dashoffset: var(--beam-end, -1628px); opacity: 0; }
+      }
+
+      @keyframes xchat-border-trace-head {
+        0%   { stroke-dashoffset: var(--head-len, 64px); opacity: 0; }
+        6%   { opacity: 1; }
+        92%  { opacity: 1; }
+        100% { stroke-dashoffset: var(--head-end, -1784px); opacity: 0; }
+      }
+
+      .xchat-msg-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+        margin-top: 2px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease;
+      }
+
+      .xchat-msg.assistant:hover .xchat-msg-actions,
+      .xchat-msg.assistant:focus-within .xchat-msg-actions,
+      .xchat-msg-actions.has-copied {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .xchat-copy-msg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        background: transparent;
+        border: 1px solid transparent;
+        color: #9ca3af;
+        border-radius: 8px;
+        padding: 0;
+        font-family: inherit;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+      }
+
+      .xchat-copy-msg-btn:hover {
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .xchat-copy-msg-btn:active {
+        transform: scale(0.92);
+      }
+
+      .xchat-copy-msg-btn.is-copied {
+        color: #4ade80;
+        border-color: rgba(74, 222, 128, 0.35);
+        background: rgba(74, 222, 128, 0.1);
+      }
+
+      @keyframes xchat-spin-cw {
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes xchat-launch-ripple {
+        0%   { transform: scale(1); opacity: 0.85; }
+        100% { transform: scale(1.75); opacity: 0; }
+      }
+
+      @keyframes xchat-aura-pulse {
+        0%, 100% { transform: scale(1.06); opacity: 0.16; }
+        50%      { transform: scale(1.24); opacity: 0.45; }
+      }
+
+      @keyframes xchat-dot-wave {
+        0%, 100% { transform: translateY(2.2px) scale(0.84); opacity: 0.45; }
+        50%      { transform: translateY(-2.6px) scale(1.12); opacity: 1; }
+      }
+
+      @keyframes xchat-yt-pop {
+        0%, 100% { transform: scale(0.95); }
+        50%      { transform: scale(1.05); }
+      }
+
+      @keyframes xchat-yt-play-pulse {
+        0%, 100% { transform: scale(0.92); opacity: 0.9; }
+        50%      { transform: scale(1.08); opacity: 1; }
       }
 
       .xchat-retry-wrap {
@@ -1768,7 +2082,11 @@
           </div>
 
           <div class="xchat-composer-wrap">
-            <form class="xchat-composer" id="xchatForm">
+            <form class="xchat-composer" id="xchatForm" data-state="idle">
+              <svg class="xchat-pill-trace" id="xchatPillTrace" aria-hidden="true">
+                <path class="xchat-trace-beam" id="xchatTraceBeam"></path>
+                <path class="xchat-trace-head" id="xchatTraceHead"></path>
+              </svg>
               <textarea
                 id="xchatInput"
                 class="xchat-input"
@@ -1781,7 +2099,33 @@
                 maxlength="4000"
               ></textarea>
               <button type="submit" class="xchat-send-btn" id="xchatSendBtn" title="Send">
-                <i class="fas fa-arrow-up"></i>
+                <span class="xchat-send-ripple" aria-hidden="true"></span>
+                <svg class="xchat-orbit-ring" viewBox="0 0 50 50" aria-hidden="true">
+                  <circle class="xchat-ring-track" cx="25" cy="25" r="22.6"></circle>
+                  <circle class="xchat-ring-arc" cx="25" cy="25" r="22.6"></circle>
+                  <g class="xchat-yt-orbit-dot">
+                    <circle cx="25" cy="2.4" r="2.2" fill="#ffffff"></circle>
+                    <circle cx="25" cy="2.4" r="1.2" fill="#ff0033"></circle>
+                  </g>
+                </svg>
+                <span class="xchat-icon-wrap" aria-hidden="true">
+                  <svg class="xchat-btn-layer xchat-layer-arrow" viewBox="0 0 26 26">
+                    <path d="M13 19V7M13 7L8.2 11.8M13 7L17.8 11.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <svg class="xchat-btn-layer xchat-layer-dots" viewBox="0 0 26 26">
+                    <circle class="xchat-think-dot" cx="6.2" cy="13" r="2.25" />
+                    <circle class="xchat-think-dot" cx="13" cy="13" r="2.25" />
+                    <circle class="xchat-think-dot" cx="19.8" cy="13" r="2.25" />
+                  </svg>
+                  <svg class="xchat-btn-layer xchat-layer-youtube" viewBox="0 0 26 26">
+                    <g class="xchat-yt-badge">
+                      <g transform="translate(13 13) scale(0.82) translate(-12 -12)">
+                        <path fill="#ff0033" d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2C0 8.09 0 12 0 12s0 3.91.5 5.8a3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14C24 15.91 24 12 24 12s0-3.91-.5-5.8z" />
+                        <path class="xchat-yt-play" fill="#ffffff" d="M9.6 15.6V8.4L15.8 12l-6.2 3.6z" />
+                      </g>
+                    </g>
+                  </svg>
+                </span>
               </button>
             </form>
           </div>
@@ -1829,6 +2173,94 @@
         const formEl = document.getElementById("xchatForm");
         const inputEl = document.getElementById("xchatInput");
         const sendBtn = document.getElementById("xchatSendBtn");
+        const pillTraceEl = document.getElementById("xchatPillTrace");
+        const traceBeamEl = document.getElementById("xchatTraceBeam");
+        const traceHeadEl = document.getElementById("xchatTraceHead");
+
+        let composerAnimState = "idle";
+        let borderTracedOnce = false;
+        let sendTransitionTimer = 0;
+
+        function syncPillTrace() {
+          if (!formEl || !pillTraceEl || !traceBeamEl || !traceHeadEl) return;
+          const rect = formEl.getBoundingClientRect();
+          const w = rect.width;
+          const h = rect.height;
+          if (w < 10 || h < 10) return;
+          const inset = 0.5;
+          const top = inset;
+          const bot = h - inset;
+          const r = Math.min(26, (h - inset * 2) / 2);
+          const cyL = top + r;
+          const cyB = bot - r;
+          const cxL = inset + r;
+          const cxR = w - inset - r;
+          const d = [
+            `M ${(cxR + r).toFixed(2)} ${cyL.toFixed(2)}`,
+            `A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 0 ${cxR.toFixed(2)} ${top.toFixed(2)}`,
+            `L ${cxL.toFixed(2)} ${top.toFixed(2)}`,
+            `A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 0 ${inset.toFixed(2)} ${cyL.toFixed(2)}`,
+            `L ${inset.toFixed(2)} ${cyB.toFixed(2)}`,
+            `A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 0 ${cxL.toFixed(2)} ${bot.toFixed(2)}`,
+            `L ${cxR.toFixed(2)} ${bot.toFixed(2)}`,
+            `A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 0 ${(cxR + r).toFixed(2)} ${cyB.toFixed(2)}`,
+            `Z`,
+          ].join(" ");
+          pillTraceEl.setAttribute("width", w.toFixed(2));
+          pillTraceEl.setAttribute("height", h.toFixed(2));
+          pillTraceEl.setAttribute("viewBox", `0 0 ${w.toFixed(2)} ${h.toFixed(2)}`);
+          traceBeamEl.setAttribute("d", d);
+          traceHeadEl.setAttribute("d", d);
+          const pLen = traceBeamEl.getTotalLength() || (2 * (w + h));
+          const beamLen = Math.min(pLen * 0.28, 340);
+          const headLen = Math.min(pLen * 0.075, 84);
+          const gapLen = pLen + beamLen + 20;
+          formEl.style.setProperty("--beam-len", `${beamLen.toFixed(2)}px`);
+          formEl.style.setProperty("--head-len", `${headLen.toFixed(2)}px`);
+          formEl.style.setProperty("--gap-len", `${gapLen.toFixed(2)}px`);
+          formEl.style.setProperty("--beam-end", `${(-pLen).toFixed(2)}px`);
+          formEl.style.setProperty("--head-end", `${(-pLen - (beamLen - headLen)).toFixed(2)}px`);
+        }
+
+        function triggerBorderTraceOnce() {
+          if (!formEl || !pillTraceEl) return;
+          syncPillTrace();
+          formEl.classList.remove("is-tracing");
+          void pillTraceEl.getBoundingClientRect();
+          formEl.classList.add("is-tracing");
+        }
+
+        if (traceBeamEl) {
+          traceBeamEl.addEventListener("animationend", (e) => {
+            if (e.animationName === "xchat-border-trace-beam" && formEl) {
+              formEl.classList.remove("is-tracing");
+            }
+          });
+        }
+        if (typeof ResizeObserver === "function" && formEl) {
+          new ResizeObserver(syncPillTrace).observe(formEl);
+        }
+        window.addEventListener("resize", syncPillTrace);
+
+        function stageToAnimState(stageLabel) {
+          return /youtube/i.test(String(stageLabel || "")) ? "youtube" : "thinking";
+        }
+
+        function setComposerAnimState(state) {
+          if (!formEl) return;
+          composerAnimState = state;
+          formEl.dataset.state = state;
+          const activeBusy = state === "thinking" || state === "youtube";
+          const locked = state !== "idle";
+          formEl.classList.toggle("is-busy", activeBusy);
+          formEl.classList.toggle("is-locked", locked);
+          if (state === "idle") {
+            clearTimeout(sendTransitionTimer);
+          } else if (!borderTracedOnce) {
+            borderTracedOnce = true;
+            triggerBorderTraceOnce();
+          }
+        }
         const quotaEl = document.getElementById("xchatQuota");
         const quotaResetEl = document.getElementById("xchatQuotaReset");
         const chatRingEl = document.getElementById("xchatChatRing");
@@ -3023,7 +3455,11 @@
 
         function setThinkingState(bubble, label) {
           if (!bubble) return;
-          bubble.innerHTML = `<span class="xchat-liquid-text">${escapeHtml(label || "Thinking & searching from the notes...")}</span>`;
+          const text = label || "Thinking & searching from the notes...";
+          bubble.innerHTML = `<span class="xchat-liquid-text">${escapeHtml(text)}</span>`;
+          if (busy || _jobPollingActive) {
+            setComposerAnimState(stageToAnimState(text));
+          }
         }
 
         function streamReplyIntoBubble(bubble, fullText) {
@@ -3143,6 +3579,53 @@
           });
         }
 
+        function attachAssistantCopyButton(bubble, rawText) {
+          if (!bubble || !bubble.parentElement) return;
+          const wrap = bubble.parentElement;
+          wrap.querySelectorAll(".xchat-msg-actions").forEach((n) => n.remove());
+          const copyContent = String(rawText || bubble.innerText || "").trim();
+          if (!copyContent) return;
+          const actions = document.createElement("div");
+          actions.className = "xchat-msg-actions";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "xchat-copy-msg-btn";
+          btn.setAttribute("aria-label", "Copy response");
+          btn.setAttribute("title", "Copy");
+          btn.innerHTML = '<i class="far fa-copy" aria-hidden="true"></i>';
+          let resetTimer = 0;
+          btn.addEventListener("click", () => {
+            const onDone = () => {
+              btn.classList.add("is-copied");
+              actions.classList.add("has-copied");
+              btn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
+              clearTimeout(resetTimer);
+              resetTimer = setTimeout(() => {
+                btn.classList.remove("is-copied");
+                actions.classList.remove("has-copied");
+                btn.innerHTML = '<i class="far fa-copy" aria-hidden="true"></i>';
+              }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(copyContent).then(onDone).catch(() => {});
+            } else {
+              try {
+                const ta = document.createElement("textarea");
+                ta.value = copyContent;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+                onDone();
+              } catch (e) {}
+            }
+          });
+          actions.appendChild(btn);
+          wrap.appendChild(actions);
+        }
+
         function appendBubble(role, text) {
           if (emptyEl) emptyEl.style.display = "none";
           if (mainEl) mainEl.classList.remove("is-empty");
@@ -3165,6 +3648,9 @@
 
           wrap.appendChild(bubble);
           messagesEl.appendChild(wrap);
+          if (role === "assistant" && safeText.trim()) {
+            attachAssistantCopyButton(bubble, safeText);
+          }
           scrollEl.scrollTop = scrollEl.scrollHeight;
           return bubble;
         }
@@ -3441,6 +3927,7 @@
           let bubble = existingBubble;
           if (!bubble || !bubble.isConnected) bubble = appendBubble("assistant", "");
           await streamReplyIntoBubble(bubble, reply);
+          attachAssistantCopyButton(bubble, reply);
           if (Array.isArray(jData.videos) && jData.videos.length) {
             renderVideosAboveBubble(bubble, jData.videos);
           } else {
@@ -3531,6 +4018,7 @@
             }
           } finally {
             _jobPollingActive = false;
+            if (!busy) setComposerAnimState("idle");
           }
         }
 
@@ -3592,10 +4080,14 @@
           if (!clean || busy || quotaExhausted) return;
 
           busy = true;
-          sendBtn.classList.remove("is-clicked");
-          void sendBtn.offsetWidth;
-          sendBtn.classList.add("is-clicked");
-          setTimeout(() => { sendBtn.disabled = true; }, 120);
+          sendBtn.disabled = true;
+          setComposerAnimState("sending");
+          clearTimeout(sendTransitionTimer);
+          sendTransitionTimer = setTimeout(() => {
+            if (busy && composerAnimState === "sending") {
+              setComposerAnimState("thinking");
+            }
+          }, 260);
           inputEl.value = "";
           inputEl.style.height = "auto";
 
@@ -3679,6 +4171,7 @@
             showRetryableError(thinkingBubble, "Network error. Please try again.", clean);
           } finally {
             busy = false;
+            setComposerAnimState("idle");
             sendBtn.disabled = quotaExhausted;
             scrollEl.scrollTop = scrollEl.scrollHeight;
             inputEl.focus();

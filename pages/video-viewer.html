@@ -287,11 +287,76 @@
       }
 
       .vv-rec-info {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
+        min-height: 62px;
+      }
+
+      .vv-rec-info-real {
         display: flex;
         flex-direction: column;
         gap: 4px;
         min-width: 0;
+        opacity: 0;
+        transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
       }
+
+      .vv-rec-info-real.is-loaded {
+        opacity: 1;
+      }
+
+      .vv-rec-text-skeleton {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 7px;
+        pointer-events: none;
+        opacity: 1;
+        transition: opacity 0.55s ease;
+      }
+
+      .vv-rec-text-skeleton.is-hidden {
+        opacity: 0;
+      }
+
+      .vv-rec-skel-line {
+        position: relative;
+        height: 11px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .vv-rec-skel-line::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.08) 45%,
+          rgba(255, 255, 255, 0.18) 50%,
+          rgba(255, 255, 255, 0.08) 55%,
+          transparent 100%
+        );
+        animation: vvShimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform;
+      }
+
+      .vv-rec-text-skeleton.is-hidden .vv-rec-skel-line::after {
+        animation: none;
+      }
+
+      .vv-rec-skel-line.w-95 { width: 95%; }
+      .vv-rec-skel-line.w-70 { width: 70%; }
+      .vv-rec-skel-line.w-45 { width: 45%; height: 9px; margin-top: 2px; }
 
       .vv-rec-meta {
         display: flex;
@@ -361,7 +426,7 @@
         object-fit: cover;
         display: block;
         opacity: 0;
-        transition: opacity 0.4s ease;
+        transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .vv-rec-thumb img.is-loaded {
@@ -379,7 +444,7 @@
         );
         background-size: 10px 10px;
         overflow: hidden;
-        transition: opacity 0.35s ease;
+        transition: opacity 0.55s ease;
       }
 
       .vv-rec-skeleton::after {
@@ -958,7 +1023,32 @@
           </div>
         </section>
 
-        <aside class="vv-sidebar" id="videoRecommendations"></aside>
+        <aside class="vv-sidebar" id="videoRecommendations">
+          <div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">
+            <div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>
+            <div class="vv-rec-info"><div class="vv-rec-text-skeleton"><span class="vv-rec-skel-line w-95"></span><span class="vv-rec-skel-line w-70"></span><span class="vv-rec-skel-line w-45"></span></div></div>
+          </div>
+          <div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">
+            <div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>
+            <div class="vv-rec-info"><div class="vv-rec-text-skeleton"><span class="vv-rec-skel-line w-95"></span><span class="vv-rec-skel-line w-70"></span><span class="vv-rec-skel-line w-45"></span></div></div>
+          </div>
+          <div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">
+            <div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>
+            <div class="vv-rec-info"><div class="vv-rec-text-skeleton"><span class="vv-rec-skel-line w-95"></span><span class="vv-rec-skel-line w-70"></span><span class="vv-rec-skel-line w-45"></span></div></div>
+          </div>
+          <div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">
+            <div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>
+            <div class="vv-rec-info"><div class="vv-rec-text-skeleton"><span class="vv-rec-skel-line w-95"></span><span class="vv-rec-skel-line w-70"></span><span class="vv-rec-skel-line w-45"></span></div></div>
+          </div>
+          <div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">
+            <div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>
+            <div class="vv-rec-info"><div class="vv-rec-text-skeleton"><span class="vv-rec-skel-line w-95"></span><span class="vv-rec-skel-line w-70"></span><span class="vv-rec-skel-line w-45"></span></div></div>
+          </div>
+          <div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">
+            <div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>
+            <div class="vv-rec-info"><div class="vv-rec-text-skeleton"><span class="vv-rec-skel-line w-95"></span><span class="vv-rec-skel-line w-70"></span><span class="vv-rec-skel-line w-45"></span></div></div>
+          </div>
+        </aside>
       </div>
     </main>
 
@@ -1123,51 +1213,86 @@
             return true;
           });
 
-          if (otherVideos.length > 0) {
-            recEl.innerHTML = otherVideos
-              .map(({ item, idx }) => {
-                const key = btechxHexId(item.id || idx);
-                const recTitle = item.videoTitle || item.title;
-                const thumb = item.thumbnail
-                  ? `<div class="vv-rec-skeleton" aria-hidden="true"></div><img src="${escHtml(item.thumbnail)}" alt="${escHtml(recTitle)}" />`
-                  : "";
-                return `
-                  <a href="video-viewer.html?v=${key}" class="vv-rec-card">
-                    <div class="vv-rec-thumb">${thumb}</div>
-                    <div class="vv-rec-info">
-                      <h2 class="vv-rec-title">${escHtml(recTitle)}</h2>
-                      <div class="vv-rec-meta">
-                        <span class="vv-rec-channel">BTechX</span>
-                      </div>
-                    </div>
-                  </a>
-                `;
-              })
-              .join("");
+          function buildSkeletonCardHtml() {
+            return (
+              `<div class="vv-rec-card vv-rec-skel-card" aria-hidden="true">` +
+              `<div class="vv-rec-thumb"><div class="vv-rec-skeleton"></div></div>` +
+              `<div class="vv-rec-info"><div class="vv-rec-text-skeleton">` +
+              `<span class="vv-rec-skel-line w-95"></span>` +
+              `<span class="vv-rec-skel-line w-70"></span>` +
+              `<span class="vv-rec-skel-line w-45"></span>` +
+              `</div></div></div>`
+            );
+          }
 
-            const recRenderedAt = Date.now();
-            recEl.querySelectorAll(".vv-rec-thumb").forEach((box) => {
-              const img = box.querySelector("img");
-              const skel = box.querySelector(".vv-rec-skeleton");
-              if (!img || !skel) return;
-              let done = false;
-              const reveal = () => {
-                if (done) return;
-                done = true;
-                const waitMs = Math.max(0, 350 - (Date.now() - recRenderedAt));
-                setTimeout(() => {
-                  img.classList.add("is-loaded");
-                  skel.classList.add("is-hidden");
-                }, waitMs);
-              };
-              if (img.complete) reveal();
-              else {
-                img.addEventListener("load", reveal, { once: true });
-                img.addEventListener("error", reveal, { once: true });
-              }
+          function attachCardReveal(cardEl, minWaitMs) {
+            const img = cardEl.querySelector(".vv-rec-thumb img");
+            const thumbSkel = cardEl.querySelector(".vv-rec-skeleton");
+            const textSkel = cardEl.querySelector(".vv-rec-text-skeleton");
+            const realInfo = cardEl.querySelector(".vv-rec-info-real");
+            const createdAt = Date.now();
+            let done = false;
+            const reveal = () => {
+              if (done) return;
+              done = true;
+              const wait = Math.max(0, (minWaitMs || 0) - (Date.now() - createdAt));
+              setTimeout(() => {
+                if (img) img.classList.add("is-loaded");
+                if (thumbSkel) thumbSkel.classList.add("is-hidden");
+                if (textSkel) textSkel.classList.add("is-hidden");
+                if (realInfo) realInfo.classList.add("is-loaded");
+              }, wait);
+            };
+            if (!img || img.complete) reveal();
+            else {
+              img.addEventListener("load", reveal, { once: true });
+              img.addEventListener("error", reveal, { once: true });
+            }
+          }
+
+          function renderSkeletonPlaceholders(count) {
+            let html = "";
+            for (let i = 0; i < count; i++) html += buildSkeletonCardHtml();
+            return html;
+          }
+
+          // Start with 6 skeleton cards while recommended videos load
+          recEl.innerHTML = renderSkeletonPlaceholders(6);
+
+          if (!isYtMode && otherVideos.length > 0) {
+            const padCount = Math.max(0, 6 - otherVideos.length);
+            recEl.innerHTML =
+              otherVideos
+                .map(({ item, idx }) => {
+                  const key = btechxHexId(item.id || idx);
+                  const recTitle = item.videoTitle || item.title;
+                  const thumb = item.thumbnail
+                    ? `<div class="vv-rec-skeleton" aria-hidden="true"></div><img src="${escHtml(item.thumbnail)}" alt="${escHtml(recTitle)}" />`
+                    : `<div class="vv-rec-skeleton" aria-hidden="true"></div>`;
+                  return `
+                    <a href="video-viewer.html?v=${key}" class="vv-rec-card">
+                      <div class="vv-rec-thumb">${thumb}</div>
+                      <div class="vv-rec-info">
+                        <div class="vv-rec-text-skeleton" aria-hidden="true">
+                          <span class="vv-rec-skel-line w-95"></span>
+                          <span class="vv-rec-skel-line w-70"></span>
+                          <span class="vv-rec-skel-line w-45"></span>
+                        </div>
+                        <div class="vv-rec-info-real">
+                          <h2 class="vv-rec-title">${escHtml(recTitle)}</h2>
+                          <div class="vv-rec-meta">
+                            <span class="vv-rec-channel">BTechX</span>
+                          </div>
+                        </div>
+                      </div>
+                    </a>
+                  `;
+                })
+                .join("") + renderSkeletonPlaceholders(padCount);
+
+            recEl.querySelectorAll(".vv-rec-card:not(.vv-rec-skel-card)").forEach((cardEl) => {
+              attachCardReveal(cardEl, 380);
             });
-          } else {
-            recEl.innerHTML = "";
           }
 
           // Append cached Google Sheet recommended videos into sidebar (deduped)
@@ -1175,54 +1300,86 @@
             try {
               const q = isYtMode ? `?exclude=${encodeURIComponent(requestedYt)}&limit=25` : "?limit=25";
               const res = await fetch(`/api/xchat/videos/recommended${q}`, { cache: "no-store" });
-              if (!res.ok) return;
-              const data = await res.json().catch(() => null);
+              const data = res.ok ? await res.json().catch(() => null) : null;
               const list = (data && Array.isArray(data.videos)) ? data.videos : [];
-              if (!list.length) return;
-              const frag = document.createDocumentFragment();
-              list.forEach((v) => {
-                const vid = String(v.id || "").trim();
-                if (!/^[A-Za-z0-9_-]{6,20}$/.test(vid) || seenRecIds.has(vid)) return;
-                seenRecIds.add(vid);
-                const t = String(v.title || "YouTube Video");
-                const ch = String(v.channel || "YouTube");
-                const dur = formatDur(v.duration_sec);
-                const thumb = String(v.thumbnail || "").startsWith("https://")
-                  ? v.thumbnail
-                  : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
-                const a = document.createElement("a");
-                a.href = `video-viewer.html?yt=${encodeURIComponent(vid)}&title=${encodeURIComponent(t)}`;
-                a.className = "vv-rec-card";
-                a.innerHTML =
-                  `<div class="vv-rec-thumb">` +
-                  `<div class="vv-rec-skeleton" aria-hidden="true"></div>` +
-                  `<img src="${escHtml(thumb)}" alt="${escHtml(t)}" loading="lazy" />` +
-                  `</div>` +
-                  `<div class="vv-rec-info">` +
-                  `<h2 class="vv-rec-title">${escHtml(t)}</h2>` +
-                  `<div class="vv-rec-meta">` +
-                  `<span class="vv-rec-channel">${escHtml(ch)}</span>` +
-                  `${dur ? `<span class="vv-rec-duration">${escHtml(dur)}</span>` : ""}` +
-                  `</div></div>`;
-                const img = a.querySelector("img");
-                const skel = a.querySelector(".vv-rec-skeleton");
-                const reveal = () => {
-                  if (img) img.classList.add("is-loaded");
-                  if (skel) skel.classList.add("is-hidden");
-                };
-                if (img && img.complete) reveal();
-                else if (img) {
-                  img.addEventListener("load", reveal, { once: true });
-                  img.addEventListener("error", reveal, { once: true });
+
+              // Remove initial 6-card placeholders once fetch settles
+              recEl.querySelectorAll(".vv-rec-skel-card").forEach((s) => s.remove());
+
+              if (list.length) {
+                const frag = document.createDocumentFragment();
+                list.forEach((v, idx) => {
+                  const vid = String(v.id || "").trim();
+                  if (!/^[A-Za-z0-9_-]{6,20}$/.test(vid) || seenRecIds.has(vid)) return;
+                  seenRecIds.add(vid);
+                  const t = String(v.title || "YouTube Video");
+                  const ch = String(v.channel || "YouTube");
+                  const dur = formatDur(v.duration_sec);
+                  const thumb = String(v.thumbnail || "").startsWith("https://")
+                    ? v.thumbnail
+                    : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+                  const a = document.createElement("a");
+                  a.href = `video-viewer.html?yt=${encodeURIComponent(vid)}&title=${encodeURIComponent(t)}`;
+                  a.className = "vv-rec-card";
+                  a.innerHTML =
+                    `<div class="vv-rec-thumb">` +
+                    `<div class="vv-rec-skeleton" aria-hidden="true"></div>` +
+                    `<img src="${escHtml(thumb)}" alt="${escHtml(t)}" loading="lazy" />` +
+                    `</div>` +
+                    `<div class="vv-rec-info">` +
+                    `<div class="vv-rec-text-skeleton" aria-hidden="true">` +
+                    `<span class="vv-rec-skel-line w-95"></span>` +
+                    `<span class="vv-rec-skel-line w-70"></span>` +
+                    `<span class="vv-rec-skel-line w-45"></span>` +
+                    `</div>` +
+                    `<div class="vv-rec-info-real">` +
+                    `<h2 class="vv-rec-title">${escHtml(t)}</h2>` +
+                    `<div class="vv-rec-meta">` +
+                    `<span class="vv-rec-channel">${escHtml(ch)}</span>` +
+                    `${dur ? `<span class="vv-rec-duration">${escHtml(dur)}</span>` : ""}` +
+                    `</div></div></div>`;
+                  attachCardReveal(a, 280 + Math.min(idx, 5) * 60);
+                  frag.appendChild(a);
+                });
+                if (isYtMode) {
+                  recEl.insertBefore(frag, recEl.firstChild);
+                } else {
+                  recEl.appendChild(frag);
                 }
-                frag.appendChild(a);
-              });
-              if (isYtMode) {
-                recEl.insertBefore(frag, recEl.firstChild);
-              } else {
-                recEl.appendChild(frag);
               }
-            } catch (e) {}
+
+              // In YouTube mode, append remaining article videos after sheet videos if any
+              if (isYtMode && otherVideos.length > 0) {
+                const artFrag = document.createDocumentFragment();
+                otherVideos.forEach(({ item, idx }) => {
+                  const key = btechxHexId(item.id || idx);
+                  const recTitle = item.videoTitle || item.title;
+                  const a = document.createElement("a");
+                  a.href = `video-viewer.html?v=${key}`;
+                  a.className = "vv-rec-card";
+                  a.innerHTML =
+                    `<div class="vv-rec-thumb">` +
+                    `<div class="vv-rec-skeleton" aria-hidden="true"></div>` +
+                    `${item.thumbnail ? `<img src="${escHtml(item.thumbnail)}" alt="${escHtml(recTitle)}" loading="lazy" />` : ""}` +
+                    `</div>` +
+                    `<div class="vv-rec-info">` +
+                    `<div class="vv-rec-text-skeleton" aria-hidden="true">` +
+                    `<span class="vv-rec-skel-line w-95"></span>` +
+                    `<span class="vv-rec-skel-line w-70"></span>` +
+                    `<span class="vv-rec-skel-line w-45"></span>` +
+                    `</div>` +
+                    `<div class="vv-rec-info-real">` +
+                    `<h2 class="vv-rec-title">${escHtml(recTitle)}</h2>` +
+                    `<div class="vv-rec-meta"><span class="vv-rec-channel">BTechX</span></div>` +
+                    `</div></div>`;
+                  attachCardReveal(a, 280);
+                  artFrag.appendChild(a);
+                });
+                recEl.appendChild(artFrag);
+              }
+            } catch (e) {
+              recEl.querySelectorAll(".vv-rec-skel-card").forEach((s) => s.remove());
+            }
           })();
         }
       })();
