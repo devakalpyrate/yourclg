@@ -66,5 +66,11 @@
     },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "api/index.py" }
+  ],
+  "crons": [
+    {
+      "path": "/api/auth/internal/purge-deleted",
+      "schedule": "0 3 * * *"
+    }
   ]
 }

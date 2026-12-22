@@ -37,6 +37,7 @@ from backend.config import (
     SUPABASE_URL,
     is_supabase_configured,
 )
+from backend.core.crypto import encrypt_payload, hash_email
 from backend.db import (
     archive_deleted_user,
     check_user_exists,
@@ -45,6 +46,7 @@ from backend.db import (
     get_user_preferences,
     is_db_configured,
     mark_terms_accepted,
+    purge_expired_deleted_users,
     save_user_preferences,
     update_user_profile,
     upsert_user_on_login,
@@ -291,6 +293,55 @@ def _save_local_users(users: dict) -> None:
 
 
 
+_LAST_PURGE_RUN: float = 0.0
+_PURGE_INTERVAL_S = 12 * 3600
+
+
+def _purge_local_deleted_users(entries: Optional[list] = None) -> tuple[list, int]:
+    now = time.time()
+    cutoff = now - (30 * 86400)
+    if entries is None:
+        if not LOCAL_DELETED_USERS_FILE.exists():
+            return [], 0
+        try:
+            entries = json.loads(LOCAL_DELETED_USERS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            entries = []
+    if not isinstance(entries, list):
+        return [], 0
+    kept = []
+    removed = 0
+    for item in entries:
+        if not isinstance(item, dict):
+            removed += 1
+            continue
+        purge_at = item.get("purge_at")
+        deleted_at = item.get("deleted_at") or 0
+        if (purge_at is not None and float(purge_at) <= now) or (purge_at is None and float(deleted_at) <= cutoff):
+            removed += 1
+        else:
+            kept.append(item)
+    if removed > 0 and LOCAL_DELETED_USERS_FILE.exists():
+        try:
+            LOCAL_DELETED_USERS_FILE.write_text(json.dumps(kept, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    return kept, removed
+
+
+def _maybe_run_scheduled_purge() -> None:
+    global _LAST_PURGE_RUN
+    now = time.time()
+    if now - _LAST_PURGE_RUN < _PURGE_INTERVAL_S:
+        return
+    _LAST_PURGE_RUN = now
+    try:
+        purge_expired_deleted_users()
+        _purge_local_deleted_users()
+    except Exception:
+        pass
+
+
 def _append_local_deleted_user(entry: dict) -> None:
     existing = []
     if LOCAL_DELETED_USERS_FILE.exists():
@@ -300,7 +351,16 @@ def _append_local_deleted_user(entry: dict) -> None:
                 existing = []
         except Exception:
             existing = []
-    existing.append(entry)
+    existing, _ = _purge_local_deleted_users(existing)
+    now = int(time.time())
+    safe_entry = {
+        "original_user_id": str(entry.get("original_user_id") or ""),
+        "email_hash": hash_email(str(entry.get("email") or "")),
+        "deleted_at": int(entry.get("deleted_at") or now),
+        "purge_at": int(entry.get("deleted_at") or now) + (30 * 86400),
+        "encrypted_snapshot": encrypt_payload(entry),
+    }
+    existing.append(safe_entry)
     LOCAL_DELETED_USERS_FILE.write_text(json.dumps(existing, indent=2), encoding="utf-8")
 
 
@@ -1417,13 +1477,22 @@ def delete_account(
     reason = payload.reason.strip()
 
     # 0. Delete user's XChat backup from Google Drive and clear Drive tokens
+    drive_res = {"ok": True, "deleted": False, "had_tokens": False, "error": ""}
     try:
-        from backend.drive_sync import delete_drive_backup_for_user
+        from backend.drive_sync import delete_drive_backup_with_status
 
-        delete_drive_backup_for_user(user_id, btechx_drive_token)
-    except Exception:
-        pass
+        drive_res = delete_drive_backup_with_status(user_id, btechx_drive_token)
+    except Exception as exc:
+        drive_res = {"ok": False, "deleted": False, "had_tokens": bool(btechx_drive_token), "error": str(exc)}
     response.delete_cookie(key="btechx_drive_token", path="/")
+
+    drive_warning = ""
+    if drive_res.get("had_tokens") and not drive_res.get("ok"):
+        drive_warning = (
+            "Your account was deleted, but we could not automatically remove your hidden XChat backup "
+            "from Google Drive. Please open Google Drive -> Settings -> Manage Apps -> BTechX -> "
+            "Options -> Delete hidden app data."
+        )
 
     # 1. Permanently delete XChat/user from active DB and archive into deleted_users for 30 days
     archive_deleted_user(
@@ -1480,5 +1549,21 @@ def delete_account(
     response.delete_cookie(key="btechx_refresh", path="/")
     return {
         "ok": True,
+        "drive_backup_deleted": bool(drive_res.get("deleted") or not drive_res.get("had_tokens")),
+        "drive_cleanup_warning": drive_warning,
         "message": "Your account has been removed from active access and safely archived in Deleted Users.",
     }
+
+
+@router.get("/internal/purge-deleted")
+def cron_purge_deleted_users(authorization: Optional[str] = Header(default=None)):
+    """Daily scheduled job (Vercel Cron) to purge expired 30-day deletion records."""
+    cron_secret = os.getenv("CRON_SECRET", "").strip() or LOCAL_AUTH_SECRET
+    token = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if not token or not hmac.compare_digest(token, cron_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized.")
+    db_purged = purge_expired_deleted_users()
+    _, local_purged = _purge_local_deleted_users()
+    return {"ok": True, "db_purged": db_purged, "local_purged": local_purged}

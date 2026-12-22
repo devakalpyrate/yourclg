@@ -1754,9 +1754,9 @@
                 if (/^btechx_(xchat|drive|memory)/i.test(k)) localStorage.removeItem(k);
               });
               sessionStorage.clear();
-              dangerMsg.className = "danger-msg success";
-              dangerMsg.textContent = data.message || "Account deleted and archived safely. Redirecting...";
-              setTimeout(() => { window.location.href = "login.html"; }, 1100);
+              dangerMsg.className = data.drive_cleanup_warning ? "danger-msg error" : "danger-msg success";
+              dangerMsg.textContent = data.drive_cleanup_warning || data.message || "Account deleted and archived safely. Redirecting...";
+              setTimeout(() => { window.location.href = "login.html?logged_out=1"; }, data.drive_cleanup_warning ? 6500 : 1100);
             } catch (err) {
               dangerMsg.className = "danger-msg error";
               dangerMsg.textContent = err.message || "Could not delete account.";

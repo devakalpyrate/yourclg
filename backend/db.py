@@ -685,6 +685,35 @@ def archive_deleted_user(
         return False
 
 
+def purge_expired_deleted_users() -> int:
+    """Purge all rows from public.deleted_users whose 30-day retention window has expired."""
+    if not is_db_configured():
+        return 0
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute("DELETE FROM public.deleted_users WHERE purge_at <= NOW();")
+                    return int(cur.rowcount or 0)
+    except Exception as exc:
+        logger.warning("purge_expired_deleted_users pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            from datetime import datetime, timezone
+
+            now_iso = datetime.now(timezone.utc).isoformat()
+            rows = _rest_request(
+                "DELETE",
+                f"deleted_users?purge_at=lte.{quote(now_iso, safe='')}",
+                prefer="return=representation",
+            )
+            return len(rows) if isinstance(rows, list) else 0
+        except Exception as exc:
+            logger.warning("purge_expired_deleted_users rest failed: %s", exc)
+    return 0
+
+
 def get_user_xchat_quota(user_id: str) -> Optional[tuple[float, int]]:
     if not is_db_configured() or not _is_valid_uuid(user_id):
         return None

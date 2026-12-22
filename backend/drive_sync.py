@@ -203,8 +203,8 @@ def _find_backup_file_id(access_token: str, filename: str = _BACKUP_FILENAME) ->
     return files[0]["id"] if files else None
 
 
-def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = None) -> bool:
-    """Best-effort delete of the user's XChat backup file from Google Drive and clear stored tokens."""
+def delete_drive_backup_with_status(user_id: str, drive_cookie: Optional[str] = None) -> dict:
+    """Delete the user's XChat backup file from Google Drive with retry and return structured status."""
     data = None
     if drive_cookie:
         parsed = _verify_local_token(drive_cookie)
@@ -215,7 +215,9 @@ def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = Non
         if db_tok and str(db_tok.get("uid", "")) == str(user_id):
             data = db_tok
 
+    had_tokens = bool(data and (data.get("access_token") or data.get("refresh_token")))
     deleted_remote = False
+    last_error = ""
     if data:
         access_token = str(data.get("access_token") or "")
         refresh_token = str(data.get("refresh_token") or "")
@@ -225,26 +227,46 @@ def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = Non
             if refreshed and refreshed.get("access_token"):
                 access_token = str(refreshed["access_token"])
         if access_token:
-            try:
-                file_id = _find_backup_file_id(access_token, _backup_filename_for_user(user_id))
-                if file_id:
-                    del_req = urllib.request.Request(
-                        f"https://www.googleapis.com/drive/v3/files/{file_id}",
-                        method="DELETE",
-                        headers={"Authorization": f"Bearer {access_token}"},
-                    )
-                    with urllib.request.urlopen(del_req, timeout=12):
-                        pass
-                deleted_remote = True
-            except Exception as exc:
-                logger.warning("delete_drive_backup_for_user remote delete failed: %s", exc)
+            for attempt in range(2):
+                try:
+                    file_id = _find_backup_file_id(access_token, _backup_filename_for_user(user_id))
+                    if file_id:
+                        del_req = urllib.request.Request(
+                            f"https://www.googleapis.com/drive/v3/files/{file_id}",
+                            method="DELETE",
+                            headers={"Authorization": f"Bearer {access_token}"},
+                        )
+                        with urllib.request.urlopen(del_req, timeout=12):
+                            pass
+                    deleted_remote = True
+                    last_error = ""
+                    break
+                except Exception as exc:
+                    last_error = str(exc)
+                    logger.warning("delete_drive_backup_for_user attempt %d failed: %s", attempt + 1, exc)
+                    if attempt == 0 and refresh_token:
+                        refreshed = _refresh_google_access_token(refresh_token)
+                        if refreshed and refreshed.get("access_token"):
+                            access_token = str(refreshed["access_token"])
+        elif had_tokens:
+            last_error = "Google Drive access token could not be refreshed."
 
     _DRIVE_TOK_CACHE.pop(str(user_id), None)
     try:
         save_user_drive_tokens(str(user_id), None)
     except Exception as exc:
         logger.warning("delete_drive_backup_for_user clear DB tokens failed: %s", exc)
-    return deleted_remote
+    return {
+        "ok": deleted_remote or not had_tokens,
+        "deleted": deleted_remote,
+        "had_tokens": had_tokens,
+        "error": last_error,
+    }
+
+
+def delete_drive_backup_for_user(user_id: str, drive_cookie: Optional[str] = None) -> bool:
+    """Best-effort delete of the user's XChat backup file from Google Drive and clear stored tokens."""
+    return bool(delete_drive_backup_with_status(user_id, drive_cookie).get("deleted"))
 
 
 def save_drive_backup_for_user(
