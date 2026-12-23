@@ -987,6 +987,7 @@
       }
 
     </style>
+      <script>try{var _tj=JSON.parse(localStorage.getItem("btechx_theme_json")||"null");var _tu=JSON.parse(localStorage.getItem("btechx_user")||"null");var _tid=_tu&&_tu.id?String(_tu.id):"";var _lt=(_tid&&localStorage.getItem("btechx_light_theme_"+_tid)!==null)?localStorage.getItem("btechx_light_theme_"+_tid)==="1":Boolean(_tj&&_tj.light_theme===true);var _mm=(_tid&&localStorage.getItem("btechx_minimal_mode_"+_tid)!==null)?localStorage.getItem("btechx_minimal_mode_"+_tid)==="1":Boolean(_tj&&_tj.minimal_mode===true);if(_lt)document.documentElement.classList.add("btechx-light-theme");if(_mm)document.documentElement.classList.add("btechx-minimal");}catch(e){}</script>
   </head>
   <body>
     <nav class="navbar">
@@ -1293,7 +1294,7 @@
       </div>
     </main>
 
-    <script src="assets/js/nav.js?v=26.0"></script>
+    <script src="assets/js/nav.js?v=26.5"></script>
     <script src="assets/js/version-check.js?v=21.7"></script>
     <script>
       (function () {
@@ -1509,14 +1510,20 @@
           userToggledTheme = true;
           const next = localStorage.getItem(THEME_MODE_KEY) !== "1";
           localStorage.setItem(THEME_MODE_KEY, next ? "1" : "0");
+          if (window.BTechXThemeStore) {
+            window.BTechXThemeStore.save({ light_theme: next }, uid);
+          }
           syncThemeUI();
           savePrefsNow({ light_theme: next });
-          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & synced." : "Default Dark Mode restored & synced.", appTimer);
+          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & saved to browser DB." : "Default Dark Mode restored & saved.", appTimer);
         });
         minimalBtn.addEventListener("click", () => {
           userToggledMinimal = true;
           const next = localStorage.getItem(MINIMAL_MODE_KEY) !== "1";
           localStorage.setItem(MINIMAL_MODE_KEY, next ? "1" : "0");
+          if (window.BTechXThemeStore) {
+            window.BTechXThemeStore.save({ minimal_mode: next }, uid);
+          }
           syncMinimalModeUI();
           savePrefsNow({ minimal_mode: next });
           appTimer = showStatus(appearanceStatus, next ? "Minimal Mode enabled & synced." : "Minimal Mode disabled & synced.", appTimer);
@@ -1595,10 +1602,12 @@
           if (prefsObj && typeof prefsObj === "object") {
             if (typeof prefsObj.light_theme === "boolean" && !userToggledTheme) {
               localStorage.setItem(THEME_MODE_KEY, prefsObj.light_theme ? "1" : "0");
+              if (window.BTechXThemeStore) window.BTechXThemeStore.save({ light_theme: prefsObj.light_theme }, uid);
               syncThemeUI();
             }
             if (typeof prefsObj.minimal_mode === "boolean" && !userToggledMinimal) {
               localStorage.setItem(MINIMAL_MODE_KEY, prefsObj.minimal_mode ? "1" : "0");
+              if (window.BTechXThemeStore) window.BTechXThemeStore.save({ minimal_mode: prefsObj.minimal_mode }, uid);
               syncMinimalModeUI();
             }
           }

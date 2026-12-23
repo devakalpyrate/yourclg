@@ -276,12 +276,8 @@ def protected_video_viewer(
 
 
 @app.get("/settings.html")
-def protected_settings(
-    btechx_token: str | None = Cookie(default=None),
-    btechx_session: str | None = Cookie(default=None),
-    btechx_refresh: str | None = Cookie(default=None),
-):
-    return _serve_protected_page("profile.html", btechx_token, btechx_session, btechx_refresh)
+def protected_settings():
+    return RedirectResponse(url="/profile.html", status_code=302)
 
 
 @app.get("/profile.html")

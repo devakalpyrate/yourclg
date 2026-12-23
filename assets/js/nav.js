@@ -565,17 +565,190 @@ function getBTechXActiveUid() {
   return "";
 }
 
-// Apply Minimal Distraction-Free Mode & Invert Light Theme globally (strictly per-user)
+// Persistent Browser JSON Theme Database (IndexedDB + CacheStorage JSON + localStorage + Server Sync)
+window.BTechXThemeStore = (function () {
+  const DB_NAME = "btechx_theme_db";
+  const STORE_NAME = "prefs";
+  const RECORD_KEY = "btechx_theme.json";
+  const CACHE_NAME = "btechx-theme-store-v1";
+  const CACHE_URL = "/__btechx_theme.json";
+  const LS_JSON_KEY = "btechx_theme_json";
+
+  function readLocalJson() {
+    try {
+      const raw = localStorage.getItem(LS_JSON_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function applyClasses(rec) {
+    if (!rec || typeof rec !== "object") return;
+    if (typeof rec.light_theme === "boolean") {
+      document.documentElement.classList.toggle("btechx-light-theme", rec.light_theme);
+    }
+    if (typeof rec.minimal_mode === "boolean") {
+      document.documentElement.classList.toggle("btechx-minimal", rec.minimal_mode);
+    }
+  }
+
+  function writeLocalMirror(rec) {
+    try {
+      localStorage.setItem(LS_JSON_KEY, JSON.stringify(rec));
+      const uid = rec.uid || getBTechXActiveUid();
+      if (uid && typeof rec.light_theme === "boolean") {
+        localStorage.setItem(`btechx_light_theme_${uid}`, rec.light_theme ? "1" : "0");
+      }
+      if (uid && typeof rec.minimal_mode === "boolean") {
+        localStorage.setItem(`btechx_minimal_mode_${uid}`, rec.minimal_mode ? "1" : "0");
+      }
+    } catch (e) {}
+  }
+
+  function writeIndexedDb(rec) {
+    try {
+      if (!("indexedDB" in window)) return;
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(rec, RECORD_KEY);
+          tx.oncomplete = () => db.close();
+        } catch (e) {}
+      };
+    } catch (e) {}
+  }
+
+  function writeCacheJson(rec) {
+    try {
+      if (!("caches" in window)) return;
+      caches.open(CACHE_NAME).then((cache) => {
+        const resp = new Response(JSON.stringify(rec, null, 2), {
+          headers: { "Content-Type": "application/json" },
+        });
+        return cache.put(CACHE_URL, resp);
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  function readIndexedDb() {
+    return new Promise((resolve) => {
+      try {
+        if (!("indexedDB" in window)) return resolve(null);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => {
+          try {
+            const db = req.result;
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const getReq = tx.objectStore(STORE_NAME).get(RECORD_KEY);
+            getReq.onsuccess = () => {
+              resolve(getReq.result && typeof getReq.result === "object" ? getReq.result : null);
+            };
+            getReq.onerror = () => resolve(null);
+            tx.oncomplete = () => db.close();
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        req.onerror = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  function readCacheJson() {
+    try {
+      if (!("caches" in window)) return Promise.resolve(null);
+      return caches.open(CACHE_NAME)
+        .then((c) => c.match(CACHE_URL))
+        .then((r) => (r ? r.json() : null))
+        .catch(() => null);
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
+  function save(partial, uidOverride) {
+    const uid = uidOverride || getBTechXActiveUid() || "guest";
+    const prev = readLocalJson() || {};
+    const nextLight = typeof partial.light_theme === "boolean"
+      ? partial.light_theme
+      : Boolean(prev.light_theme);
+    const nextMinimal = typeof partial.minimal_mode === "boolean"
+      ? partial.minimal_mode
+      : Boolean(prev.minimal_mode);
+    const rec = {
+      uid: String(uid),
+      theme: nextLight ? "light" : "dark",
+      light_theme: nextLight,
+      minimal_mode: nextMinimal,
+      updated_at: Number(partial.updated_at || Date.now()),
+    };
+    writeLocalMirror(rec);
+    applyClasses(rec);
+    writeIndexedDb(rec);
+    writeCacheJson(rec);
+    return rec;
+  }
+
+  function restoreSync() {
+    const uid = getBTechXActiveUid();
+    const rec = readLocalJson();
+    let light = false;
+    let minimal = false;
+    if (uid && localStorage.getItem(`btechx_light_theme_${uid}`) !== null) {
+      light = localStorage.getItem(`btechx_light_theme_${uid}`) === "1";
+    } else if (rec && typeof rec.light_theme === "boolean") {
+      light = rec.light_theme;
+    }
+    if (uid && localStorage.getItem(`btechx_minimal_mode_${uid}`) !== null) {
+      minimal = localStorage.getItem(`btechx_minimal_mode_${uid}`) === "1";
+    } else if (rec && typeof rec.minimal_mode === "boolean") {
+      minimal = rec.minimal_mode;
+    }
+    applyClasses({ light_theme: light, minimal_mode: minimal });
+  }
+
+  function restoreAsync() {
+    Promise.all([readIndexedDb(), readCacheJson()]).then(([idbRec, cacheRec]) => {
+      const localRec = readLocalJson();
+      const candidates = [localRec, idbRec, cacheRec].filter((r) => r && typeof r === "object" && typeof r.light_theme === "boolean");
+      if (!candidates.length) return;
+      candidates.sort((a, b) => Number(b.updated_at || 0) - Number(a.updated_at || 0));
+      const best = candidates[0];
+      if (!localRec || Number(best.updated_at || 0) >= Number(localRec.updated_at || 0)) {
+        writeLocalMirror(best);
+        applyClasses(best);
+      }
+    }).catch(() => {});
+  }
+
+  return { save, restoreSync, restoreAsync, readLocalJson };
+})();
+
+// Apply Minimal Distraction-Free Mode & Invert Light Theme globally (strictly synced with Browser JSON DB)
 (function applyGlobalUiPrefs() {
   try {
-    const uid = getBTechXActiveUid();
-    if (uid) {
-      if (localStorage.getItem(`btechx_minimal_mode_${uid}`) === "1") {
-        document.documentElement.classList.add("btechx-minimal");
-      }
-      if (localStorage.getItem(`btechx_light_theme_${uid}`) === "1") {
-        document.documentElement.classList.add("btechx-light-theme");
-      }
+    if (window.BTechXThemeStore) {
+      window.BTechXThemeStore.restoreSync();
+      window.BTechXThemeStore.restoreAsync();
     }
     if (!window.__btechxScrollbarInit && !document.querySelector('script[src*="scrollbar.js"]')) {
       const isSub =
@@ -916,6 +1089,12 @@ function getBTechXActiveUid() {
             localStorage.removeItem("btechx_guest");
             localStorage.setItem("btechx_user", JSON.stringify(data.user));
             localStorage.setItem("btechx_access_token", "cookie");
+            if (data.preferences && typeof data.preferences === "object" && window.BTechXThemeStore) {
+              const p = {};
+              if (typeof data.preferences.light_theme === "boolean") p.light_theme = data.preferences.light_theme;
+              if (typeof data.preferences.minimal_mode === "boolean") p.minimal_mode = data.preferences.minimal_mode;
+              if (Object.keys(p).length) window.BTechXThemeStore.save(p, data.user.id);
+            }
             window.location.reload();
           }
         })
@@ -969,6 +1148,12 @@ function getBTechXActiveUid() {
               const data = await res.json().catch(() => null);
               if (data && data.user) {
                 localStorage.setItem("btechx_user", JSON.stringify(data.user));
+                if (data.preferences && typeof data.preferences === "object" && window.BTechXThemeStore) {
+                  const p = {};
+                  if (typeof data.preferences.light_theme === "boolean") p.light_theme = data.preferences.light_theme;
+                  if (typeof data.preferences.minimal_mode === "boolean") p.minimal_mode = data.preferences.minimal_mode;
+                  if (Object.keys(p).length) window.BTechXThemeStore.save(p, data.user.id);
+                }
               }
             }
           })
