@@ -1,8 +1,13 @@
 (function () {
   const urlTab = new URLSearchParams(window.location.search).get("tab");
-  const hashTab = (window.location.hash || "").toLowerCase().includes("terms") ? "terms" : "";
+  const hashLower = (window.location.hash || "").toLowerCase();
+  const hashTab = hashLower.includes("terms")
+    ? "terms"
+    : hashLower.includes("sys") || hashLower.includes("model")
+      ? "system"
+      : "";
   const defaultTab =
-    urlTab === "terms" || urlTab === "privacy"
+    urlTab === "terms" || urlTab === "privacy" || urlTab === "system"
       ? urlTab
       : hashTab || document.body.dataset.defaultTab || "privacy";
   const tabs = document.querySelectorAll(".legal-tab[data-tab]");

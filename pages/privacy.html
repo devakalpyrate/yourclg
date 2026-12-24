@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy Policy | BTechX</title>
+    <meta name="description" content="BTechX Privacy Policy explaining data collection, Google OAuth, encryption, and student privacy rights at https://btechx.online." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://www.btechx.online/privacy.html" />
+    <meta property="og:title" content="Privacy Policy | BTechX" />
+    <meta property="og:description" content="BTechX Privacy Policy explaining data collection, Google OAuth, and student privacy rights." />
+    <meta property="og:url" content="https://www.btechx.online/privacy.html" />
+    <meta property="og:type" content="website" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "BTechX Privacy Policy",
+        "url": "https://www.btechx.online/privacy.html",
+        "isPartOf": { "@id": "https://www.btechx.online/#website" }
+      }
+    </script>
     <link rel="icon" type="image/png" href="logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,6 +33,7 @@
     />
     <link rel="stylesheet" href="assets/css/legal.css?v=1.5" />
       <script>try{var _tj=JSON.parse(localStorage.getItem("btechx_theme_json")||"null");var _tu=JSON.parse(localStorage.getItem("btechx_user")||"null");var _tid=_tu&&_tu.id?String(_tu.id):"";var _lt=(_tid&&localStorage.getItem("btechx_light_theme_"+_tid)!==null)?localStorage.getItem("btechx_light_theme_"+_tid)==="1":Boolean(_tj&&_tj.light_theme===true);var _mm=(_tid&&localStorage.getItem("btechx_minimal_mode_"+_tid)!==null)?localStorage.getItem("btechx_minimal_mode_"+_tid)==="1":Boolean(_tj&&_tj.minimal_mode===true);if(_lt)document.documentElement.classList.add("btechx-light-theme");if(_mm)document.documentElement.classList.add("btechx-minimal");}catch(e){}</script>
+      <script>try{if(!/bot|crawl|spider|slurp|google|bing|duckduck|gptbot|oai-searchbot|chatgpt|claude|anthropic|perplexity|applebot|lighthouse/i.test(navigator.userAgent||"")){window.location.replace("docs.html?tab=privacy"+(window.location.hash||""));}}catch(e){}</script>
   </head>
   <body data-default-tab="privacy">
     <header class="legal-header">
@@ -195,15 +212,16 @@
             <h2><i class="fas fa-trash-alt"></i> 4. Account Deletion &amp; Data Retention</h2>
             <div class="plain-english">
               <div class="plain-english-label"><i class="fas fa-lightbulb"></i> In Plain English</div>
-              <p>Deleting your account wipes your Drive XChat backup, logs you out on all devices, and permanently purges your archive after 30 days.</p>
+              <p>Deleting your account wipes your Drive XChat backup, logs you out on all devices, and permanently purges your archive after 7 days.</p>
             </div>
             <p>
               When you delete your account from Profile or Settings:
             </p>
             <ul>
-              <li>Your XChat backup file in Google Drive <code>appDataFolder</code> is automatically deleted (if deletion fails, you are shown an explicit warning with manual Drive cleanup steps).</li>
-              <li>Your active account, Drive tokens, and profile are permanently removed from <code>public.users</code> and <code>user_xchat_state</code>, logging out all active sessions across devices.</li>
-              <li>A deletion record containing only your keyed <code>email_hash</code> and an <strong>AES-256-GCM encrypted</strong> snapshot is retained in <code>deleted_users</code> for <strong>30 days</strong> for audit/abuse prevention and automatically purged daily via scheduled job.</li>
+              <li>Your XChat backup file in Google Drive app storage is automatically deleted (if deletion fails, you are shown an explicit warning with manual Drive cleanup steps).</li>
+              <li>Your active account, Drive tokens, and profile are permanently removed from active storage, logging out all active sessions across devices.</li>
+              <li>An AES-256-GCM encrypted deletion record is retained for <strong>7 days</strong> and automatically purged (or wiped immediately if you sign in again as a fresh user).</li>
+              <li><strong>Private-by-Default Profiles &amp; ID Masking:</strong> All student profiles default to private, email and phone numbers are never shared publicly, and numeric roll/registration IDs are masked.</li>
             </ul>
           </section>
 
@@ -311,6 +329,6 @@
       </main>
     </div>
 
-    <script src="assets/js/legal-page.js?v=1.5"></script>
+    <script src="assets/js/legal-page.js?v=1.6"></script>
   </body>
 </html>

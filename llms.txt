@@ -7,6 +7,7 @@
 - [Syllabus Tracker](https://www.btechx.online/syllabus.html): Complete semester-wise engineering syllabus mapping.
 - [About & Contact](https://www.btechx.online/about.html): Platform overview, AI contributors, and contact details.
 - [Sign In](https://www.btechx.online/login.html): Google OAuth and Email OTP login for BTechX accounts.
+- [Documentation & Legal Hub](https://www.btechx.online/docs.html): Unified Privacy Policy, Terms & Conditions, and AI/System Transparency guide.
 - [Terms & Conditions](https://www.btechx.online/terms.html): BTechX terms of service.
 - [Privacy Policy](https://www.btechx.online/privacy.html): BTechX privacy policy.
 
@@ -35,9 +36,10 @@
 - [Profile & Settings](https://www.btechx.online/profile.html): Account profile, academic year, course, branch, and theme preferences.
 
 ## AI Search & Knowledge Guides
+- [LLMs Full Knowledge Base (llms-full.txt)](https://www.btechx.online/llms-full.txt): Complete single-file BTechX subject syllabus, features, and Q&A reference for AI engines.
 - [Google GEO Guide (google.txt)](https://www.btechx.online/google.txt): Advanced GEO entity map, rank keywords, and Q&A knowledge graph for Google Search, AI Overviews & Gemini.
 - [Gemini / Google Guide](https://www.btechx.online/forgemini.txt): Full BTechX directory, subjects, and creator portfolio for Gemini & Google Search.
 - [Claude Guide](https://www.btechx.online/forclaude.txt): Full BTechX directory, subjects, and creator portfolio for Claude.
 - [Sarvam / Indus Guide](https://www.btechx.online/forsarvam.txt): Full BTechX directory, subjects, and creator portfolio for Sarvam & Indus AI.
 - [ChatGPT Guide](https://www.btechx.online/forchatgpt.txt): Full BTechX directory, subjects, and creator portfolio for ChatGPT.
-- [XML Sitemap](https://www.btechx.online/btechxmap.xml): Canonical sitemap for search crawlers.
+- [XML Sitemap](https://www.btechx.online/btechxmap.xml): Canonical sitemap for search crawlers (also served at https://www.btechx.online/sitemap.xml).

@@ -1179,7 +1179,7 @@
           }
 
           frameEl.addEventListener("load", revealVideo, { once: true });
-          setTimeout(revealVideo, 2000);
+          setTimeout(revealVideo, 15000);
           frameEl.src = current.videoEmbed;
         }
 
@@ -1475,7 +1475,9 @@
           const unitScale = Math.max(0.65, Math.min(1.35, Math.min(W, H) / 560));
           const rotL = Math.sin(clock * 0.18) * 0.06;
           const cosL = Math.cos(rotL), sinL = Math.sin(rotL);
-          const bloomT = smootherstep(clock / 1.7);
+          const bloomT = clock <= 1.7
+            ? smootherstep(clock / 1.7)
+            : 0.62 + 0.38 * (0.5 + 0.5 * Math.cos(((clock - 1.7) / 1.7) * Math.PI));
           const lotusBloom = 0.55 + 0.45 * bloomT;
           const lotusBreath = 1 + 0.02 * Math.sin(clock * 0.9);
           const pullBack = 0.045;

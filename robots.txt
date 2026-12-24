@@ -1,6 +1,95 @@
+# BTechX Robots, Security & SEO / GEO / AEO / Bing Crawler Policy
+# Canonical Site: https://www.btechx.online/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+Disallow: /backend/
+Disallow: /Data/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: GoogleOther
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+Disallow: /backend/
+Disallow: /Data/
+
+User-agent: msnbot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: adidxbot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /u/
+Disallow: /api/
+
 User-agent: *
 Allow: /
 Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /.well-known/llms.txt
 Allow: /google.txt
 Allow: /forgemini.txt
 Allow: /forclaude.txt
@@ -8,6 +97,10 @@ Allow: /forsarvam.txt
 Allow: /forchatgpt.txt
 Allow: /forprometheus.txt
 Allow: /btechxmap.xml
+Allow: /sitemap.xml
+Allow: /BingSiteAuth.xml
+Allow: /google1920c860d77341a3.html
+Disallow: /u/
 Disallow: /api/
 Disallow: /backend/
 Disallow: /Data/
@@ -17,5 +110,10 @@ Disallow: /paper.html
 Disallow: /articles.html
 Disallow: /video-viewer.html
 Disallow: /viewer.html
+Disallow: /client_secret*
+Disallow: /*.py$
+Disallow: /*.sql$
+Disallow: /*.env$
 
 Sitemap: https://www.btechx.online/btechxmap.xml
+Sitemap: https://www.btechx.online/sitemap.xml

@@ -44,6 +44,8 @@
     <link rel="alternate" hreflang="en-IN" href="https://www.btechx.online/" />
     <link rel="alternate" type="text/plain" title="BTechX Google GEO Guide" href="https://www.btechx.online/google.txt" />
     <link rel="alternate" type="text/plain" title="BTechX LLMs Index" href="https://www.btechx.online/llms.txt" />
+    <link rel="alternate" type="text/plain" title="BTechX LLMs Full Knowledge Base" href="https://www.btechx.online/llms-full.txt" />
+    <link rel="sitemap" type="application/xml" title="BTechX Sitemap" href="https://www.btechx.online/btechxmap.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -62,6 +64,17 @@
       html:not(.btechx-authed) .mobile-menu-panel a[href*="paper.html"],
       html:not(.btechx-authed) .mobile-menu-panel a[href*="articles.html"] {
         display: none !important;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
     </style>
     <script>
@@ -86,6 +99,15 @@
             );
           var COOLDOWN_MS = 20 * 60 * 1000; // 20 minutes cooldown between direct home visits
           var shouldSkip = false;
+
+          // 0. Search engine & AI crawler fast-path (ensure zero intro overlay blocking LCP/FCP)
+          if (
+            /bot|crawl|spider|slurp|google|bingpreview|bingbot|yandex|duckduck|baidu|applebot|gptbot|oai-searchbot|chatgpt|claude|anthropic|perplexity|bytespider|lighthouse|pagespeed|gtmetrix|headlesschrome/i.test(
+              navigator.userAgent || "",
+            )
+          ) {
+            shouldSkip = true;
+          }
 
           // 1. Mobile session check
           if (isMobile && sessionStorage.getItem("btxIntroSeenMobile")) {
@@ -508,6 +530,28 @@
             ]
           },
           {
+            "@type": "SoftwareApplication",
+            "name": "BTechX XChat & Model Paper Generator",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, Android",
+            "url": "https://www.btechx.online/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            "featureList": [
+              "Unit-wise B.Tech 1st & 2nd Year Engineering Notes PDF",
+              "CGU Odisha & Indian B.Tech Semester Syllabus Tracker",
+              "Mid-Sem & End-Sem Model Question Paper Generator with PDF Export",
+              "XChat AI Engineering Study Assistant with KaTeX Math, Mermaid Flowcharts & Interactive Charts",
+              "Curated YouTube Engineering Lecture Recommendations"
+            ],
+            "provider": {
+              "@id": "https://www.btechx.online/#organization"
+            }
+          },
+          {
             "@type": "FAQPage",
             "mainEntity": [
               {
@@ -914,7 +958,11 @@
     </div>
 
     <!-- ══ HERO SECTION ══ -->
+    <main id="main-content">
     <section class="home-hero">
+      <h1 class="sr-only">
+        BTechX India — Free B.Tech 1st &amp; 2nd Year Engineering Notes PDF, CGU Odisha Syllabus, Mid-Sem &amp; End-Sem Model Question Papers, and XChat AI Study Hub
+      </h1>
       <div class="container hero-top-row">
         <!-- Instant Subject & Syllabus Search Bar -->
         <div class="hero-search-box">
@@ -965,6 +1013,7 @@
     <section id="subjects" style="padding: 10px 0 60px">
       <div class="container">
         <div id="year-1" class="year-content active">
+          <h2 class="sr-only">B.Tech 1st Year Engineering Subjects &amp; Unit-Wise Notes</h2>
           <div class="subjects-grid">
             <!-- Math 1 -->
             <a href="1stYearSub/math1.html" class="subject-card">
@@ -1314,6 +1363,7 @@
         </div>
       </div>
     </section>
+    </main>
 
     <footer class="site-footer">
       <div class="container">
@@ -1374,6 +1424,7 @@
             <h4>Resources</h4>
             <ul>
               <li><a href="syllabus.html">Syllabus</a></li>
+              <li><a href="docs.html">Documentation &amp; Legal</a></li>
               <li><a href="about.html">About & Contact</a></li>
               <li>
                 <a href="https://itsme-blush.vercel.app/contact" target="_blank"

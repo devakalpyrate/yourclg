@@ -19,6 +19,7 @@
           "btechxmap.xml",
           "BingSiteAuth.xml",
           "llms.txt",
+          "llms-full.txt",
           "google.txt"
         ]
       }

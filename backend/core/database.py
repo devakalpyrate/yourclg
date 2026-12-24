@@ -75,10 +75,21 @@ def _rest_request(
     if prefer:
         headers["Prefer"] = prefer
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(req, timeout=6) as resp:
-        raw = resp.read().decode("utf-8")
-        return json.loads(raw) if raw else None
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        req = urllib.request.Request(url, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw else None
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0 and any(tok in str(exc).lower() for tok in ("timed out", "handshake", "eof", "reset", "temporary")):
+                time.sleep(0.35)
+                continue
+            raise
+    if last_exc:
+        raise last_exc
 
 
 def _get_pool() -> Optional[ThreadedConnectionPool]:
@@ -177,6 +188,7 @@ def _ensure_two_table_schema(cur) -> None:
             year SMALLINT DEFAULT NULL CHECK (year IS NULL OR year BETWEEN 1 AND 4),
             terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
             terms_accepted_at TIMESTAMPTZ,
+            is_public BOOLEAN NOT NULL DEFAULT FALSE,
             encrypted_prefs TEXT NOT NULL DEFAULT '',
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -187,10 +199,12 @@ def _ensure_two_table_schema(cur) -> None:
         ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
         ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
         ALTER TABLE public.users ADD COLUMN IF NOT EXISTS email_hash TEXT NOT NULL DEFAULT '';
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT FALSE;
         ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
         ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
         CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
         CREATE INDEX IF NOT EXISTS idx_users_email_hash ON public.users (email_hash);
+        CREATE INDEX IF NOT EXISTS idx_users_is_public ON public.users (is_public);
         CREATE UNIQUE INDEX IF NOT EXISTS uidx_users_lower_email ON public.users (LOWER(email));
         CREATE TABLE IF NOT EXISTS public.deleted_users (
             id BIGSERIAL PRIMARY KEY,

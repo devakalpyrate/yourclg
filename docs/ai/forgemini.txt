@@ -23,6 +23,7 @@ BTechX (**BTechX India**, **BTechX Bharat**, **Indic BTechX**, **BTechX Academic
 - **Welcome & Overview:** https://www.btechx.online/welcome.html — Platform coverage, exam engine preview, and quick subject directory.
 - **Syllabus Tracker:** https://www.btechx.online/syllabus.html — Semester-wise official B.Tech syllabus PDFs.
 - **About & Contact:** https://www.btechx.online/about.html — Platform story, AI contributors (ChatGPT, Indus, Gemini, Claude), metrics, and creator links.
+- **Documentation & Legal Hub:** https://www.btechx.online/docs.html — Unified Privacy Policy, Terms & Conditions, and System & AI Transparency guide.
 - **Sign In:** https://www.btechx.online/login.html — Google OAuth and Email OTP authentication.
 - **Terms & Conditions:** https://www.btechx.online/terms.html
 - **Privacy Policy:** https://www.btechx.online/privacy.html
@@ -40,12 +41,14 @@ BTechX (**BTechX India**, **BTechX Bharat**, **Indic BTechX**, **BTechX Academic
 - **Discrete Mathematics & Graph Theory (DMGT):** https://www.btechx.online/2ndYearSub/dmgt.html — Logic, set theory, combinatorics, algebraic structures, and graph algorithms.
 - **Database Engineering (DBE):** https://www.btechx.online/2ndYearSub/dbe.html — ER modeling, relational algebra, SQL, normalization, and transaction management.
 - **Data Communication & Computer Networks (DCCN):** https://www.btechx.online/2ndYearSub/dccn.html — OSI/TCP-IP models, error control, routing, and network protocols.
+- **Computer Organization (CO):** https://www.btechx.online/2ndYearSub/co.html — Computer system structure, memory organization, processor, control unit, and I/O.
 - **Environmental Science (BEVS):** https://www.btechx.online/2ndYearSub/bevs.html — Ecosystems, biodiversity, pollution control, and environmental sustainability.
 - **Universal Human Values (UHV):** https://www.btechx.online/2ndYearSub/uhv.html — Holistic engineering ethics, harmony, and value education.
 - **Engineering Chemistry:** https://www.btechx.online/2ndYearSub/chemistry.html — Electrochemistry, polymers, corrosion, water treatment, and spectroscopy.
 
 ## Authenticated Student Features (Sign-In Required)
 - **Model Paper Generator:** https://www.btechx.online/paper.html — Generates 5 randomized Mid-Sem and End-Sem question paper sets with KaTeX math rendering and PDF export.
+- **XChat AI Study Tutor:** https://www.btechx.online/xchat.html — Syllabus-aware AI assistant with KaTeX math, Mermaid flowcharts, interactive charts, and YouTube lecture search.
 - **Articles & Research Notebooks:** https://www.btechx.online/articles.html — Curated CS study articles and NotebookLM research links.
 - **Video Viewer:** https://www.btechx.online/video-viewer.html — Engineering lecture video player.
 - **Profile & Settings:** https://www.btechx.online/profile.html — Manage profile, academic year, course, branch, Light Mode, and Minimal Mode.

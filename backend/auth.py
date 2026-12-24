@@ -38,6 +38,14 @@ from backend.config import (
     is_supabase_configured,
 )
 from backend.core.crypto import encrypt_payload, hash_email
+from backend.email_service import (
+    build_sign_in_code_email_payload,
+    generate_otp_code,
+    hash_otp_code,
+    is_email_service_configured,
+    resolve_email_provider,
+    send_sign_in_code_email,
+)
 from backend.db import (
     archive_deleted_user,
     check_user_exists,
@@ -256,6 +264,7 @@ class PreferencesRequest(BaseModel):
     light_theme: Optional[bool] = None
     minimal_mode: Optional[bool] = None
     selected_year: Optional[int] = Field(default=None, ge=1, le=4)
+    public_profile: Optional[bool] = None
 
 
 class DeleteAccountRequest(BaseModel):
@@ -299,7 +308,7 @@ _PURGE_INTERVAL_S = 12 * 3600
 
 def _purge_local_deleted_users(entries: Optional[list] = None) -> tuple[list, int]:
     now = time.time()
-    cutoff = now - (30 * 86400)
+    cutoff = now - (7 * 86400)
     if entries is None:
         if not LOCAL_DELETED_USERS_FILE.exists():
             return [], 0
@@ -357,11 +366,29 @@ def _append_local_deleted_user(entry: dict) -> None:
         "original_user_id": str(entry.get("original_user_id") or ""),
         "email_hash": hash_email(str(entry.get("email") or "")),
         "deleted_at": int(entry.get("deleted_at") or now),
-        "purge_at": int(entry.get("deleted_at") or now) + (30 * 86400),
+        "purge_at": int(entry.get("deleted_at") or now) + (7 * 86400),
         "encrypted_snapshot": encrypt_payload(entry),
     }
     existing.append(safe_entry)
     LOCAL_DELETED_USERS_FILE.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+
+
+def _clear_local_deleted_user(email: str) -> None:
+    if not email or not LOCAL_DELETED_USERS_FILE.exists():
+        return
+    try:
+        entries = json.loads(LOCAL_DELETED_USERS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(entries, list):
+            return
+        target_hash = hash_email(email)
+        kept = [
+            item for item in entries
+            if isinstance(item, dict) and str(item.get("email_hash") or "") != target_hash
+        ]
+        if len(kept) != len(entries):
+            LOCAL_DELETED_USERS_FILE.write_text(json.dumps(kept, indent=2), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -484,28 +511,14 @@ def _extract_token(
 
 
 def _send_otp_gmail(to_email: str, code: str) -> None:
-    """Send a 6-digit OTP email using Gmail SMTP."""
+    """Send a 6-digit OTP email using Gmail SMTP with the dark-card Sign-In Code template."""
+    rendered = build_sign_in_code_email_payload(to=to_email, code=code, expires_in_minutes=10)
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"{code} is your BTechX verification code"
+    msg["Subject"] = rendered["subject"]
     msg["From"] = f"BTechX <{GMAIL_USER}>"
     msg["To"] = to_email
-
-    text_body = (
-        f"Your BTechX verification code is: {code}\n\n"
-        "This code expires in 10 minutes. If you did not request this, you can safely ignore this email."
-    )
-    html_body = (
-        '<div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:0 auto;padding:24px;'
-        'background:#0c0c0e;color:#ffffff;border-radius:12px;border:1px solid #27272a;">'
-        '<h2 style="margin:0 0 10px;font-size:20px;">BTechX Sign-In Code</h2>'
-        '<p style="margin:0 0 18px;color:#a1a1aa;font-size:14px;">Enter this 6-digit code to finish signing in:</p>'
-        f'<div style="font-size:30px;font-weight:800;letter-spacing:6px;padding:14px 18px;background:#18181b;'
-        f'border-radius:10px;text-align:center;color:#ffffff;">{code}</div>'
-        '<p style="margin:18px 0 0;color:#71717a;font-size:12px;">Valid for 10 minutes. Never share this code with anyone.</p>'
-        "</div>"
-    )
-    msg.attach(MIMEText(text_body, "plain"))
-    msg.attach(MIMEText(html_body, "html"))
+    msg.attach(MIMEText(rendered["text"], "plain"))
+    msg.attach(MIMEText(rendered["html"], "html"))
 
     context = ssl.create_default_context()
     last_err: Optional[Exception] = None
@@ -534,8 +547,7 @@ def _send_otp_gmail(to_email: str, code: str) -> None:
 
 
 def _hash_otp(email: str, code: str) -> str:
-    message = f"{email.strip().lower()}:{code.strip()}".encode("utf-8")
-    return hmac.new(OTP_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
+    return hash_otp_code(email, code)
 
 
 def _create_otp_challenge_cookie(challenge_id: str) -> str:
@@ -593,30 +605,36 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
             detail=f"Please wait {wait_s}s before requesting another OTP.",
         )
 
-    if not (GMAIL_USER and GMAIL_APP_PASSWORD) and not ALLOW_DEV_OTP:
+    if not is_email_service_configured() and not (GMAIL_USER and GMAIL_APP_PASSWORD) and not ALLOW_DEV_OTP:
         raise HTTPException(
             status_code=503,
             detail="Email OTP service is not configured. Please sign in with Google or try again later.",
         )
 
-    code = f"{secrets.randbelow(1000000):06d}"
+    code = generate_otp_code(6)
     challenge_id = secrets.token_urlsafe(24)
     otp_hash = _hash_otp(email, code)
+    active_provider = resolve_email_provider()
+    explicit_console = os.getenv("EMAIL_PROVIDER", "").strip().lower() == "console"
 
-    if GMAIL_USER and GMAIL_APP_PASSWORD:
+    if active_provider in ("resend", "sendgrid") or (GMAIL_USER and GMAIL_APP_PASSWORD and not explicit_console) or (active_provider == "console" and not ALLOW_DEV_OTP):
+        send_mode = active_provider
         try:
-            _send_otp_gmail(email, code)
+            if active_provider in ("resend", "sendgrid") or explicit_console:
+                send_sign_in_code_email(to=email, code=code, expires_in_minutes=10, provider=active_provider)
+            elif GMAIL_USER and GMAIL_APP_PASSWORD:
+                send_mode = "smtp"
+                _send_otp_gmail(email, code)
+            else:
+                send_sign_in_code_email(to=email, code=code, expires_in_minutes=10, provider="console")
         except smtplib.SMTPAuthenticationError:
             raise HTTPException(
                 status_code=502,
-                detail="Gmail SMTP login failed (invalid App Password). Please update GMAIL_APP_PASSWORD in .env.",
+                detail="Could not send 6-digit OTP email right now. Please try again.",
             )
+        except ValueError as exc:
+            raise HTTPException(status_code=500, detail="Email service configuration error.")
         except Exception as exc:
-            if "535" in str(exc) or "BadCredentials" in str(exc):
-                raise HTTPException(
-                    status_code=502,
-                    detail="Gmail SMTP login failed (invalid App Password). Please update GMAIL_APP_PASSWORD in .env.",
-                )
             raise HTTPException(
                 status_code=502,
                 detail="Could not send 6-digit OTP email right now. Please try again.",
@@ -649,7 +667,7 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
         )
         return {
             "ok": True,
-            "mode": "smtp",
+            "mode": send_mode,
             "retry_after": _OTP_COOLDOWN_SECONDS,
             "message": f"6-digit OTP sent to {email}. Please check your inbox or spam folder.",
         }
@@ -717,8 +735,9 @@ def verify_email_otp(
     year_val = int(payload.year) if payload.year in (1, 2, 3, 4) else None
 
     db_user = upsert_user_on_login(email, name, google_login=False, year=year_val)
+    _clear_local_deleted_user(email)
     if is_db_configured() and not db_user:
-        raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
+        raise HTTPException(status_code=503, detail="Service temporarily unavailable. Please try again.")
     if db_user:
         _invalidate_me_cache(email, str(db_user.get("id") or ""))
     phone_val = ""
@@ -794,7 +813,7 @@ def verify_email_otp(
     _set_auth_cookie(response, token, user_data)
     return {
         "ok": True,
-        "mode": "smtp" if (GMAIL_USER and GMAIL_APP_PASSWORD) else "local-demo",
+        "mode": resolve_email_provider() if is_email_service_configured() else "local-demo",
         "user": user_data,
         "access_token": "cookie",
         "terms_accepted": terms_accepted,
@@ -884,16 +903,23 @@ def update_preferences(
         "light_theme": bool(payload.light_theme) if payload.light_theme is not None else bool(current.get("light_theme", False)),
         "minimal_mode": bool(payload.minimal_mode) if payload.minimal_mode is not None else bool(current.get("minimal_mode", False)),
         "selected_year": int(payload.selected_year) if payload.selected_year is not None else int(current.get("selected_year") or user_data.get("year") or 1),
+        "public_profile": bool(payload.public_profile) if payload.public_profile is not None else bool(current.get("public_profile", False)),
     }
 
     if (
         updated["light_theme"] == bool(current.get("light_theme", False))
         and updated["minimal_mode"] == bool(current.get("minimal_mode", False))
         and updated["selected_year"] == int(current.get("selected_year") or user_data.get("year") or 1)
+        and updated["public_profile"] == bool(current.get("public_profile", False))
     ):
         return {"ok": True, "preferences": updated, "unchanged": True}
 
-    save_user_preferences(uid, updated)
+    saved_db = save_user_preferences(uid, updated)
+    if is_db_configured() and not saved_db:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save preferences right now. Please try again.",
+        )
     _invalidate_me_cache(email, uid)
     if email in users:
         users[email]["preferences"] = updated
@@ -1178,6 +1204,7 @@ def google_oauth_callback(
 
     name = str(g_user.get("name") or email.split("@")[0] or "Student").strip()[:80]
     db_user = upsert_user_on_login(email, name, google_login=True, year=None)
+    _clear_local_deleted_user(email)
     if is_db_configured() and not db_user:
         resp = RedirectResponse(url="/login.html?google_error=1", status_code=302)
         resp.delete_cookie(key="btechx_oauth_state", path="/")
@@ -1319,7 +1346,7 @@ def oauth_session(
     _check_rate_limit(request, "oauth_session", limit=15, window_s=60)
     sb = get_supabase_client()
     if sb is None:
-        raise HTTPException(status_code=503, detail="Supabase is not configured.")
+        raise HTTPException(status_code=503, detail="Authentication service is temporarily unavailable.")
     try:
         res = sb.auth.get_user(payload.access_token)
         user_obj = getattr(res, "user", None)
@@ -1335,6 +1362,7 @@ def oauth_session(
         )
         year_val = int(meta.get("year") or 1)
         db_user = upsert_user_on_login(email, name, google_login=True, year=year_val)
+        _clear_local_deleted_user(email)
         google_login = bool(db_user.get("google_login", True)) if db_user else True
         origin_provider = "google" if google_login else "otp"
         pw_status = "Google Login" if google_login else "Email OTP"
@@ -1494,7 +1522,7 @@ def delete_account(
             "Options -> Delete hidden app data."
         )
 
-    # 1. Permanently delete XChat/user from active DB and archive into deleted_users for 30 days
+    # 1. Permanently delete XChat/user from active DB and archive into deleted_users for 7 days
     archive_deleted_user(
         user_id=user_id,
         email=email,
@@ -1551,7 +1579,7 @@ def delete_account(
         "ok": True,
         "drive_backup_deleted": bool(drive_res.get("deleted") or not drive_res.get("had_tokens")),
         "drive_cleanup_warning": drive_warning,
-        "message": "Your account has been removed from active access and safely archived in Deleted Users.",
+        "message": "Account deleted successfully.",
     }
 
 

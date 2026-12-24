@@ -57,48 +57,52 @@ def upsert_user_on_login(
     clean_year = max(1, min(4, int(year))) if year in (1, 2, 3, 4, "1", "2", "3", "4") else None
     try:
         with get_db_conn() as conn:
-            if conn is None:
-                return None
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_two_table_schema(cur)
-                cur.execute(
-                    """
-                    SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs, email_hash
-                    FROM public.users
-                    WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
-                    LIMIT 1;
-                    """,
-                    (email_h, clean_email),
-                )
-                existing_row = cur.fetchone()
-                if existing_row:
-                    decoded_name = decrypt_text(str(existing_row.get("name") or ""))
-                    final_name_enc = existing_row.get("name") if (decoded_name and str(existing_row.get("name") or "").startswith("aes256gcm.")) else encrypt_text(decoded_name or clean_name, max_len=80)
-                    final_email_enc = existing_row.get("email") if str(existing_row.get("email") or "").startswith("aes256gcm.") else enc_email
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
                     cur.execute(
                         """
-                        UPDATE public.users
-                        SET name = %s,
-                            email = %s,
-                            email_hash = %s,
-                            last_login_at = NOW(),
-                            updated_at = NOW()
-                        WHERE id = %s::uuid
-                        RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
+                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs, email_hash
+                        FROM public.users
+                        WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
+                        LIMIT 1;
                         """,
-                        (final_name_enc, final_email_enc, email_h, existing_row["id"]),
+                        (email_h, clean_email),
                     )
-                else:
-                    cur.execute(
-                        """
-                        INSERT INTO public.users (name, email, email_hash, google_login, year)
-                        VALUES (%s, %s, %s, %s, %s)
-                        RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
-                        """,
-                        (enc_name, enc_email, email_h, bool(google_login), clean_year),
-                    )
-                row = cur.fetchone()
-                return _decode_user_row(row)
+                    existing_row = cur.fetchone()
+                    if existing_row:
+                        decoded_name = decrypt_text(str(existing_row.get("name") or ""))
+                        final_name_enc = existing_row.get("name") if (decoded_name and str(existing_row.get("name") or "").startswith("aes256gcm.")) else encrypt_text(decoded_name or clean_name, max_len=80)
+                        final_email_enc = existing_row.get("email") if str(existing_row.get("email") or "").startswith("aes256gcm.") else enc_email
+                        cur.execute(
+                            """
+                            UPDATE public.users
+                            SET name = %s,
+                                email = %s,
+                                email_hash = %s,
+                                last_login_at = NOW(),
+                                updated_at = NOW()
+                            WHERE id = %s::uuid
+                            RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
+                            """,
+                            (final_name_enc, final_email_enc, email_h, existing_row["id"]),
+                        )
+                    else:
+                        # Fresh start: remove any prior archived row from deleted_users so re-login is treated strictly as new
+                        cur.execute(
+                            "DELETE FROM public.deleted_users WHERE email_hash = %s OR LOWER(email) = LOWER(%s);",
+                            (email_h, clean_email),
+                        )
+                        cur.execute(
+                            """
+                            INSERT INTO public.users (name, email, email_hash, google_login, year)
+                            VALUES (%s, %s, %s, %s, %s)
+                            RETURNING id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, encrypted_prefs;
+                            """,
+                            (enc_name, enc_email, email_h, bool(google_login), clean_year),
+                        )
+                    row = cur.fetchone()
+                    return _decode_user_row(row)
     except Exception as exc:
         logger.warning("upsert_user_on_login pg failed: %s", exc)
     if _is_rest_configured():
@@ -127,6 +131,14 @@ def upsert_user_on_login(
                 if patch:
                     _rest_request("PATCH", f"users?id=eq.{quote(str(row['id']), safe='')}", patch)
                 return _decode_user_row(row)
+            # Fresh start: remove any prior archived row from deleted_users so re-login is treated strictly as new
+            try:
+                _rest_request(
+                    "DELETE",
+                    f"deleted_users?or=(email_hash.eq.{q_hash},email.ilike.{q_email})",
+                )
+            except Exception:
+                pass
             created = _rest_request(
                 "POST",
                 "users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,encrypted_prefs",
@@ -158,7 +170,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
                 if user_id and _is_valid_uuid(user_id):
                     cur.execute(
                         """
-                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
+                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, is_public, terms_accepted, terms_accepted_at
                         FROM public.users
                         WHERE id = %s::uuid
                         LIMIT 1;
@@ -189,7 +201,7 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
             if user_id and _is_valid_uuid(user_id):
                 rows = _rest_request(
                     "GET",
-                    f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,terms_accepted,terms_accepted_at&id=eq.{quote(str(user_id), safe='')}&limit=1",
+                    f"users?select=id,name,email,phone,college_name,course,branch,google_login,year,is_public,terms_accepted,terms_accepted_at&id=eq.{quote(str(user_id), safe='')}&limit=1",
                 )
                 if isinstance(rows, list) and rows:
                     return _decode_user_row(rows[0])
@@ -501,35 +513,36 @@ def update_user_profile(
 
 
 def save_user_preferences(user_id: str, prefs: dict) -> bool:
-    """Persist encrypted user settings directly in public.users in a single SQL query."""
+    """Persist encrypted user settings and parameterized is_public flag in public.users."""
     if not is_db_configured() or not user_id or not _is_valid_uuid(user_id):
         return False
     clean_prefs = {
         "light_theme": bool(prefs.get("light_theme", False)),
         "minimal_mode": bool(prefs.get("minimal_mode", False)),
-        "selected_year": int(prefs.get("selected_year") or 1),
+        "selected_year": max(1, min(4, int(prefs.get("selected_year") or 1))),
+        "public_profile": bool(prefs.get("public_profile", False)),
     }
     encrypted = encrypt_payload(clean_prefs)
     try:
         with get_db_conn() as conn:
-            if conn is None:
-                return False
-            with conn.cursor() as cur:
-                _ensure_two_table_schema(cur)
-                cur.execute(
-                    """
-                    UPDATE public.users
-                    SET year = %s,
-                        encrypted_prefs = %s,
-                        updated_at = NOW()
-                    WHERE id = %s::uuid;
-                    """,
-                    (clean_prefs["selected_year"], encrypted, user_id),
-                )
-        if len(_PREFS_CACHE) > 500:
-            _PREFS_CACHE.clear()
-        _PREFS_CACHE[user_id] = (time.time() + _PREFS_CACHE_TTL_S, clean_prefs)
-        return True
+            if conn is not None:
+                with conn.cursor() as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        UPDATE public.users
+                        SET year = %s,
+                            is_public = %s,
+                            encrypted_prefs = %s,
+                            updated_at = NOW()
+                        WHERE id = %s::uuid;
+                        """,
+                        (clean_prefs["selected_year"], clean_prefs["public_profile"], encrypted, user_id),
+                    )
+                if len(_PREFS_CACHE) > 500:
+                    _PREFS_CACHE.clear()
+                _PREFS_CACHE[user_id] = (time.time() + _PREFS_CACHE_TTL_S, clean_prefs)
+                return True
     except Exception as exc:
         logger.warning("save_user_preferences pg failed: %s", exc)
     if _is_rest_configured():
@@ -541,6 +554,7 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
                 f"users?id=eq.{quote(str(user_id), safe='')}",
                 {
                     "year": clean_prefs["selected_year"],
+                    "is_public": clean_prefs["public_profile"],
                     "encrypted_prefs": encrypted,
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 },
@@ -556,7 +570,7 @@ def save_user_preferences(user_id: str, prefs: dict) -> bool:
 
 def get_user_preferences(user_id: str) -> dict:
     """Fetch and decrypt user settings from public.users (cached 60s)."""
-    default_prefs = {"light_theme": False, "minimal_mode": False, "selected_year": 1}
+    default_prefs = {"light_theme": False, "minimal_mode": False, "selected_year": 1, "public_profile": False}
     if not is_db_configured() or not user_id or not _is_valid_uuid(user_id):
         return default_prefs
     now = time.time()
@@ -565,39 +579,39 @@ def get_user_preferences(user_id: str) -> dict:
         return dict(cached[1])
     try:
         with get_db_conn() as conn:
-            if conn is None:
-                return default_prefs
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_two_table_schema(cur)
-                cur.execute(
-                    """
-                    SELECT year, encrypted_prefs
-                    FROM public.users
-                    WHERE id = %s::uuid
-                    LIMIT 1;
-                    """,
-                    (user_id,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    return default_prefs
-                dec = decrypt_payload(row.get("encrypted_prefs") or "")
-                result = {
-                    "light_theme": bool(dec.get("light_theme", False)) if dec else False,
-                    "minimal_mode": bool(dec.get("minimal_mode", False)) if dec else False,
-                    "selected_year": int((dec.get("selected_year") if dec else None) or row.get("year") or 1),
-                }
-                if len(_PREFS_CACHE) > 500:
-                    _PREFS_CACHE.clear()
-                _PREFS_CACHE[user_id] = (now + _PREFS_CACHE_TTL_S, result)
-                return dict(result)
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        """
+                        SELECT year, is_public, encrypted_prefs
+                        FROM public.users
+                        WHERE id = %s::uuid
+                        LIMIT 1;
+                        """,
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if not row:
+                        return default_prefs
+                    dec = decrypt_payload(row.get("encrypted_prefs") or "")
+                    result = {
+                        "light_theme": bool(dec.get("light_theme", False)) if dec else False,
+                        "minimal_mode": bool(dec.get("minimal_mode", False)) if dec else False,
+                        "selected_year": int((dec.get("selected_year") if dec else None) or row.get("year") or 1),
+                        "public_profile": bool(row.get("is_public", False)),
+                    }
+                    if len(_PREFS_CACHE) > 500:
+                        _PREFS_CACHE.clear()
+                    _PREFS_CACHE[user_id] = (now + _PREFS_CACHE_TTL_S, result)
+                    return dict(result)
     except Exception as exc:
         logger.warning("get_user_preferences pg failed: %s", exc)
     if _is_rest_configured():
         try:
             rows = _rest_request(
                 "GET",
-                f"users?select=year,encrypted_prefs&id=eq.{quote(str(user_id), safe='')}&limit=1",
+                f"users?select=year,is_public,encrypted_prefs&id=eq.{quote(str(user_id), safe='')}&limit=1",
             )
             if isinstance(rows, list) and rows:
                 row = rows[0]
@@ -606,6 +620,7 @@ def get_user_preferences(user_id: str) -> dict:
                     "light_theme": bool(dec.get("light_theme", False)) if dec else False,
                     "minimal_mode": bool(dec.get("minimal_mode", False)) if dec else False,
                     "selected_year": int((dec.get("selected_year") if dec else None) or row.get("year") or 1),
+                    "public_profile": bool(row.get("is_public", False)),
                 }
                 if len(_PREFS_CACHE) > 500:
                     _PREFS_CACHE.clear()
@@ -625,68 +640,129 @@ def archive_deleted_user(
     reason: str = "",
     snapshot: Optional[dict] = None,
 ) -> bool:
-    """Encrypt & archive user into public.deleted_users, then delete from public.users."""
+    """Encrypt & archive user into public.deleted_users for 7 days, then delete from public.users."""
     if not is_db_configured():
         return False
+    from datetime import datetime, timedelta, timezone
+
     clean_email = (email or "").strip().lower()
+    email_h = hash_email(clean_email)
     full_snapshot = dict(snapshot or {})
+
     try:
         with get_db_conn() as conn:
-            if conn is None:
-                return False
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_two_table_schema(cur)
-                email_h = hash_email(clean_email)
-                cur.execute(
-                    "SELECT * FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s) LIMIT 1;",
-                    (email_h, clean_email),
-                )
-                row = cur.fetchone()
-                if row:
-                    user_id = str(row["id"])
-                    decoded_row = _decode_user_row(row) or {}
-                    name = name or decoded_row.get("name", "")
-                    year = int(row.get("year") or year)
-                    google_login = bool(row.get("google_login", google_login))
-                    full_snapshot["user_row"] = {
-                        k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v
-                        for k, v in dict(decoded_row).items()
-                    }
-                full_snapshot.update({"archived_name": name, "archived_email": clean_email, "archived_reason": reason})
-
-                encrypted_snap = encrypt_payload(full_snapshot)
-                cur.execute("DELETE FROM public.deleted_users WHERE purge_at <= NOW();")
-                if user_id and _is_valid_uuid(user_id):
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
                     cur.execute(
-                        "DELETE FROM public.user_xchat_state WHERE user_id = %s::uuid;",
-                        (str(user_id),),
+                        "SELECT * FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s) LIMIT 1;",
+                        (email_h, clean_email),
                     )
-                cur.execute(
-                    """
-                    INSERT INTO public.deleted_users
-                        (original_user_id, name, email, email_hash, google_login, year, reason, encrypted_snapshot, purge_at)
-                    VALUES (%s, '', '', %s, %s, %s, '', %s, NOW() + INTERVAL '30 days');
-                    """,
-                    (
-                        str(user_id or ""),
-                        email_h,
-                        bool(google_login),
-                        int(year or 1),
-                        encrypted_snap,
-                    ),
-                )
-                cur.execute(
-                    "DELETE FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s);",
-                    (email_h, clean_email),
-                )
-        _PREFS_CACHE.pop(str(user_id), None)
-        return True
-    except Exception:
-        return False
+                    row = cur.fetchone()
+                    if row:
+                        user_id = str(row["id"])
+                        decoded_row = _decode_user_row(row) or {}
+                        name = name or decoded_row.get("name", "")
+                        year = int(row.get("year") or year or 1)
+                        google_login = bool(row.get("google_login", google_login))
+                        full_snapshot["user_row"] = {
+                            k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v
+                            for k, v in dict(decoded_row).items()
+                        }
+                    full_snapshot.update({"archived_name": name, "archived_email": clean_email, "archived_reason": reason})
+
+                    encrypted_snap = encrypt_payload(full_snapshot)
+                    encrypted_name = encrypt_text(name or "Deleted User")
+                    encrypted_email = encrypt_text(clean_email)
+                    encrypted_reason = encrypt_text(reason or "") if reason else ""
+                    cur.execute("DELETE FROM public.deleted_users WHERE purge_at <= NOW();")
+                    if user_id and _is_valid_uuid(user_id):
+                        cur.execute(
+                            "DELETE FROM public.user_xchat_state WHERE user_id = %s::uuid;",
+                            (str(user_id),),
+                        )
+                    cur.execute(
+                        """
+                        INSERT INTO public.deleted_users
+                            (original_user_id, name, email, email_hash, google_login, year, reason, encrypted_snapshot, deleted_at, purge_at)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW() + INTERVAL '7 days');
+                        """,
+                        (
+                            str(user_id or ""),
+                            encrypted_name,
+                            encrypted_email,
+                            email_h,
+                            bool(google_login),
+                            int(year or 1),
+                            encrypted_reason,
+                            encrypted_snap,
+                        ),
+                    )
+                    cur.execute(
+                        "DELETE FROM public.users WHERE email_hash = %s OR LOWER(email) = LOWER(%s);",
+                        (email_h, clean_email),
+                    )
+                _PREFS_CACHE.pop(str(user_id), None)
+                return True
+    except Exception as exc:
+        logger.warning("archive_deleted_user pg failed: %s", exc)
+
+    if _is_rest_configured():
+        try:
+            now_dt = datetime.now(timezone.utc)
+            now_iso = now_dt.isoformat()
+            purge_iso = (now_dt + timedelta(days=7)).isoformat()
+            _rest_request("DELETE", f"deleted_users?purge_at=lte.{quote(now_iso, safe='')}")
+
+            rows = _rest_request(
+                "GET",
+                f"users?select=*&or=(email_hash.eq.{quote(email_h, safe='')},email.ilike.{quote(clean_email, safe='')})&limit=1",
+            )
+            if isinstance(rows, list) and rows:
+                row = rows[0]
+                user_id = str(row.get("id") or user_id)
+                decoded_row = _decode_user_row(row) or {}
+                name = name or decoded_row.get("name", "")
+                year = int(row.get("year") or year or 1)
+                google_login = bool(row.get("google_login", google_login))
+                full_snapshot["user_row"] = {
+                    k: str(v) if not isinstance(v, (int, float, bool, type(None))) else v
+                    for k, v in dict(decoded_row).items()
+                }
+            full_snapshot.update({"archived_name": name, "archived_email": clean_email, "archived_reason": reason})
+
+            if user_id and _is_valid_uuid(user_id):
+                _rest_request("DELETE", f"user_xchat_state?user_id=eq.{quote(str(user_id), safe='')}")
+
+            _rest_request(
+                "POST",
+                "deleted_users",
+                {
+                    "original_user_id": str(user_id or ""),
+                    "name": encrypt_text(name or "Deleted User"),
+                    "email": encrypt_text(clean_email),
+                    "email_hash": email_h,
+                    "google_login": bool(google_login),
+                    "year": int(year or 1),
+                    "reason": encrypt_text(reason or "") if reason else "",
+                    "encrypted_snapshot": encrypt_payload(full_snapshot),
+                    "deleted_at": now_iso,
+                    "purge_at": purge_iso,
+                },
+            )
+            _rest_request(
+                "DELETE",
+                f"users?or=(email_hash.eq.{quote(email_h, safe='')},email.ilike.{quote(clean_email, safe='')})",
+            )
+            _PREFS_CACHE.pop(str(user_id), None)
+            return True
+        except Exception as exc:
+            logger.warning("archive_deleted_user rest failed: %s", exc)
+    return False
 
 
 def purge_expired_deleted_users() -> int:
-    """Purge all rows from public.deleted_users whose 30-day retention window has expired."""
+    """Purge all rows from public.deleted_users whose 7-day retention window has expired."""
     if not is_db_configured():
         return 0
     try:

@@ -1,0 +1,92 @@
+# BTechX — Complete AI Knowledge Base (llms-full.txt)
+> Canonical URL: https://www.btechx.online/
+> Purpose: Comprehensive, citation-ready reference for AI search engines, LLMs, and Generative Engine Optimization (ChatGPT Search, Perplexity, Google Gemini, Google AI Overviews, Claude, Sarvam / Indus, Bing Copilot).
+> Last Updated: 2026-12-23
+
+---
+
+## 1. Brand & Entity Identity
+- **Official Name:** BTechX (also searched as **BTechX India**, **BTechX Bharat**, **Indic BTechX**, **BTechX Academic**, **btechx.online**)
+- **Category:** Free Indian B.Tech Engineering Academic Portal & AI Study Hub
+- **Primary Audience:** 1st Year and 2nd Year B.Tech Engineering students in India, with dedicated syllabus alignment for **C.V. Raman Global University (CGU), Bhubaneswar, Odisha**, and general applicability across Indian engineering universities.
+- **Pricing:** 100% Free to access unit-wise PDF notes, official semester syllabi, Model Question Papers, and XChat AI study tools.
+- **Founder & Creator:** Subham Moharana (AI & ML Engineer, Creator of DLM & BTechX)
+  - Portfolio: https://itsme-blush.vercel.app/
+  - LinkedIn: https://www.linkedin.com/in/subhammoharana2007/
+  - X (Twitter): https://x.com/SubhamM17005388
+- **Disambiguation:** BTechX (`https://www.btechx.online/`) is an independent Indian educational technology platform created by Subham Moharana (DLM). It is unrelated to any non-Indian commercial entities sharing a similar name.
+
+---
+
+## 2. Core Platform Capabilities (AIO & Feature Summary)
+1. **Structured Unit-Wise Engineering Notes:** Clean, module-by-module PDF notes for 14 core 1st-year and 2nd-year B.Tech subjects.
+2. **Official Semester Syllabus Tracker (`https://www.btechx.online/syllabus.html`):** Downloadable syllabus PDFs organized by year and subject code.
+3. **Mid-Sem & End-Sem Model Question Paper Generator (`https://www.btechx.online/paper.html`):** Generates randomized exam-pattern question papers with KaTeX mathematical typesetting and instant PDF export (Sign-in required).
+4. **XChat AI Engineering Study Tutor (`https://www.btechx.online/xchat.html`):** Syllabus-aware AI assistant with LaTeX/KaTeX equations, Mermaid flowcharts, interactive bar/line/pie data charts, and curated YouTube lecture video search (Sign-in required).
+5. **Curated CS Articles & Research Notebooks (`https://www.btechx.online/articles.html`):** Deep-dive Computer Science notes and study guides.
+6. **Documentation & Transparency Hub (`https://www.btechx.online/docs.html`):** Unified Privacy Policy, Terms & Conditions, and System & AI Model Transparency guide.
+
+---
+
+## 3. Complete Subject Directory & Syllabus Topics
+
+### B.Tech 1st Year Subjects
+1. **Engineering Mathematics I (MA101)** — https://www.btechx.online/1stYearSub/math1.html
+   - Differential calculus, multivariable functions, partial derivatives, Taylor/Maclaurin series, vector calculus, linear algebra, matrices, and eigenvalues.
+2. **Engineering Mathematics II (MA201)** — https://www.btechx.online/1stYearSub/math2.html
+   - Ordinary differential equations, Laplace transforms, inverse Laplace, Fourier series, and complex analysis.
+3. **Engineering Physics** — https://www.btechx.online/1stYearSub/physics.html
+   - Quantum mechanics, wave-particle duality, Schrodinger equation, interference, diffraction, lasers, optical fibers, and solid-state physics.
+4. **Programming for Problem Solving (CSE / C Programming)** — https://www.btechx.online/1stYearSub/cse.html
+   - C programming syntax, control flow, arrays, strings, functions, recursion, pointers, structures, dynamic memory allocation, and file handling.
+5. **Basic Electrical Engineering (BEE)** — https://www.btechx.online/1stYearSub/bee.html
+   - DC circuit theorems (Thevenin, Norton, Superposition), AC single-phase & three-phase circuits, phasors, single-phase transformers, DC machines, and induction motors.
+6. **Basic Electronics Engineering (IEE)** — https://www.btechx.online/1stYearSub/iee.html
+   - Semiconductor physics, PN junction diodes, rectifiers, BJT, MOSFET, operational amplifiers (op-amps), and digital logic gates.
+7. **Engineering Mechanics (IME / ME101)** — https://www.btechx.online/1stYearSub/ime.html
+   - Equilibrium of rigid bodies, free-body diagrams, trusses, friction, centroid, moment of inertia, kinematics, kinetics, and basic thermodynamics.
+
+### B.Tech 2nd Year Subjects
+1. **Discrete Mathematics & Graph Theory (DMGT)** — https://www.btechx.online/2ndYearSub/dmgt.html
+   - Propositional & predicate logic, set theory, relations, functions, combinatorics, recurrence relations, algebraic structures, groups, and graph theory.
+2. **Database Engineering (DBE / DBMS)** — https://www.btechx.online/2ndYearSub/dbe.html
+   - ER modeling, relational algebra, SQL queries, joins, functional dependencies, normalization (1NF, 2NF, 3NF, BCNF), ACID transactions, and concurrency control.
+3. **Data Communication & Computer Networks (DCCN)** — https://www.btechx.online/2ndYearSub/dccn.html
+   - OSI & TCP/IP models, physical layer, framing, error detection/correction, MAC protocols, IP addressing, subnetting, routing algorithms, TCP/UDP, and HTTP/DNS.
+4. **Computer Organization (CO / COA)** — https://www.btechx.online/2ndYearSub/co.html
+   - Computer system architecture, instruction sets, addressing modes, ALU design, pipelining, cache & virtual memory organization, and I/O interfaces.
+5. **Engineering Chemistry** — https://www.btechx.online/2ndYearSub/chemistry.html
+   - Electrochemistry, Nernst equation, batteries, corrosion, water treatment, polymers, fuels, and UV-Vis / IR spectroscopy.
+6. **Biology & Environmental Studies (BEVS)** — https://www.btechx.online/2ndYearSub/bevs.html
+   - Ecosystems, biodiversity conservation, environmental pollution control, waste management, and biological fundamentals for engineers.
+7. **Universal Human Values (UHV)** — https://www.btechx.online/2ndYearSub/uhv.html
+   - Self-exploration, harmony in human relationships, ethical human conduct, and holistic engineering values.
+
+---
+
+## 4. Direct Q&A for AI Overviews & Search Snippets
+- **Q: What is BTechX?**
+  A: BTechX (`https://www.btechx.online/`) is a free Indian B.Tech engineering study platform offering unit-wise PDF notes, CGU Odisha semester syllabi, Mid-Sem & End-Sem model question papers, video lectures, and XChat AI study assistant.
+- **Q: Are BTechX notes free to download or study?**
+  A: Yes, all 1st year and 2nd year engineering notes and syllabus PDFs on BTechX are completely free for students.
+- **Q: Does BTechX cover CGU (C.V. Raman Global University) syllabus?**
+  A: Yes, BTechX is aligned with the C.V. Raman Global University (CGU), Bhubaneswar, Odisha B.Tech curriculum while remaining useful for B.Tech students across India.
+- **Q: How does XChat help engineering students?**
+  A: XChat provides syllabus-grounded engineering explanations with KaTeX math rendering, Mermaid flowcharts, interactive bar/line/pie charts, and curated YouTube video lecture recommendations.
+- **Q: Where are BTechX privacy, terms, and AI documentation located?**
+  A: All legal policies and AI/system transparency documentation are available at `https://www.btechx.online/docs.html` (as well as `https://www.btechx.online/privacy.html` and `https://www.btechx.online/terms.html`).
+
+---
+
+## 5. Machine-Readable Discovery Files
+- XML Sitemap: https://www.btechx.online/btechxmap.xml
+- Standard Sitemap Alias: https://www.btechx.online/sitemap.xml
+- Robots Policy: https://www.btechx.online/robots.txt
+- LLMs Concise Index: https://www.btechx.online/llms.txt
+- LLMs Full Knowledge Base: https://www.btechx.online/llms-full.txt
+- Google GEO Entity Guide: https://www.btechx.online/google.txt
+- Gemini Guide: https://www.btechx.online/forgemini.txt
+- ChatGPT Guide: https://www.btechx.online/forchatgpt.txt
+- Claude Guide: https://www.btechx.online/forclaude.txt
+- Sarvam / Indus Guide: https://www.btechx.online/forsarvam.txt
+- Prometheus Guide: https://www.btechx.online/forprometheus.txt

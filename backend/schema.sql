@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.users (
     year SMALLINT DEFAULT NULL CHECK (year IS NULL OR year BETWEEN 1 AND 4),
     terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
     terms_accepted_at TIMESTAMPTZ,
+    is_public BOOLEAN NOT NULL DEFAULT FALSE,
     encrypted_prefs TEXT NOT NULL DEFAULT '',
     last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -25,11 +26,13 @@ ALTER TABLE public.users ADD COLUMN IF NOT EXISTS course TEXT NOT NULL DEFAULT '
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS email_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.users ALTER COLUMN year DROP NOT NULL;
 ALTER TABLE public.users ALTER COLUMN year SET DEFAULT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_users_email_hash ON public.users (email_hash);
+CREATE INDEX IF NOT EXISTS idx_users_is_public ON public.users (is_public);
 CREATE UNIQUE INDEX IF NOT EXISTS uidx_users_lower_email ON public.users (LOWER(email));
 
 CREATE TABLE IF NOT EXISTS public.deleted_users (
@@ -42,10 +45,10 @@ CREATE TABLE IF NOT EXISTS public.deleted_users (
     reason TEXT NOT NULL DEFAULT '',
     encrypted_snapshot TEXT NOT NULL DEFAULT '',
     deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days')
+    purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days')
 );
 
-ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
+ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days');
 ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS email_hash TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_deleted_users_email_hash ON public.deleted_users (email_hash);

@@ -1,7 +1,7 @@
-# google.txt — BTechX Advanced GEO (Generative Engine Optimization) & Google Search Knowledge Graph
+# google.txt — BTechX Advanced GEO (Generative Engine Optimization), AEO (Answer Engine Optimization) & Search Knowledge Graph
 # Canonical Website: https://www.btechx.online/
-# Target Crawlers: Googlebot, Google-Extended, GoogleOther, Gemini, Google AI Overviews (SGE)
-# Last Updated: 2026-12-22
+# Target Crawlers: Googlebot, Google-Extended, GoogleOther, Bingbot, OAI-SearchBot, PerplexityBot, ClaudeBot, Gemini, Google AI Overviews (SGE), Bing Copilot
+# Last Updated: 2026-12-24
 
 ## 1. Entity Identity & Disambiguation
 - **Name:** BTechX (also known as **BTechX India**, **BTechX Bharat**, **Indic BTechX**, **BTechX Academic**)
@@ -60,8 +60,11 @@ A: Signed-in students can use the Model Paper Generator at https://www.btechx.on
 
 ## 5. Machine-Readable Indexes & Sitemaps
 - **XML Sitemap:** https://www.btechx.online/btechxmap.xml
+- **Standard Sitemap Alias:** https://www.btechx.online/sitemap.xml
 - **Robots Policy:** https://www.btechx.online/robots.txt
 - **LLMs Index:** https://www.btechx.online/llms.txt
+- **LLMs Full Knowledge Base:** https://www.btechx.online/llms-full.txt
+- **Documentation & Legal Hub:** https://www.btechx.online/docs.html
 - **Gemini / Google Guide:** https://www.btechx.online/forgemini.txt
 - **ChatGPT Guide:** https://www.btechx.online/forchatgpt.txt
 - **Claude Guide:** https://www.btechx.online/forclaude.txt

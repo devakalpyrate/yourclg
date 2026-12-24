@@ -22,7 +22,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="logo.png?v=7" />
-    <link rel="stylesheet" href="assets/css/login.css?v=1.5" />
+    <link rel="stylesheet" href="assets/css/login.css?v=2.1" />
     <script>
       try {
         var _t = localStorage.getItem("btechx_access_token"),
@@ -61,14 +61,15 @@
         ></aside>
 
         <main class="panel">
-          <h1 id="authHeading">Sign in to BTechX</h1>
-          <p class="sub" id="authSubtitle">
-            Open model papers and articles, and keep your year in sync.
-          </p>
-          <p class="notice" id="authNotice" hidden></p>
+          <div class="mobile-lotus-hero" id="mobileLotusHero" aria-hidden="true">
+            <canvas id="mobileLotusCanvas"></canvas>
+          </div>
+          <div class="panel-auth-body">
+            <h1 id="authHeading">Sign in to BTechX</h1>
+            <p class="notice" id="authNotice" hidden></p>
 
           <div id="authFormSection">
-            <button type="button" class="btn" id="googleLoginBtn">
+            <button type="button" class="btn google-pill-btn" id="googleLoginBtn">
               <svg
                 width="18"
                 height="18"
@@ -94,23 +95,37 @@
               </svg>
               <span>Continue with Google</span>
             </button>
-            <div class="divider" id="authDivider">or continue with Email OTP</div>
+            <div class="divider" id="authDivider">OR</div>
 
             <form id="authForm" novalidate>
               <div class="field">
-                <label for="authEmail">Email</label>
-                <input
-                  class="input"
-                  id="authEmail"
-                  type="email"
-                  autocomplete="email"
-                  inputmode="email"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  maxlength="120"
-                  placeholder="you@example.com"
-                  aria-describedby="emailErr"
-                />
+                <label for="authEmail" class="sr-only">Email</label>
+                <div class="email-arrow-row">
+                  <input
+                    class="input"
+                    id="authEmail"
+                    type="email"
+                    autocomplete="email"
+                    inputmode="email"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="120"
+                    placeholder="Enter your email"
+                    aria-describedby="emailErr"
+                  />
+                  <button
+                    type="submit"
+                    class="email-arrow-btn"
+                    id="emailSendBtn"
+                    aria-label="Send OTP"
+                    title="Send OTP"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                      <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                  </button>
+                </div>
                 <p class="err" id="emailErr"></p>
               </div>
               <div class="field" id="otpStepGroup" hidden>
@@ -121,18 +136,30 @@
                   </button>
                 </div>
                 <input type="hidden" id="authOtp" value="" />
-                <div class="otp-boxes" id="otpBoxes" role="group" aria-label="6-digit verification code">
-                  <input class="otp-box" id="otpDigit0" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1" />
-                  <input class="otp-box" id="otpDigit1" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 2" />
-                  <input class="otp-box" id="otpDigit2" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 3" />
-                  <input class="otp-box" id="otpDigit3" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 4" />
-                  <input class="otp-box" id="otpDigit4" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 5" />
-                  <input class="otp-box" id="otpDigit5" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit 6" />
+                <div class="otp-stage" id="otpStage" data-state="idle">
+                  <div class="otp-row" id="otpBoxes" role="group" aria-label="6-digit verification code">
+                    <div class="otp-cell" style="--i:0;--d:0;--dur:1.05s"><input class="otp-input" id="otpDigit0" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" enterkeyhint="next" aria-label="Digit 1 of 6" /><span class="cell-bar" aria-hidden="true"></span><span class="glide-dot" aria-hidden="true"></span></div>
+                    <div class="otp-cell" style="--i:1;--d:1;--dur:0.985s"><input class="otp-input" id="otpDigit1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" enterkeyhint="next" aria-label="Digit 2 of 6" /><span class="cell-bar" aria-hidden="true"></span><span class="glide-dot" aria-hidden="true"></span></div>
+                    <div class="otp-cell" style="--i:2;--d:2;--dur:0.92s"><input class="otp-input" id="otpDigit2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" enterkeyhint="next" aria-label="Digit 3 of 6" /><span class="cell-bar" aria-hidden="true"></span><span class="glide-dot" aria-hidden="true"></span></div>
+                    <div class="otp-cell" style="--i:3;--d:2;--dur:0.92s"><input class="otp-input" id="otpDigit3" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" enterkeyhint="next" aria-label="Digit 4 of 6" /><span class="cell-bar" aria-hidden="true"></span><span class="glide-dot" aria-hidden="true"></span></div>
+                    <div class="otp-cell" style="--i:4;--d:1;--dur:0.985s"><input class="otp-input" id="otpDigit4" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" enterkeyhint="next" aria-label="Digit 5 of 6" /><span class="cell-bar" aria-hidden="true"></span><span class="glide-dot" aria-hidden="true"></span></div>
+                    <div class="otp-cell" style="--i:5;--d:0;--dur:1.05s"><input class="otp-input" id="otpDigit5" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" enterkeyhint="done" aria-label="Digit 6 of 6" /><span class="cell-bar" aria-hidden="true"></span><span class="glide-dot" aria-hidden="true"></span></div>
+                  </div>
+                  <button class="tick-btn" id="otpTickBtn" type="button" aria-label="Verified" tabindex="-1">
+                    <svg class="tick-svg" viewBox="0 0 140 100" aria-hidden="true">
+                      <g class="tick-group">
+                        <circle class="origin-halo" cx="55" cy="80" r="10"></circle>
+                        <path class="tick-arm" id="arm-left" d="M 55 80 L 25 50"></path>
+                        <path class="tick-arm" id="arm-right" d="M 55 80 L 115 20"></path>
+                        <circle class="origin-dot" cx="55" cy="80" r="5"></circle>
+                      </g>
+                    </svg>
+                  </button>
                 </div>
                 <p class="err" id="otpErr"></p>
               </div>
-              <button type="submit" class="btn primary" id="authSubmitBtn">
-                Send OTP
+              <button type="submit" class="btn primary" id="authSubmitBtn" hidden>
+                Verify &amp; Sign in
               </button>
             </form>
 
@@ -154,6 +181,7 @@
             <button type="button" class="btn" id="authLogoutBtn">
               Sign out
             </button>
+          </div>
           </div>
         </main>
       </div>
@@ -189,7 +217,8 @@
     </dialog>
 
     <script src="assets/js/core/api.js?v=1.5"></script>
-    <script src="assets/js/pages/login.js?v=1.7"></script>
+    <script src="assets/js/pages/login.js?v=2.0"></script>
+    <script src="assets/js/pages/mobile-lotus.js?v=1.1"></script>
     <script src="assets/js/scrollbar.js?v=21.2"></script>
     <script src="assets/js/version-check.js?v=22.5"></script>
   </body>

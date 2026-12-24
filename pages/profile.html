@@ -757,6 +757,10 @@
 
       .danger-delete-btn {
         align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
         padding: 11px 22px;
         border: 1px solid rgba(248, 113, 113, 0.45);
         border-radius: 11px;
@@ -774,8 +778,45 @@
       }
 
       .danger-delete-btn:disabled {
-        opacity: 0.55;
+        opacity: 0.72;
         cursor: not-allowed;
+      }
+
+      .delete-spoke-loader {
+        display: none;
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+      }
+
+      .danger-delete-btn.is-loading .delete-spoke-loader {
+        display: inline-block;
+      }
+
+      .delete-spoke-loader line {
+        stroke: #ffffff;
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0.2;
+        animation: deleteSpokeFade 0.96s linear infinite;
+      }
+
+      .delete-spoke-loader line:nth-child(1)  { animation-delay: -0.88s; }
+      .delete-spoke-loader line:nth-child(2)  { animation-delay: -0.80s; }
+      .delete-spoke-loader line:nth-child(3)  { animation-delay: -0.72s; }
+      .delete-spoke-loader line:nth-child(4)  { animation-delay: -0.64s; }
+      .delete-spoke-loader line:nth-child(5)  { animation-delay: -0.56s; }
+      .delete-spoke-loader line:nth-child(6)  { animation-delay: -0.48s; }
+      .delete-spoke-loader line:nth-child(7)  { animation-delay: -0.40s; }
+      .delete-spoke-loader line:nth-child(8)  { animation-delay: -0.32s; }
+      .delete-spoke-loader line:nth-child(9)  { animation-delay: -0.24s; }
+      .delete-spoke-loader line:nth-child(10) { animation-delay: -0.16s; }
+      .delete-spoke-loader line:nth-child(11) { animation-delay: -0.08s; }
+      .delete-spoke-loader line:nth-child(12) { animation-delay: 0s; }
+
+      @keyframes deleteSpokeFade {
+        0% { opacity: 1; }
+        100% { opacity: 0.18; }
       }
 
       @media (max-width: 768px) {
@@ -1200,6 +1241,21 @@
               </div>
               <div class="settings-status" id="profileSaveStatus" aria-live="polite"></div>
             </form>
+
+            <div class="pref-row" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.1); flex-direction: column; align-items: stretch; gap: 12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div class="pref-info">
+                  <strong>Public Academic Profile</strong>
+                  <span>Anyone can view your Name, Branch, College &amp; Year via this link. Email and Phone stay private.</span>
+                </div>
+                <button type="button" class="switch-btn" id="publicProfileToggle" role="switch" aria-checked="false" aria-label="Toggle Public Academic Profile"></button>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="text" id="publicProfileUrl" readonly style="flex:1;min-width:200px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:inherit;font-size:0.84rem;" value="" aria-label="Public Profile URL" />
+                <button type="button" class="account-action-btn" id="copyPublicProfileBtn"><i class="fas fa-copy"></i> Copy Link</button>
+                <a class="account-action-btn" id="openPublicProfileLink" href="#" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> View</a>
+              </div>
+            </div>
           </div>
 
           <div class="settings-panel" id="panel-appearance">
@@ -1237,7 +1293,7 @@
               <div style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div class="pref-info">
                   <strong>Google Drive Connection <span id="xchatDriveBadge" style="font-size:12px;margin-left:8px;color:#a1a1aa;">Checking...</span></strong>
-                  <span>Auto-backs up all XChat conversations and memory to your private Google Drive appDataFolder.</span>
+                  <span>Auto-backs up all XChat conversations and memory to your private Google Drive app storage.</span>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="button" class="account-action-btn" id="settingsDriveConnectBtn"><i class="fab fa-google-drive"></i> Connect Google Drive</button>
@@ -1285,7 +1341,23 @@
                 <label for="deleteConfirmInput">Type <strong>DELETE</strong> to confirm</label>
                 <input type="text" id="deleteConfirmInput" placeholder="Type DELETE" autocomplete="off" required />
               </div>
-              <button type="submit" class="danger-delete-btn" id="deleteAccountBtn">Delete My Account</button>
+              <button type="submit" class="danger-delete-btn" id="deleteAccountBtn">
+                <svg class="delete-spoke-loader" viewBox="0 0 24 24" aria-hidden="true">
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(0 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(30 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(60 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(90 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(120 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(150 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(180 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(210 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(240 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(270 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(300 12 12)" />
+                  <line x1="12" y1="2.5" x2="12" y2="6.2" transform="rotate(330 12 12)" />
+                </svg>
+                <span class="delete-btn-label">Delete My Account</span>
+              </button>
               <div class="danger-msg" id="dangerMsg" aria-live="polite"></div>
             </form>
           </div>
@@ -1497,10 +1569,81 @@
 
         let userToggledTheme = false;
         let userToggledMinimal = false;
+        let userToggledPublic = false;
+        let publicProfileEnabled = false;
+        const publicProfileToggle = document.getElementById("publicProfileToggle");
+        const publicProfileUrlEl = document.getElementById("publicProfileUrl");
+        const copyPublicProfileBtn = document.getElementById("copyPublicProfileBtn");
+        const openPublicProfileLink = document.getElementById("openPublicProfileLink");
+
+        function buildPublicProfilePath(userObj) {
+          const id = String((userObj && userObj.id) || uid || "").trim();
+          if (!id) return "";
+          const rawName = String((userObj && userObj.name) || "").trim().replace(/\d{5,}/g, "");
+          const slug = rawName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 48) || "student";
+          return `/u/${slug}--${id}`;
+        }
+
+        function buildPublicProfileUrl(userObj) {
+          const path = buildPublicProfilePath(userObj);
+          if (!path) return "";
+          const host = (window.location.hostname || "").toLowerCase();
+          const isLocal = host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0";
+          const baseOrigin = isLocal
+            ? window.location.origin
+            : (host.endsWith("btechx.online") ? "https://www.btechx.online" : window.location.origin);
+          return `${baseOrigin}${path}`;
+        }
+
+        function syncPublicProfileUI(userObj) {
+          if (publicProfileToggle) {
+            publicProfileToggle.setAttribute("aria-checked", publicProfileEnabled ? "true" : "false");
+          }
+          const shareUrl = buildPublicProfileUrl(userObj || cached);
+          const localPath = buildPublicProfilePath(userObj || cached);
+          if (publicProfileUrlEl) publicProfileUrlEl.value = publicProfileEnabled ? shareUrl : "Private (only visible to you)";
+          if (openPublicProfileLink) {
+            openPublicProfileLink.href = publicProfileEnabled && localPath ? localPath : "#";
+            openPublicProfileLink.style.pointerEvents = publicProfileEnabled && localPath ? "auto" : "none";
+            openPublicProfileLink.style.opacity = publicProfileEnabled && localPath ? "1" : "0.45";
+          }
+        }
+
+        if (publicProfileToggle) {
+          publicProfileToggle.addEventListener("click", () => {
+            userToggledPublic = true;
+            publicProfileEnabled = !publicProfileEnabled;
+            syncPublicProfileUI();
+            savePrefsNow({ public_profile: publicProfileEnabled });
+            profileTimer = showStatus(
+              document.getElementById("profileSaveStatus"),
+              publicProfileEnabled ? "Public Academic Profile enabled." : "Public Academic Profile hidden (private).",
+              profileTimer,
+            );
+          });
+        }
+        if (copyPublicProfileBtn && publicProfileUrlEl) {
+          copyPublicProfileBtn.addEventListener("click", () => {
+            const val = publicProfileUrlEl.value;
+            if (!val) return;
+            navigator.clipboard?.writeText(val).then(() => {
+              copyPublicProfileBtn.innerHTML = '<i class="fas fa-check"></i> Copied';
+              setTimeout(() => { copyPublicProfileBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Link'; }, 1400);
+            });
+          });
+        }
         function savePrefsNow(partial) {
+          const tok = localStorage.getItem("btechx_access_token");
+          const headers = { "Content-Type": "application/json" };
+          if (tok && tok !== "cookie") headers.Authorization = `Bearer ${tok}`;
           fetch("/api/auth/preferences", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            headers,
             body: JSON.stringify(partial),
             keepalive: true,
           }).catch(() => {});
@@ -1515,7 +1658,7 @@
           }
           syncThemeUI();
           savePrefsNow({ light_theme: next });
-          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & saved to browser DB." : "Default Dark Mode restored & saved.", appTimer);
+          appTimer = showStatus(appearanceStatus, next ? "Light Mode enabled & saved." : "Default Dark Mode restored & saved.", appTimer);
         });
         minimalBtn.addEventListener("click", () => {
           userToggledMinimal = true;
@@ -1610,7 +1753,11 @@
               if (window.BTechXThemeStore) window.BTechXThemeStore.save({ minimal_mode: prefsObj.minimal_mode }, uid);
               syncMinimalModeUI();
             }
+            if (typeof prefsObj.public_profile === "boolean" && !userToggledPublic) {
+              publicProfileEnabled = prefsObj.public_profile;
+            }
           }
+          syncPublicProfileUI(userObj);
           const activeYear = [1, 2, 3, 4].includes(Number(userObj.year)) ? Number(userObj.year) : null;
           nameInputEl.value = userObj.name || "";
           document.getElementById("accEmailInput").value = userObj.email || "";
@@ -1697,7 +1844,7 @@
                 }
                 applyUserToUI(resData.user, null);
               }
-              profileTimer = showStatus(profileSaveStatus, "Profile saved to database.", profileTimer);
+              profileTimer = showStatus(profileSaveStatus, "Profile saved.", profileTimer);
             } catch (err) {
               profileTimer = showStatus(profileSaveStatus, err.message || "Could not save profile.", profileTimer);
             } finally {
@@ -1734,6 +1881,7 @@
 
         const deleteForm = document.getElementById("deleteAccountForm");
         const deleteBtn = document.getElementById("deleteAccountBtn");
+        const deleteBtnLabel = deleteBtn ? deleteBtn.querySelector(".delete-btn-label") : null;
         const dangerMsg = document.getElementById("dangerMsg");
         if (deleteForm) {
           deleteForm.addEventListener("submit", async (e) => {
@@ -1748,6 +1896,8 @@
               return;
             }
             deleteBtn.disabled = true;
+            deleteBtn.classList.add("is-loading");
+            if (deleteBtnLabel) deleteBtnLabel.textContent = "Deleting...";
             try {
               const res = await fetch("/api/auth/delete-account", {
                 method: "POST",
@@ -1764,11 +1914,13 @@
               });
               sessionStorage.clear();
               dangerMsg.className = data.drive_cleanup_warning ? "danger-msg error" : "danger-msg success";
-              dangerMsg.textContent = data.drive_cleanup_warning || data.message || "Account deleted and archived safely. Redirecting...";
+              dangerMsg.textContent = data.drive_cleanup_warning || data.message || "Account deleted successfully. Redirecting...";
               setTimeout(() => { window.location.href = "login.html?logged_out=1"; }, data.drive_cleanup_warning ? 6500 : 1100);
             } catch (err) {
               dangerMsg.className = "danger-msg error";
               dangerMsg.textContent = err.message || "Could not delete account.";
+              deleteBtn.classList.remove("is-loading");
+              if (deleteBtnLabel) deleteBtnLabel.textContent = "Delete My Account";
               deleteBtn.disabled = false;
             }
           });

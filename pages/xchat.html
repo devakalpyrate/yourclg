@@ -2242,7 +2242,8 @@
         }
 
         function triggerBorderTraceOnce() {
-          if (!formEl || !pillTraceEl) return;
+          if (borderTracedOnce || !formEl || !pillTraceEl) return;
+          borderTracedOnce = true;
           syncPillTrace();
           formEl.classList.remove("is-tracing");
           void pillTraceEl.getBoundingClientRect();
@@ -2275,9 +2276,6 @@
           formEl.classList.toggle("is-locked", locked);
           if (state === "idle") {
             clearTimeout(sendTransitionTimer);
-          } else if (!borderTracedOnce) {
-            borderTracedOnce = true;
-            triggerBorderTraceOnce();
           }
         }
         const quotaEl = document.getElementById("xchatQuota");
@@ -4256,6 +4254,14 @@
         inputEl.addEventListener("input", () => {
           inputEl.style.height = "auto";
           inputEl.style.height = Math.min(160, inputEl.scrollHeight) + "px";
+          if (
+            !borderTracedOnce &&
+            mainEl &&
+            mainEl.classList.contains("is-empty") &&
+            inputEl.value.trim().length > 0
+          ) {
+            triggerBorderTraceOnce();
+          }
         });
 
         if (gateConnectBtn) {

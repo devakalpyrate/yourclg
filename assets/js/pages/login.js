@@ -8,6 +8,7 @@
   const form = $("authForm"),
     msg = $("authMsg"),
     submitBtn = $("authSubmitBtn"),
+    emailSendBtn = $("emailSendBtn"),
     googleBtn = $("googleLoginBtn"),
     authDivider = $("authDivider"),
     resendBtn = $("resendConfirmBtn"),
@@ -198,7 +199,7 @@
     if (label) button.textContent = label;
   }
 
-  const idleLabel = () => (otpStep ? "Verify & Sign in" : "Send OTP");
+  const idleLabel = () => (otpStep ? "Verify & Sign in" : "");
 
   function setError(input, errId, text) {
     $(errId).textContent = text;
@@ -243,30 +244,193 @@
     return true;
   }
 
-  const otpBoxes = Array.from(document.querySelectorAll("#otpBoxes .otp-box"));
+  const otpStage = $("otpStage");
+  const otpRow = $("otpBoxes");
+  const otpCells = Array.from(document.querySelectorAll("#otpBoxes .otp-cell"));
+  const otpBoxes = Array.from(document.querySelectorAll("#otpBoxes .otp-input"));
+  const armLeft = $("arm-left");
+  const armRight = $("arm-right");
+  const leftLen = (armLeft && typeof armLeft.getTotalLength === "function" ? armLeft.getTotalLength() : 0) || 42.43;
+  const rightLen = (armRight && typeof armRight.getTotalLength === "function" ? armRight.getTotalLength() : 0) || 84.85;
+  let otpAnimState = "idle";
+  let otpTimers = [];
+
+  function scheduleOtp(fn, ms) {
+    const id = setTimeout(() => {
+      otpTimers = otpTimers.filter((t) => t !== id);
+      fn();
+    }, ms);
+    otpTimers.push(id);
+    return id;
+  }
+
+  function clearOtpTimers() {
+    while (otpTimers.length) clearTimeout(otpTimers.pop());
+  }
+
+  function resetTickPaths() {
+    if (!armLeft || !armRight) return;
+    armLeft.style.strokeDasharray = `${leftLen.toFixed(2)}`;
+    armLeft.style.strokeDashoffset = `${leftLen.toFixed(2)}`;
+    armRight.style.strokeDasharray = `${rightLen.toFixed(2)}`;
+    armRight.style.strokeDashoffset = `${rightLen.toFixed(2)}`;
+  }
+  resetTickPaths();
+
+  function syncFilledClasses() {
+    otpBoxes.forEach((b) => b.classList.toggle("has-value", b.value.length === 1));
+  }
+
+  function popOtpBox(idx) {
+    const el = otpBoxes[idx];
+    if (!el) return;
+    el.classList.remove("is-pop", "is-clear");
+    void el.offsetWidth;
+    el.classList.add("is-pop");
+  }
+
+  function computeConvergeTargets() {
+    if (!otpStage) return;
+    const stageRect = otpStage.getBoundingClientRect();
+    const centerX = stageRect.left + stageRect.width * 0.5;
+    const centerY = stageRect.top + stageRect.height * 0.5;
+    otpCells.forEach((cell) => {
+      const r = cell.getBoundingClientRect();
+      const cx = r.left + r.width * 0.5;
+      const cy = r.top + r.height * 0.5;
+      const sy = 0.24 * (r.width / Math.max(1, r.height));
+      cell.style.setProperty("--tx", `${(centerX - cx).toFixed(2)}px`);
+      cell.style.setProperty("--ty", `${(centerY - cy).toFixed(2)}px`);
+      cell.style.setProperty("--sy", sy.toFixed(3));
+    });
+  }
+
+  function setOtpStageState(next) {
+    otpAnimState = next;
+    if (!otpStage) return;
+    otpStage.dataset.state = next;
+    if (next === "idle") {
+      if (otpRow) otpRow.classList.remove("is-shaking");
+      resetTickPaths();
+      otpBoxes.forEach((b) => { b.disabled = false; });
+      syncFilledClasses();
+    } else if (next === "verifying") {
+      if (otpRow) otpRow.classList.remove("is-shaking");
+      otpBoxes.forEach((b) => { b.disabled = true; });
+    } else if (next === "converging") {
+      computeConvergeTargets();
+      resetTickPaths();
+      void otpStage.offsetWidth;
+      otpBoxes.forEach((b) => { b.disabled = true; });
+    } else if (next === "blooming" || next === "success") {
+      otpBoxes.forEach((b) => { b.disabled = true; });
+    } else if (next === "error") {
+      otpBoxes.forEach((b) => { b.disabled = false; });
+      if (otpRow) {
+        otpRow.classList.remove("is-shaking");
+        void otpRow.offsetWidth;
+        otpRow.classList.add("is-shaking");
+      }
+    }
+  }
+
+  function resetOtpImmediate(focusFirst = true) {
+    clearOtpTimers();
+    otpBoxes.forEach((b) => {
+      b.value = "";
+      b.disabled = false;
+      b.setAttribute("aria-invalid", "false");
+      b.classList.remove("has-value", "is-pop", "is-clear");
+    });
+    otpInput.value = "";
+    setOtpStageState("idle");
+    if (focusFirst && otpBoxes[0]) otpBoxes[0].focus();
+  }
+
+  function clearOtpWave(focusFirst = true) {
+    clearOtpTimers();
+    for (let i = otpBoxes.length - 1; i >= 0; i--) {
+      const idx = i;
+      scheduleOtp(() => {
+        const el = otpBoxes[idx];
+        if (!el) return;
+        el.classList.remove("is-pop");
+        el.classList.add("is-clear");
+        scheduleOtp(() => {
+          el.value = "";
+          el.classList.remove("is-clear", "has-value");
+          el.setAttribute("aria-invalid", "false");
+          if (idx === 0) {
+            otpInput.value = "";
+            setOtpStageState("idle");
+            if (focusFirst && otpBoxes[0]) otpBoxes[0].focus();
+          }
+        }, 180);
+      }, (otpBoxes.length - 1 - idx) * 55);
+    }
+  }
+
   function syncOtpValue() {
     otpInput.value = otpBoxes.map((b) => b.value).join("");
     setError(otpInput, "otpErr", "");
     otpBoxes.forEach((b) => b.setAttribute("aria-invalid", "false"));
+    syncFilledClasses();
   }
-  otpBoxes.forEach((box, idx) => {
-    box.addEventListener("input", (e) => {
-      const digits = (box.value || "").replace(/\D/g, "");
-      if (digits.length > 1) {
-        digits.split("").slice(0, otpBoxes.length - idx).forEach((d, offset) => {
-          if (otpBoxes[idx + offset]) otpBoxes[idx + offset].value = d;
-        });
-        const nextIdx = Math.min(idx + digits.length, otpBoxes.length - 1);
-        otpBoxes[nextIdx].focus();
-      } else {
-        box.value = digits;
-        if (digits && idx < otpBoxes.length - 1) {
-          otpBoxes[idx + 1].focus();
+
+  function fillOtpAnimated(rawDigits, startIdx = 0) {
+    const clean = String(rawDigits || "").replace(/\D/g, "").slice(0, otpBoxes.length - startIdx);
+    if (!clean.length) return;
+    if (otpAnimState === "error") resetOtpImmediate(false);
+    clearOtpTimers();
+    for (let k = 0; k < clean.length; k++) {
+      const targetIdx = startIdx + k;
+      const d = clean[k];
+      scheduleOtp(() => {
+        if (!otpBoxes[targetIdx]) return;
+        otpBoxes[targetIdx].value = d;
+        popOtpBox(targetIdx);
+        syncOtpValue();
+        const nextEl = otpBoxes[Math.min(otpBoxes.length - 1, targetIdx + 1)];
+        if (nextEl) nextEl.focus();
+        if (k === clean.length - 1 && otpInput.value.length === otpBoxes.length && otpStep && !submitBtn.disabled) {
+          scheduleOtp(() => form.requestSubmit(), 260);
         }
+      }, k * 75);
+    }
+  }
+
+  otpBoxes.forEach((box, idx) => {
+    box.addEventListener("input", () => {
+      if (otpAnimState !== "idle" && otpAnimState !== "error") {
+        box.value = "";
+        return;
       }
+      const digits = (box.value || "").replace(/\D/g, "");
+      if (!digits) {
+        box.value = "";
+        syncOtpValue();
+        return;
+      }
+      if (digits.length > 1) {
+        box.value = "";
+        fillOtpAnimated(digits, digits.length >= otpBoxes.length ? 0 : idx);
+        return;
+      }
+      if (otpAnimState === "error") setOtpStageState("idle");
+      box.value = digits;
+      popOtpBox(idx);
       syncOtpValue();
+      if (idx < otpBoxes.length - 1) {
+        otpBoxes[idx + 1].focus();
+      } else if (otpInput.value.length === otpBoxes.length && otpStep && !submitBtn.disabled) {
+        scheduleOtp(() => form.requestSubmit(), 260);
+      }
     });
     box.addEventListener("keydown", (e) => {
+      if (otpAnimState !== "idle" && otpAnimState !== "error") {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "Backspace" && !box.value && idx > 0) {
         otpBoxes[idx - 1].value = "";
         otpBoxes[idx - 1].focus();
@@ -277,20 +441,30 @@
       } else if (e.key === "ArrowRight" && idx < otpBoxes.length - 1) {
         e.preventDefault();
         otpBoxes[idx + 1].focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        otpBoxes[0].focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        otpBoxes[otpBoxes.length - 1].focus();
       }
     });
     box.addEventListener("paste", (e) => {
+      e.preventDefault();
+      if (otpAnimState !== "idle" && otpAnimState !== "error") return;
       const pasted = ((e.clipboardData || window.clipboardData).getData("text") || "").replace(/\D/g, "");
       if (!pasted) return;
-      e.preventDefault();
-      pasted.split("").slice(0, otpBoxes.length).forEach((d, i) => {
-        otpBoxes[i].value = d;
-      });
-      const focusIdx = Math.min(pasted.length, otpBoxes.length - 1);
-      otpBoxes[focusIdx].focus();
-      syncOtpValue();
+      fillOtpAnimated(pasted, pasted.length >= otpBoxes.length ? 0 : idx);
     });
-    box.addEventListener("focus", () => box.select());
+    box.addEventListener("focus", () => {
+      if (otpAnimState === "idle" || otpAnimState === "error") box.select();
+    });
+  });
+
+  window.addEventListener("resize", () => {
+    if (otpAnimState === "converging" || otpAnimState === "blooming" || otpAnimState === "success") {
+      computeConvergeTargets();
+    }
   });
 
   emailInput.addEventListener("input", () => setError(emailInput, "emailErr", ""));
@@ -333,24 +507,17 @@
     otpStep = active;
     if (googleBtn) googleBtn.hidden = active;
     if (authDivider) authDivider.hidden = active;
+    if (emailSendBtn) emailSendBtn.hidden = active;
     otpGroup.hidden = !active;
     emailInput.readOnly = active;
+    submitBtn.hidden = !active;
     submitBtn.textContent = idleLabel();
     resendBtn.hidden = !active;
     if (active) {
-      otpBoxes.forEach((b) => {
-        b.value = "";
-        b.setAttribute("aria-invalid", "false");
-      });
-      otpInput.value = "";
-      if (otpBoxes[0]) otpBoxes[0].focus();
+      resetOtpImmediate(true);
     } else {
       stopResendCooldown();
-      otpBoxes.forEach((b) => {
-        b.value = "";
-        b.setAttribute("aria-invalid", "false");
-      });
-      otpInput.value = "";
+      resetOtpImmediate(false);
       emailInput.focus();
     }
   }
@@ -450,7 +617,7 @@
 
   function showProfile(user) {
     $("authHeading").textContent = "You’re signed in";
-    $("authSubtitle").textContent = "This is the account on this device.";
+    if ($("authSubtitle")) $("authSubtitle").textContent = "This is the account on this device.";
     $("authFormSection").hidden = true;
     $("authNotice").hidden = true;
     const year = parseInt(user.year, 10) || 1;
@@ -731,6 +898,7 @@
     if (!e.persisted) return;
     googleBtn.disabled = false;
     googleBtn.removeAttribute("aria-busy");
+    if (emailSendBtn) setBusy(emailSendBtn, false);
     setBusy(submitBtn, false, idleLabel());
   });
 
@@ -759,45 +927,63 @@
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (submitBtn.disabled || !validate()) return;
+    const activeSubmitBtn = otpStep ? submitBtn : (emailSendBtn || submitBtn);
+    if (activeSubmitBtn.disabled || !validate()) return;
     const email = emailInput.value.trim();
 
     showMessage("", "");
     if (!otpStep) {
-      setBusy(submitBtn, true, "Sending OTP…");
+      setBusy(activeSubmitBtn, true);
       try {
         const data = await api(
           "/api/auth/otp/send",
           postJSON({ email }),
           "Could not send OTP. Try again.",
         );
-        setBusy(submitBtn, false);
+        setBusy(activeSubmitBtn, false);
         setOtpStep(true);
         startResendCooldown(data.retry_after || 60);
         showMessage("success", `The OTP is sent to your email ${maskEmail(email)}`);
       } catch (err) {
         showMessage("error", err.message);
-        setBusy(submitBtn, false, idleLabel());
+        setBusy(activeSubmitBtn, false);
       }
       return;
     }
 
     setBusy(submitBtn, true, "Verifying…");
+    setOtpStageState("verifying");
+    const minSweep = new Promise((res) => setTimeout(res, 700));
     try {
-      const data = await api(
-        "/api/auth/otp/verify",
-        postJSON({
-          email,
-          token: otpInput.value.trim(),
-          year: startYear,
-        }),
-        "Invalid or expired OTP.",
-      );
+      const [data] = await Promise.all([
+        api(
+          "/api/auth/otp/verify",
+          postJSON({
+            email,
+            token: otpInput.value.trim(),
+            year: startYear,
+          }),
+          "Invalid or expired OTP.",
+        ),
+        minSweep,
+      ]);
+      setOtpStageState("converging");
+      await new Promise((res) => scheduleOtp(() => {
+        setOtpStageState("blooming");
+        scheduleOtp(() => {
+          setOtpStageState("success");
+          res();
+        }, 1250);
+      }, 1050));
       setBusy(submitBtn, false, idleLabel());
       completeWithTermsCheck(data, data.access_token || "");
     } catch (err) {
       showMessage("error", err.message);
       setBusy(submitBtn, false, idleLabel());
+      setOtpStageState("error");
+      scheduleOtp(() => {
+        if (otpAnimState === "error") clearOtpWave(true);
+      }, 1150);
     }
   });
 
