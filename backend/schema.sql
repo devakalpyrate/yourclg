@@ -88,6 +88,16 @@ CREATE INDEX IF NOT EXISTS idx_otp_challenges_email ON public.otp_challenges (LO
 CREATE INDEX IF NOT EXISTS idx_otp_challenges_expires_at ON public.otp_challenges (expires_at);
 ALTER TABLE public.otp_challenges ENABLE ROW LEVEL SECURITY;
 
+CREATE TABLE IF NOT EXISTS public.email_quota_guard (
+    email_hash TEXT PRIMARY KEY,
+    xchat_msg_count INTEGER NOT NULL DEFAULT 0,
+    xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+    yt_search_count INTEGER NOT NULL DEFAULT 0,
+    yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.email_quota_guard ENABLE ROW LEVEL SECURITY;
+
 GRANT USAGE ON SCHEMA public TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state, public.otp_challenges TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state, public.otp_challenges, public.email_quota_guard TO service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;

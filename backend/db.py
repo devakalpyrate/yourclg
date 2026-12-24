@@ -101,6 +101,19 @@ def upsert_user_on_login(
                             """,
                             (enc_name, enc_email, email_h, bool(google_login), clean_year),
                         )
+                        row = cur.fetchone()
+                        if row and row.get("id"):
+                            cur.execute(
+                                """
+                                INSERT INTO public.user_xchat_state (user_id, xchat_msg_count, xchat_window_start, yt_search_count, yt_window_start, updated_at)
+                                SELECT %s::uuid, xchat_msg_count, xchat_window_start, yt_search_count, yt_window_start, NOW()
+                                FROM public.email_quota_guard
+                                WHERE email_hash = %s
+                                ON CONFLICT (user_id) DO NOTHING;
+                                """,
+                                (str(row["id"]), email_h),
+                            )
+                        return _decode_user_row(row)
                     row = cur.fetchone()
                     return _decode_user_row(row)
     except Exception as exc:
@@ -152,7 +165,28 @@ def upsert_user_on_login(
                 prefer="return=representation",
             )
             if isinstance(created, list) and created:
-                return _decode_user_row(created[0])
+                new_row = created[0]
+                new_uid = str(new_row.get("id") or "")
+                if new_uid and _is_valid_uuid(new_uid):
+                    try:
+                        qrows = _rest_request("GET", f"email_quota_guard?select=xchat_msg_count,xchat_window_start,yt_search_count,yt_window_start&email_hash=eq.{q_hash}&limit=1")
+                        if isinstance(qrows, list) and qrows:
+                            qr = qrows[0]
+                            _rest_request(
+                                "POST",
+                                "user_xchat_state?on_conflict=user_id",
+                                {
+                                    "user_id": new_uid,
+                                    "xchat_msg_count": int(qr.get("xchat_msg_count") or 0),
+                                    "xchat_window_start": float(qr.get("xchat_window_start") or 0),
+                                    "yt_search_count": int(qr.get("yt_search_count") or 0),
+                                    "yt_window_start": float(qr.get("yt_window_start") or 0),
+                                },
+                                prefer="resolution=merge-duplicates",
+                            )
+                    except Exception:
+                        pass
+                return _decode_user_row(new_row)
         except Exception as exc:
             logger.warning("upsert_user_on_login rest failed: %s", exc)
     return None
@@ -678,6 +712,21 @@ def archive_deleted_user(
                     cur.execute("DELETE FROM public.deleted_users WHERE purge_at <= NOW();")
                     if user_id and _is_valid_uuid(user_id):
                         cur.execute(
+                            """
+                            INSERT INTO public.email_quota_guard (email_hash, xchat_msg_count, xchat_window_start, yt_search_count, yt_window_start, updated_at)
+                            SELECT %s, xchat_msg_count, xchat_window_start, yt_search_count, yt_window_start, NOW()
+                            FROM public.user_xchat_state
+                            WHERE user_id = %s::uuid
+                            ON CONFLICT (email_hash) DO UPDATE
+                              SET xchat_msg_count = GREATEST(public.email_quota_guard.xchat_msg_count, EXCLUDED.xchat_msg_count),
+                                  xchat_window_start = GREATEST(public.email_quota_guard.xchat_window_start, EXCLUDED.xchat_window_start),
+                                  yt_search_count = GREATEST(public.email_quota_guard.yt_search_count, EXCLUDED.yt_search_count),
+                                  yt_window_start = GREATEST(public.email_quota_guard.yt_window_start, EXCLUDED.yt_window_start),
+                                  updated_at = NOW();
+                            """,
+                            (email_h, str(user_id)),
+                        )
+                        cur.execute(
                             "DELETE FROM public.user_xchat_state WHERE user_id = %s::uuid;",
                             (str(user_id),),
                         )
@@ -732,6 +781,25 @@ def archive_deleted_user(
             full_snapshot.update({"archived_name": name, "archived_email": clean_email, "archived_reason": reason})
 
             if user_id and _is_valid_uuid(user_id):
+                try:
+                    srows = _rest_request("GET", f"user_xchat_state?select=xchat_msg_count,xchat_window_start,yt_search_count,yt_window_start&user_id=eq.{quote(str(user_id), safe='')}&limit=1")
+                    if isinstance(srows, list) and srows:
+                        sr = srows[0]
+                        _rest_request(
+                            "POST",
+                            "email_quota_guard?on_conflict=email_hash",
+                            {
+                                "email_hash": email_h,
+                                "xchat_msg_count": int(sr.get("xchat_msg_count") or 0),
+                                "xchat_window_start": float(sr.get("xchat_window_start") or 0),
+                                "yt_search_count": int(sr.get("yt_search_count") or 0),
+                                "yt_window_start": float(sr.get("yt_window_start") or 0),
+                                "updated_at": now_iso,
+                            },
+                            prefer="resolution=merge-duplicates",
+                        )
+                except Exception:
+                    pass
                 _rest_request("DELETE", f"user_xchat_state?user_id=eq.{quote(str(user_id), safe='')}")
 
             _rest_request(

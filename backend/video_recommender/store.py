@@ -170,7 +170,7 @@ def _sheet_get_videos(cache_key: str) -> Optional[list]:
 
 def list_sheet_videos(limit: int = 12, exclude_id: str = "") -> list:
     """Return unique approved, non-expired videos cached in the private Google Sheet."""
-    safe_limit = max(1, min(30, int(limit or 12)))
+    safe_limit = max(1, min(200, int(limit or 12)))
     excl = str(exclude_id or "").strip()
     now = time.time()
     all_key = "__sheet_all_videos__"

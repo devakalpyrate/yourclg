@@ -216,9 +216,9 @@ def _ensure_two_table_schema(cur) -> None:
             reason TEXT NOT NULL DEFAULT '',
             encrypted_snapshot TEXT NOT NULL DEFAULT '',
             deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days')
+            purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days')
         );
-        ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
+        ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS purge_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days');
         ALTER TABLE public.deleted_users ADD COLUMN IF NOT EXISTS email_hash TEXT NOT NULL DEFAULT '';
         CREATE INDEX IF NOT EXISTS idx_deleted_users_email ON public.deleted_users (LOWER(email));
         CREATE INDEX IF NOT EXISTS idx_deleted_users_email_hash ON public.deleted_users (email_hash);
@@ -252,8 +252,17 @@ def _ensure_two_table_schema(cur) -> None:
         CREATE INDEX IF NOT EXISTS idx_otp_challenges_email ON public.otp_challenges (LOWER(email));
         CREATE INDEX IF NOT EXISTS idx_otp_challenges_expires_at ON public.otp_challenges (expires_at);
         ALTER TABLE public.otp_challenges ENABLE ROW LEVEL SECURITY;
+        CREATE TABLE IF NOT EXISTS public.email_quota_guard (
+            email_hash TEXT PRIMARY KEY,
+            xchat_msg_count INTEGER NOT NULL DEFAULT 0,
+            xchat_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+            yt_search_count INTEGER NOT NULL DEFAULT 0,
+            yt_window_start DOUBLE PRECISION NOT NULL DEFAULT 0,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        ALTER TABLE public.email_quota_guard ENABLE ROW LEVEL SECURITY;
         GRANT USAGE ON SCHEMA public TO service_role;
-        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state, public.otp_challenges TO service_role;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state, public.otp_challenges, public.email_quota_guard TO service_role;
         GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
         """
     )

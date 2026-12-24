@@ -88,15 +88,17 @@ def verify_otp_hash(email: str, code: str, expected_hash: str, secret: str = "")
 
 
 def resolve_email_provider(explicit_provider: Optional[str] = None) -> str:
-    """Determine active provider: 'resend', 'sendgrid', or 'console'."""
+    """Determine active provider: 'resend', 'sendgrid', or dev-only 'console'."""
     prov = (explicit_provider if explicit_provider is not None else EMAIL_PROVIDER).strip().lower()
-    if prov in ("resend", "sendgrid", "console"):
+    if prov in ("resend", "sendgrid"):
         return prov
+    if prov == "console":
+        return "console" if (ALLOW_DEV_OTP and not os.getenv("VERCEL")) else ""
     if RESEND_API_KEY:
         return "resend"
     if SENDGRID_API_KEY:
         return "sendgrid"
-    if ALLOW_DEV_OTP or not os.getenv("VERCEL"):
+    if ALLOW_DEV_OTP and not os.getenv("VERCEL"):
         return "console"
     return ""
 

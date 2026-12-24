@@ -52,14 +52,288 @@
     ></script>
     <style>
       .articles-stage {
+        box-sizing: border-box;
         min-height: calc(100vh - 280px);
-        padding: 112px 0 72px;
+        max-width: 1420px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 16px 24px 56px;
+        overflow-x: hidden;
+      }
+
+      .articles-tabs {
+        box-sizing: border-box;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px;
+        margin-bottom: 16px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .articles-tab-slider {
+        position: absolute;
+        top: 5px;
+        left: 0;
+        height: calc(100% - 10px);
+        border-radius: 999px;
+        background: #ffffff;
+        transition:
+          transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+          width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .articles-tab-btn {
+        position: relative;
+        z-index: 1;
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: #a1a1aa;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 9px 20px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: color 0.25s ease;
+      }
+
+      .articles-tab-btn:hover {
+        color: #ffffff;
+      }
+
+      .articles-tab-btn.active {
+        color: #09090b;
+      }
+
+      .articles-panel {
+        animation: panelFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes panelFadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .articles-panel[hidden] {
+        display: none !important;
+      }
+
+      .yt-sheet-card {
+        position: relative;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        text-decoration: none;
+        transition: transform 0.22s ease;
+      }
+
+      .yt-sheet-card:hover {
+        transform: translateY(-3px);
+      }
+
+      .yt-sheet-thumb-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 14px;
+        background: #07080c;
+        overflow: hidden;
+        transform: rotate(-1.2deg);
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .yt-sheet-card:hover .yt-sheet-thumb-wrap {
+        transform: rotate(0deg) scale(1.02);
+      }
+
+      .yt-sheet-thumb {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0;
+        transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .yt-sheet-thumb.is-loaded {
+        opacity: 1;
+      }
+
+      .yt-sheet-dur {
+        position: absolute;
+        right: 9px;
+        bottom: 9px;
+        z-index: 2;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.84);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+      }
+
+      .yt-thumb-skeleton {
+        position: absolute;
+        inset: 0;
+        background-color: #07080c;
+        background-image: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.28) 1.35px,
+          transparent 1.45px
+        );
+        background-size: 10px 10px;
+        overflow: hidden;
+        transition: opacity 0.6s ease;
+      }
+
+      .yt-thumb-skeleton::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.08) 45%,
+          rgba(255, 255, 255, 0.2) 50%,
+          rgba(255, 255, 255, 0.08) 55%,
+          transparent 100%
+        );
+        animation: ytDotShimmer 4.8s linear infinite;
+        will-change: transform;
+      }
+
+      .yt-thumb-skeleton.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .yt-thumb-skeleton.is-hidden::after {
+        animation: none;
+      }
+
+      @keyframes ytDotShimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+      }
+
+      .yt-sheet-body {
+        padding: 11px 4px 0;
+      }
+
+      .yt-text-skel {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .yt-text-skel-line {
+        height: 11px;
+        border-radius: 999px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.06) 0%,
+          rgba(255, 255, 255, 0.14) 50%,
+          rgba(255, 255, 255, 0.06) 100%
+        );
+        background-size: 200% 100%;
+        animation: ytTextPulse 2.4s ease-in-out infinite;
+      }
+
+      .yt-text-skel-line.w-88 { width: 88%; }
+      .yt-text-skel-line.w-60 { width: 60%; }
+
+      @keyframes ytTextPulse {
+        0% { background-position: 100% 0; }
+        100% { background-position: -100% 0; }
+      }
+
+      .yt-sheet-title {
+        margin: 0;
+        color: #ffffff;
+        font-size: 0.94rem;
+        font-weight: 600;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .articles-empty-note {
+        color: #a1a1aa;
+        font-size: 0.92rem;
+        padding: 24px 0;
       }
 
       .articles-card-grid {
+        box-sizing: border-box;
+        width: 100%;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 340px));
-        gap: 22px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+      }
+      @media (max-width: 1120px) {
+        .articles-card-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 820px) {
+        .articles-stage {
+          padding: 14px 16px 48px;
+        }
+        .articles-card-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
+        }
+      }
+      @media (max-width: 560px) {
+        .articles-stage {
+          padding: 12px 14px 40px;
+        }
+        .articles-tabs {
+          box-sizing: border-box;
+          width: 100%;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+          gap: 4px;
+          padding: 4px;
+        }
+        .articles-tab-slider {
+          top: 4px;
+          height: calc(100% - 8px);
+        }
+        .articles-tab-btn {
+          box-sizing: border-box;
+          min-width: 0;
+          justify-content: center;
+          padding: 9px 8px;
+          font-size: 0.78rem;
+          gap: 6px;
+          white-space: nowrap;
+        }
+        .articles-card-grid {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        .yt-sheet-thumb-wrap {
+          transform: rotate(-0.6deg);
+        }
       }
 
       .nb-article-card {
@@ -731,9 +1005,39 @@
     <script src="assets/js/nav.js?v=26.5"></script>
 
     <main class="container articles-stage">
-      <div class="articles-card-grid" id="articlesGrid"></div>
-      <h2 class="articles-section-heading">Interactive Websites</h2>
-      <div class="articles-card-grid" id="guidesGrid"></div>
+      <div class="articles-tabs" id="articlesTabs" role="tablist" aria-label="Resources">
+        <span class="articles-tab-slider" id="articlesTabSlider" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="articles-tab-btn active"
+          id="tabVideosBtn"
+          role="tab"
+          aria-selected="true"
+          data-tab="videos"
+        >
+          <i class="fas fa-play-circle"></i> Videos
+        </button>
+        <button
+          type="button"
+          class="articles-tab-btn"
+          id="tabWebsitesBtn"
+          role="tab"
+          aria-selected="false"
+          data-tab="websites"
+        >
+          <i class="fas fa-globe"></i> Interactive Websites
+        </button>
+      </div>
+
+      <section class="articles-panel" id="panelVideos" role="tabpanel" aria-labelledby="tabVideosBtn">
+        <div class="articles-card-grid" id="sheetVideosGrid">
+          <p class="articles-empty-note">Loading videos from library...</p>
+        </div>
+      </section>
+
+      <section class="articles-panel" id="panelInteractive" role="tabpanel" aria-labelledby="tabWebsitesBtn" hidden>
+        <div class="articles-card-grid" id="guidesGrid"></div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -838,68 +1142,151 @@
     <script src="assets/js/articles-data.js?v=2.9"></script>
     <script>
       (function () {
-        const gridEl = document.getElementById("articlesGrid");
+        const sheetVideosGridEl = document.getElementById("sheetVideosGrid");
         const guidesGridEl = document.getElementById("guidesGrid");
-        if (!gridEl || typeof BTECHX_ARTICLES === "undefined") return;
+        const tabVideosBtn = document.getElementById("tabVideosBtn");
+        const tabWebsitesBtn = document.getElementById("tabWebsitesBtn");
+        const tabSliderEl = document.getElementById("articlesTabSlider");
+        const panelVideos = document.getElementById("panelVideos");
+        const panelInteractive = document.getElementById("panelInteractive");
 
-        function btechxHexId(str) {
-          let h = 0x811c9dc5;
-          const s = String(str || "").trim();
-          for (let i = 0; i < s.length; i++) {
-            h ^= s.charCodeAt(i);
-            h = Math.imul(h, 0x01000193) >>> 0;
-          }
-          return h.toString(16).padStart(8, "0");
+        function positionTabSlider(btn) {
+          if (!tabSliderEl || !btn) return;
+          tabSliderEl.style.width = `${btn.offsetWidth}px`;
+          tabSliderEl.style.transform = `translateX(${btn.offsetLeft}px)`;
         }
 
-        gridEl.innerHTML = BTECHX_ARTICLES.map((item, idx) => {
-          const bgImg = item.thumbnail
-            ? `<div class="nb-article-skeleton" aria-hidden="true"></div><img src="${item.thumbnail}" alt="${item.title}" class="nb-article-bg" />`
-            : "";
-          const videoKey = btechxHexId(item.id || idx);
-          const videoPageUrl = item.videoEmbed
-            ? `video-viewer.html?v=${videoKey}`
-            : "";
-          const playBtn = item.videoEmbed
-            ? `<a href="${videoPageUrl}" class="nb-article-play" title="Watch Intro" aria-label="Watch ${item.title} Intro"><i class="fas fa-play"></i></a>`
-            : "";
-          return `
-            <div
-              class="nb-article-card"
-              role="link"
-              tabindex="0"
-              data-url="${item.url}"
-              data-video-url="${videoPageUrl}"
-              title="${item.title}"
-            >
-              ${bgImg}
-              <div class="nb-article-overlay"></div>
-              <div class="nb-cursor-glow" aria-hidden="true"></div>
-              <div class="nb-gemini-watermark" aria-hidden="true">
-                <dotlottie-wc
-                  src="https://lottie.host/2069c441-8091-41b4-bae6-366ad172ed8f/3gb0zZyUKW.lottie"
-                  loop
-                ></dotlottie-wc>
+        function escHtml(v) {
+          return String(v || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function shuffleArray(list) {
+          const arr = Array.isArray(list) ? list.slice() : [];
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+          }
+          return arr;
+        }
+
+        function fmtDuration(sec) {
+          const s = Math.max(0, Math.floor(Number(sec) || 0));
+          if (!s) return "";
+          const h = Math.floor(s / 3600);
+          const m = Math.floor((s % 3600) / 60);
+          const r = s % 60;
+          if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+          return `${m}:${String(r).padStart(2, "0")}`;
+        }
+
+        function switchArticlesTab(tab) {
+          const isWeb = tab === "websites";
+          if (tabVideosBtn) {
+            tabVideosBtn.classList.toggle("active", !isWeb);
+            tabVideosBtn.setAttribute("aria-selected", String(!isWeb));
+          }
+          if (tabWebsitesBtn) {
+            tabWebsitesBtn.classList.toggle("active", isWeb);
+            tabWebsitesBtn.setAttribute("aria-selected", String(isWeb));
+          }
+          if (panelVideos) panelVideos.hidden = isWeb;
+          if (panelInteractive) panelInteractive.hidden = !isWeb;
+          positionTabSlider(isWeb ? tabWebsitesBtn : tabVideosBtn);
+        }
+
+        if (tabVideosBtn) tabVideosBtn.addEventListener("click", () => switchArticlesTab("videos"));
+        if (tabWebsitesBtn) tabWebsitesBtn.addEventListener("click", () => switchArticlesTab("websites"));
+        window.addEventListener("resize", () => {
+          positionTabSlider(tabWebsitesBtn && tabWebsitesBtn.classList.contains("active") ? tabWebsitesBtn : tabVideosBtn);
+        });
+
+        const initTab = new URLSearchParams(window.location.search).get("tab");
+        if (initTab === "websites") switchArticlesTab("websites");
+        else requestAnimationFrame(() => positionTabSlider(tabVideosBtn));
+
+        async function loadSheetVideos() {
+          if (!sheetVideosGridEl) return;
+          sheetVideosGridEl.innerHTML = Array.from({ length: 16 }, () => `
+            <div class="yt-sheet-card" aria-hidden="true">
+              <div class="yt-sheet-thumb-wrap">
+                <div class="yt-thumb-skeleton"></div>
               </div>
-              <div class="nb-article-bottom">
-                <h2 class="nb-article-title">${item.title}</h2>
-                <div class="nb-article-actions">
-                  ${playBtn}
-                  <a
-                    href="${item.url}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="nb-article-arrow"
-                    title="Open Notebook"
-                    aria-label="Open ${item.title}"
-                  >
-                    <i class="fas fa-arrow-up" style="transform: rotate(45deg)"></i>
-                  </a>
+              <div class="yt-sheet-body">
+                <div class="yt-text-skel">
+                  <span class="yt-text-skel-line w-88"></span>
+                  <span class="yt-text-skel-line w-60"></span>
                 </div>
               </div>
             </div>
-          `;
-        }).join("");
+          `).join("");
+          try {
+            const res = await fetch("/api/xchat/videos/recommended?limit=200", {
+              credentials: "same-origin",
+              cache: "no-store",
+            });
+            if (res.status === 401) {
+              window.location.replace("login.html?next=articles.html");
+              return;
+            }
+            const data = await res.json().catch(() => ({}));
+            const videos = shuffleArray(Array.isArray(data.videos) ? data.videos : []);
+            if (!videos.length) {
+              sheetVideosGridEl.innerHTML = '<p class="articles-empty-note">No videos found in the library yet.</p>';
+              return;
+            }
+            sheetVideosGridEl.innerHTML = videos
+              .map((v) => {
+                const vid = String(v.id || "").trim();
+                const tParam = v.start_seconds ? `&t=${Math.max(0, Math.floor(Number(v.start_seconds) || 0))}` : "";
+                const href = /^[A-Za-z0-9_-]{11}$/.test(vid)
+                  ? `video-viewer.html?yt=${encodeURIComponent(vid)}&title=${encodeURIComponent(v.title || "YouTube Video")}${tParam}`
+                  : escHtml(v.url || "#");
+                const dur = fmtDuration(v.duration_sec);
+                const thumb = v.thumbnail || (vid ? `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg` : "");
+                return `
+                  <a class="yt-sheet-card" href="${href}" title="${escHtml(v.title)}">
+                    <div class="yt-sheet-thumb-wrap">
+                      <div class="yt-thumb-skeleton" aria-hidden="true"></div>
+                      ${thumb ? `<img class="yt-sheet-thumb" src="${escHtml(thumb)}" alt="${escHtml(v.title)}" loading="lazy" />` : ""}
+                      ${dur ? `<span class="yt-sheet-dur">${escHtml(dur)}</span>` : ""}
+                    </div>
+                    <div class="yt-sheet-body">
+                      <h2 class="yt-sheet-title">${escHtml(v.title || "YouTube Video")}</h2>
+                    </div>
+                  </a>
+                `;
+              })
+              .join("");
+
+            sheetVideosGridEl.querySelectorAll(".yt-sheet-card").forEach((card) => {
+              const img = card.querySelector(".yt-sheet-thumb");
+              const skel = card.querySelector(".yt-thumb-skeleton");
+              const reveal = () => {
+                if (img) img.classList.add("is-loaded");
+                if (skel) skel.classList.add("is-hidden");
+              };
+              if (!img) {
+                reveal();
+              } else if (img.complete && img.naturalWidth > 0) {
+                reveal();
+              } else {
+                img.addEventListener("load", reveal, { once: true });
+                img.addEventListener("error", reveal, { once: true });
+                setTimeout(reveal, 5000);
+              }
+            });
+          } catch (e) {
+            sheetVideosGridEl.innerHTML = '<p class="articles-empty-note">Unable to load videos right now. Please refresh.</p>';
+          }
+        }
+        loadSheetVideos();
 
         if (
           guidesGridEl &&
@@ -907,10 +1294,11 @@
             window.BTECHX_INTERACTIVE_GUIDES || BTECHX_INTERACTIVE_GUIDES,
           )
         ) {
-          const guides =
+          const guides = shuffleArray(
             typeof BTECHX_INTERACTIVE_GUIDES !== "undefined"
               ? BTECHX_INTERACTIVE_GUIDES
-              : [];
+              : [],
+          );
           function withBtechxSource(rawUrl) {
             try {
               const u = new URL(rawUrl, window.location.origin);

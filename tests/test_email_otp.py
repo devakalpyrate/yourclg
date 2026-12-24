@@ -101,12 +101,27 @@ class TestEmailOtpService(unittest.TestCase):
         self.assertEqual(body["to"], ["student@btechx.online"])
         self.assertIn("518293", body["text"])
 
+        from unittest.mock import patch
+
         mock_sg = MagicMock(return_value={"ok": True})
-        res_sg = sendSignInCodeEmail(
-            {"to": "student@btechx.online", "code": "619204", "expiresInMinutes": 10},
-            mailer_client=mock_sg,
-        )
+        with patch("backend.email_service.EMAIL_PROVIDER", ""), patch("backend.email_service.RESEND_API_KEY", ""), patch("backend.email_service.SENDGRID_API_KEY", "sg_test_key"):
+            res_sg = sendSignInCodeEmail(
+                {"to": "student@btechx.online", "code": "619204", "expiresInMinutes": 10},
+                mailer_client=mock_sg,
+            )
         self.assertTrue(res_sg["ok"])
+        self.assertEqual(res_sg["provider"], "sendgrid")
+
+    def test_console_provider_disabled_in_prod_or_without_dev_otp(self):
+        from unittest.mock import patch
+        from backend.email_service import resolve_email_provider
+
+        with patch("backend.email_service.ALLOW_DEV_OTP", False), patch.dict("os.environ", {}, clear=False):
+            self.assertEqual(resolve_email_provider("console"), "")
+        with patch("backend.email_service.ALLOW_DEV_OTP", True), patch.dict("os.environ", {"VERCEL": "1"}, clear=False):
+            self.assertEqual(resolve_email_provider("console"), "")
+        with patch("backend.email_service.ALLOW_DEV_OTP", True), patch.dict("os.environ", {"VERCEL": ""}, clear=False):
+            self.assertEqual(resolve_email_provider("console"), "console")
 
 
 if __name__ == "__main__":

@@ -617,16 +617,14 @@ def send_email_otp(payload: OtpSendRequest, request: Request, response: Response
     active_provider = resolve_email_provider()
     explicit_console = os.getenv("EMAIL_PROVIDER", "").strip().lower() == "console"
 
-    if active_provider in ("resend", "sendgrid") or (GMAIL_USER and GMAIL_APP_PASSWORD and not explicit_console) or (active_provider == "console" and not ALLOW_DEV_OTP):
+    if active_provider in ("resend", "sendgrid") or (GMAIL_USER and GMAIL_APP_PASSWORD and not explicit_console):
         send_mode = active_provider
         try:
-            if active_provider in ("resend", "sendgrid") or explicit_console:
+            if active_provider in ("resend", "sendgrid"):
                 send_sign_in_code_email(to=email, code=code, expires_in_minutes=10, provider=active_provider)
-            elif GMAIL_USER and GMAIL_APP_PASSWORD:
+            else:
                 send_mode = "smtp"
                 _send_otp_gmail(email, code)
-            else:
-                send_sign_in_code_email(to=email, code=code, expires_in_minutes=10, provider="console")
         except smtplib.SMTPAuthenticationError:
             raise HTTPException(
                 status_code=502,
