@@ -41,7 +41,7 @@ def videos_health(
 @router.get("/recommended")
 def recommended_sheet_videos(
     exclude: str = "",
-    limit: int = 12,
+    limit: int = 0,
     btechx_token: str | None = Cookie(default=None),
     btechx_session: str | None = Cookie(default=None),
     btechx_refresh: str | None = Cookie(default=None),
@@ -49,8 +49,8 @@ def recommended_sheet_videos(
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
-    items = store.list_sheet_videos(limit=limit, exclude_id=exclude)
-    return {"ok": True, "videos": items}
+    items, stats = store.list_sheet_videos_with_stats(limit=limit, exclude_id=exclude)
+    return {"ok": True, "videos": items, "stats": stats}
 
 
 @router.post("")

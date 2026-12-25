@@ -927,6 +927,40 @@ def save_user_xchat_quota(user_id: str, window_start: float, count: int) -> bool
     return False
 
 
+def get_user_drive_status_snapshot(user_id: str) -> tuple[Optional[dict], int]:
+    """Fetch encrypted_drive_token and xchat_chat_count in a single DB query."""
+    if not is_db_configured() or not _is_valid_uuid(user_id):
+        return None, 0
+    try:
+        with get_db_conn() as conn:
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    cur.execute(
+                        "SELECT encrypted_drive_token, xchat_chat_count FROM public.user_xchat_state WHERE user_id = %s::uuid LIMIT 1;",
+                        (user_id,),
+                    )
+                    row = cur.fetchone()
+                    if not row:
+                        return None, 0
+                    tok = decrypt_payload(row["encrypted_drive_token"]) if row.get("encrypted_drive_token") else None
+                    cnt = max(0, int(row.get("xchat_chat_count") or 0))
+                    return tok, cnt
+    except Exception as exc:
+        logger.warning("get_user_drive_status_snapshot pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            rows = _rest_request("GET", f"user_xchat_state?select=encrypted_drive_token,xchat_chat_count&user_id=eq.{quote(str(user_id), safe='')}&limit=1")
+            if isinstance(rows, list) and rows:
+                row = rows[0]
+                tok = decrypt_payload(row["encrypted_drive_token"]) if row.get("encrypted_drive_token") else None
+                cnt = max(0, int(row.get("xchat_chat_count") or 0))
+                return tok, cnt
+        except Exception as exc:
+            logger.warning("get_user_drive_status_snapshot rest failed: %s", exc)
+    return None, 0
+
+
 def get_user_drive_tokens(user_id: str) -> Optional[dict]:
     if not is_db_configured() or not _is_valid_uuid(user_id):
         return None

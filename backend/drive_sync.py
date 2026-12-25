@@ -22,6 +22,7 @@ from backend.auth import (
 from backend.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 from backend.db import (
     get_user_account_epoch,
+    get_user_drive_status_snapshot,
     get_user_drive_tokens,
     get_user_xchat_chat_count,
     save_user_drive_tokens,
@@ -478,30 +479,50 @@ def drive_status(
     btechx_refresh: str | None = Cookie(default=None),
     btechx_drive_token: str | None = Cookie(default=None),
 ):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     user = _require_user(btechx_token, btechx_session, btechx_refresh)
     uid = str(user.get("id") or user.get("email") or "")
+    now = time.time()
+    cached = _DRIVE_TOK_CACHE.get(f"snap:{uid}")
+    if cached and now < cached[0] and isinstance(cached[1], tuple):
+        db_tok, chat_count = cached[1]
+    else:
+        db_tok, chat_count = get_user_drive_status_snapshot(uid)
+        _DRIVE_TOK_CACHE[f"snap:{uid}"] = (now + _DRIVE_TOK_CACHE_TTL_S, (db_tok, chat_count))
+        _DRIVE_TOK_CACHE[uid] = (now + _DRIVE_TOK_CACHE_TTL_S, db_tok)
     tok = _get_valid_drive_token(request, response, btechx_drive_token, uid)
     return {
         "ok": True,
         "connected": bool(tok),
-        "chatCount": get_user_xchat_chat_count(uid),
+        "chatCount": chat_count,
     }
 
 
 @router.post("/disconnect")
 def disconnect_drive(
+    request: Request,
     response: Response,
     btechx_token: str | None = Cookie(default=None),
     btechx_session: str | None = Cookie(default=None),
     btechx_refresh: str | None = Cookie(default=None),
 ):
-    response.delete_cookie(key=_DRIVE_COOKIE, path="/")
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    is_https = bool(os.getenv("VERCEL")) or request.url.scheme == "https"
+    response.delete_cookie(
+        key=_DRIVE_COOKIE,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+    )
     user = verify_access_token(btechx_token, btechx_session, btechx_refresh)
     if user:
         uid = str(user.get("id") or user.get("email") or "")
         save_user_drive_tokens(uid, None)
-        _DRIVE_TOK_CACHE[str(uid)] = (time.time() + _DRIVE_TOK_CACHE_TTL_S, None)
-    return {"ok": True}
+        now = time.time()
+        _DRIVE_TOK_CACHE[uid] = (now + _DRIVE_TOK_CACHE_TTL_S, None)
+        _DRIVE_TOK_CACHE.pop(f"snap:{uid}", None)
+    return {"ok": True, "connected": False}
 
 
 @router.get("/restore")

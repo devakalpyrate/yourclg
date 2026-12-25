@@ -593,7 +593,37 @@ window.BTechXThemeStore = (function () {
     if (typeof rec.minimal_mode === "boolean") {
       document.documentElement.classList.toggle("btechx-minimal", rec.minimal_mode);
     }
+    try {
+      window.dispatchEvent(new CustomEvent("btechx:theme-changed", { detail: rec }));
+    } catch (e) {}
   }
+
+  let themeChannel = null;
+  if (typeof BroadcastChannel === "function") {
+    try {
+      themeChannel = new BroadcastChannel("btechx_theme_sync");
+      themeChannel.addEventListener("message", (ev) => {
+        if (ev && ev.data && typeof ev.data === "object") {
+          writeLocalMirror(ev.data);
+          applyClasses(ev.data);
+        }
+      });
+    } catch (e) {}
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (!e || !e.key) return;
+    if (
+      e.key === LS_JSON_KEY ||
+      e.key.startsWith("btechx_light_theme_") ||
+      e.key.startsWith("btechx_minimal_mode_")
+    ) {
+      restoreSync();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) restoreSync();
+  });
 
   function writeLocalMirror(rec) {
     try {
@@ -703,6 +733,9 @@ window.BTechXThemeStore = (function () {
     };
     writeLocalMirror(rec);
     applyClasses(rec);
+    if (themeChannel) {
+      try { themeChannel.postMessage(rec); } catch (e) {}
+    }
     writeIndexedDb(rec);
     writeCacheJson(rec);
     return rec;

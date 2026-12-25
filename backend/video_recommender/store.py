@@ -168,34 +168,60 @@ def _sheet_get_videos(cache_key: str) -> Optional[list]:
         return None
 
 
-def list_sheet_videos(limit: int = 12, exclude_id: str = "") -> list:
-    """Return unique approved, non-expired videos cached in the private Google Sheet."""
-    safe_limit = max(1, min(200, int(limit or 12)))
+def list_sheet_videos_with_stats(limit: int = 0, exclude_id: str = "") -> tuple[list, dict]:
+    """Return unique approved, non-expired videos cached in the private Google Sheet plus row audit stats."""
+    raw_lim = int(limit or 0)
+    safe_limit = 0 if raw_lim <= 0 else max(1, min(1000, raw_lim))
     excl = str(exclude_id or "").strip()
     now = time.time()
     all_key = "__sheet_all_videos__"
+    stats_key = "__sheet_all_videos_stats__"
     cached_all = _MEM_CACHE.get(all_key)
+    cached_stats = _MEM_CACHE.get(stats_key)
     items: list = []
+    stats: dict = {
+        "sheet_total_rows": 0,
+        "unique_valid": 0,
+        "returned_count": 0,
+        "skipped_duplicates": 0,
+        "skipped_unapproved": 0,
+        "skipped_expired": 0,
+        "skipped_invalid": 0,
+    }
 
-    if cached_all and now < cached_all[0]:
-        items = cached_all[1]
+    if cached_all and now < cached_all[0] and cached_stats and now < cached_stats[0]:
+        items = list(cached_all[1])
+        stats = dict(cached_stats[1])
     elif is_sheets_configured():
         try:
-            res = _sheets_request("GET", "values/videos!A2:P2000")
+            res = _sheets_request("GET", "values/videos!A2:P")
             rows = (res or {}).get("values") or []
             seen = set()
+            stats["sheet_total_rows"] = len(rows)
             # Walk newest-first so latest recommendations appear on top
             for row in reversed(rows):
                 if not row or len(row) < 6:
+                    stats["skipped_invalid"] += 1
                     continue
                 vid = str(row[4] or "").strip()
-                if not vid or vid in seen:
+                if not vid:
+                    stats["skipped_invalid"] += 1
+                    continue
+                if vid in seen:
+                    stats["skipped_duplicates"] += 1
                     continue
                 approved = str(row[13] if len(row) > 13 else "TRUE").strip().upper()
                 if approved in ("FALSE", "0", "NO"):
+                    stats["skipped_unapproved"] += 1
                     continue
-                expires_at = float(row[15]) if len(row) > 15 and str(row[15]).strip() else 0.0
+                expires_at = 0.0
+                if len(row) > 15 and str(row[15]).strip():
+                    try:
+                        expires_at = float(row[15])
+                    except Exception:
+                        expires_at = 0.0
                 if expires_at and now > expires_at:
+                    stats["skipped_expired"] += 1
                     continue
                 seen.add(vid)
                 items.append({
@@ -207,13 +233,23 @@ def list_sheet_videos(limit: int = 12, exclude_id: str = "") -> list:
                     "start_seconds": int(float(row[9])) if len(row) > 9 and str(row[9]).strip() else None,
                     "url": str(row[10] if len(row) > 10 else f"https://www.youtube.com/watch?v={vid}"),
                 })
+            stats["unique_valid"] = len(items)
             _MEM_CACHE[all_key] = (now + settings.MEMORY_CACHE_TTL_SEC, items)
+            _MEM_CACHE[stats_key] = (now + settings.MEMORY_CACHE_TTL_SEC, stats)
         except Exception as exc:
             logger.warning("Google Sheet list_sheet_videos failed: %s", exc)
 
     if excl:
         items = [v for v in items if v.get("id") != excl]
-    return items[:safe_limit]
+    out_items = items if safe_limit == 0 else items[:safe_limit]
+    stats["returned_count"] = len(out_items)
+    return out_items, stats
+
+
+def list_sheet_videos(limit: int = 12, exclude_id: str = "") -> list:
+    """Return unique approved, non-expired videos cached in the private Google Sheet."""
+    items, _ = list_sheet_videos_with_stats(limit=limit, exclude_id=exclude_id)
+    return items
 
 
 def search_sheet_videos(query: str, limit: int = 3) -> list:

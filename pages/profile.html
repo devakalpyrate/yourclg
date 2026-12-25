@@ -1366,7 +1366,7 @@
       </div>
     </main>
 
-    <script src="assets/js/nav.js?v=26.6"></script>
+    <script src="assets/js/nav.js?v=26.7"></script>
     <script src="assets/js/version-check.js?v=21.7"></script>
     <script>
       (function () {
@@ -1435,19 +1435,29 @@
             if (memBox) memBox.textContent = txt || "No memory built yet. Start chatting in XChat to build your study memory.";
           }
 
+          function setDriveUIState(ok) {
+            if (badgeEl) {
+              badgeEl.textContent = ok ? "Connected (Auto-Backup On)" : "Not Connected";
+              badgeEl.style.color = ok ? "#4ade80" : "#f87171";
+            }
+            if (connBtn) connBtn.style.display = ok ? "none" : "inline-flex";
+            if (syncBtn) syncBtn.style.display = ok ? "inline-flex" : "none";
+            if (discBtn) discBtn.style.display = ok ? "inline-flex" : "none";
+            try {
+              if (ok) localStorage.setItem("btechx_drive_ok", "1");
+              else localStorage.removeItem("btechx_drive_ok");
+            } catch (e) {}
+          }
+
           async function refreshDriveStatus() {
             try {
-              const res = await fetch("/api/xchat/drive/status");
+              const res = await fetch("/api/xchat/drive/status", {
+                credentials: "same-origin",
+                cache: "no-store",
+              });
               if (!res.ok) return;
               const d = await res.json();
-              const ok = Boolean(d.connected);
-              if (badgeEl) {
-                badgeEl.textContent = ok ? "Connected (Auto-Backup On)" : "Not Connected";
-                badgeEl.style.color = ok ? "#4ade80" : "#f87171";
-              }
-              if (connBtn) connBtn.style.display = ok ? "none" : "inline-flex";
-              if (syncBtn) syncBtn.style.display = ok ? "inline-flex" : "none";
-              if (discBtn) discBtn.style.display = ok ? "inline-flex" : "none";
+              setDriveUIState(Boolean(d.connected));
             } catch (e) {}
           }
 
@@ -1486,9 +1496,25 @@
 
           if (discBtn) {
             discBtn.addEventListener("click", async () => {
-              await fetch("/api/xchat/drive/disconnect", { method: "POST" }).catch(() => {});
-              xTimer = showStatus(statusEl, "Google Drive disconnected.", xTimer);
-              refreshDriveStatus();
+              const prevLabel = discBtn.textContent;
+              discBtn.disabled = true;
+              discBtn.textContent = "Disconnecting...";
+              try {
+                const res = await fetch("/api/xchat/drive/disconnect", {
+                  method: "POST",
+                  credentials: "same-origin",
+                  cache: "no-store",
+                });
+                if (!res.ok) throw new Error("Could not disconnect Google Drive.");
+                setDriveUIState(false);
+                xTimer = showStatus(statusEl, "Google Drive disconnected.", xTimer);
+              } catch (err) {
+                xTimer = showStatus(statusEl, (err && err.message) || "Disconnect failed. Please try again.", xTimer);
+                await refreshDriveStatus();
+              } finally {
+                discBtn.disabled = false;
+                discBtn.textContent = prevLabel;
+              }
             });
           }
 
@@ -1667,6 +1693,18 @@
         });
         syncThemeUI();
         syncMinimalModeUI();
+
+        window.addEventListener("btechx:theme-changed", () => {
+          syncThemeUI();
+          syncMinimalModeUI();
+        });
+        window.addEventListener("storage", (e) => {
+          if (!e || !e.key) return;
+          if (e.key === THEME_MODE_KEY || e.key === MINIMAL_MODE_KEY || e.key === "btechx_theme_json") {
+            syncThemeUI();
+            syncMinimalModeUI();
+          }
+        });
 
         // Year 1..4 selector + dirty-state tracking for Save button
         let selectedYear = null;

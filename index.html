@@ -3,6 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      try {
+        var _ua = navigator.userAgent || "";
+        var _isBot = /bot|crawl|spider|slurp|google|bing|duckduck|yandex|baidu|gptbot|claudebot|perplexity|lighthouse/i.test(_ua);
+        if (
+          !_isBot &&
+          !localStorage.getItem("btechx_access_token") &&
+          !localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_guest") !== "1" &&
+          localStorage.getItem("btechx_onboarded") !== "1"
+        ) {
+          document.documentElement.style.visibility = "hidden";
+          window.location.replace("welcome.html");
+        }
+      } catch (e) {}
+    </script>
     <meta
       name="business-profile-verification"
       content="ZKzZoDLgDnEG0BfekE5nd4ky9Qb69mKKGsF2LKGyZ4g"
@@ -1464,7 +1480,7 @@
       </div>
     </footer>
 
-    <script src="assets/js/nav.js?v=26.6"></script>
+    <script src="assets/js/nav.js?v=26.7"></script>
     <script src="assets/js/pdf-modal.js?v=20.4"></script>
     <script>
       // Year Filter Script
