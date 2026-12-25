@@ -441,7 +441,7 @@ def serve_public_profile_page(profile_ref: str, request: Request):
     course = data["course"] or "B.Tech"
     branch = data["branch"] or "Engineering"
     year_label = _year_ordinal(data["year"])
-    canonical_url = f"https://www.btechx.online/u/{data['slug']}"
+    canonical_url = f"https://btechx.online/u/{data['slug']}"
     initials = "".join(part[0].upper() for part in name.split()[:2] if part) or "BX"
     year_subjects = {
         1: ["Mathematics I & II", "Physics", "C Programming", "BEE & IEE", "Mechanics"],
@@ -469,7 +469,7 @@ def serve_public_profile_page(profile_ref: str, request: Request):
             {
                 "@type": "BreadcrumbList",
                 "itemListElement": [
-                    {"@type": "ListItem", "position": 1, "name": "BTechX", "item": "https://www.btechx.online/"},
+                    {"@type": "ListItem", "position": 1, "name": "BTechX", "item": "https://btechx.online/"},
                     {"@type": "ListItem", "position": 2, "name": name, "item": canonical_url},
                 ],
             },
@@ -492,7 +492,7 @@ def serve_public_profile_page(profile_ref: str, request: Request):
   <meta property="og:title" content="{esc(title_str)}" />
   <meta property="og:description" content="{esc(desc_str)}" />
   <meta property="og:url" content="{esc(canonical_url)}" />
-  <meta property="og:image" content="https://www.btechx.online/logo.png" />
+  <meta property="og:image" content="https://btechx.online/logo.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="{esc(title_str)}" />
   <meta name="twitter:description" content="{esc(desc_str)}" />

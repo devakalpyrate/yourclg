@@ -1589,7 +1589,7 @@
           const isLocal = host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0";
           const baseOrigin = isLocal
             ? window.location.origin
-            : (host.endsWith("btechx.online") ? "https://www.btechx.online" : window.location.origin);
+            : (host.endsWith("btechx.online") ? "https://btechx.online" : window.location.origin);
           return `${baseOrigin}${path}`;
         }
 
