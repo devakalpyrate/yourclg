@@ -397,7 +397,7 @@ def _resolve_public_profile(profile_ref: str) -> tuple[str, dict | None]:
         year_int = None
     return "ok", {
         "id": uid,
-        "slug": f"{_slugify_name(name)}--{uid}",
+        "slug": uid,
         "name": name,
         "college_name": college,
         "course": course,

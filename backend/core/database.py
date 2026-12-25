@@ -98,7 +98,7 @@ def _get_pool() -> Optional[ThreadedConnectionPool]:
         return None
     if _POOL is None:
         dsn = _get_db_url()
-        max_conns = 3 if os.getenv("VERCEL") else 6
+        max_conns = 6 if os.getenv("VERCEL") else 16
         min_conns = 0 if os.getenv("VERCEL") else 1
         if dsn:
             _POOL = ThreadedConnectionPool(
@@ -143,12 +143,20 @@ def get_db_conn():
         yield None
         return
     try:
-        conn = pool.getconn()
+        try:
+            conn = pool.getconn()
+        except Exception as exc:
+            if "exhausted" in str(exc).lower():
+                time.sleep(0.15)
+                conn = pool.getconn()
+            else:
+                raise
         if conn.closed:
             pool.putconn(conn, close=True)
             conn = pool.getconn()
-    except Exception:
-        _PG_FAIL_UNTIL = time.time() + 30.0
+    except Exception as exc:
+        if "exhausted" not in str(exc).lower():
+            _PG_FAIL_UNTIL = time.time() + 30.0
         raise
     broken = False
     try:

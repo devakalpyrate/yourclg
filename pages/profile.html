@@ -1579,13 +1579,7 @@
         function buildPublicProfilePath(userObj) {
           const id = String((userObj && userObj.id) || uid || "").trim();
           if (!id) return "";
-          const rawName = String((userObj && userObj.name) || "").trim().replace(/\d{5,}/g, "");
-          const slug = rawName
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-+|-+$/g, "")
-            .slice(0, 48) || "student";
-          return `/u/${slug}--${id}`;
+          return `/u/${id}`;
         }
 
         function buildPublicProfileUrl(userObj) {

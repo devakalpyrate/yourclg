@@ -23,14 +23,14 @@
 - **⚡ Python FastAPI Full-Stack Backend (`backend/`, `api/index.py`, `vercel.json`)**:
   - Serverless-ready FastAPI backend deployed on **Vercel** (`@vercel/python`), serving protected pages, auth APIs, and the server-side Model Paper Engine.
   - `/tmp` fallback support for read-only serverless filesystems and `.vercelignore` filtering to exclude heavy local PDFs/office files while bundling `Data/Questions/*.csv` and diagram assets.
-- **🔐 Supabase Auth, Google OAuth & Account Isolation (`login.html`, `welcome.html`, `backend/auth.py`, `backend/db.py`)**:
-  - Email + Password signup/login and Google OAuth sign-in with Terms & Conditions acceptance (`terms.html`, `privacy.html`).
-  - **Dual vs Google-Only Rules**: Accounts originally created via Email + Password can log in with both Email/Password and Google and retain password-change rights; Google-first accounts are locked to Google Sign-In (`Google Login`) and cannot log in or set a password via email/password.
-  - Strictly isolated per-user sessions, theme settings, study year preferences, and 24-hour model paper cache.
-  - Security hardening: rate limiting, XSS escaping, open-redirect validation, security headers, and `403` protection on `.env`, `backend/`, and raw `Data/Questions/*.csv`.
-- **⚙️ Production Settings Dashboard (`settings.html`)**:
-  - Responsive two-column layout with left-side clickable section boxes (horizontal scrollable strip on mobile): **Account**, **Appearance & Theme** (Invert Light Mode + Minimal Distraction-Free Mode), **Study Preferences**, **Change Password** (hidden inputs replaced with a `Google Login` notice for Google-only accounts), and **Delete Account**.
-  - **Emergency Deleted Users Archive (`public.deleted_users`)**: Deleting an account deactivates active access and signs the user out while safely archiving a JSON snapshot in PostgreSQL (`deleted_users`) for emergency recovery.
+- **🔐 Auth, Transactional Email OTP & Cross-Tab Sync (`pages/login.html`, `backend/auth.py`, `backend/email_service.py`, `assets/js/nav.js`)**:
+  - **Google OAuth + 6-Digit Email OTP**: Transactional email OTP via Resend / SendGrid / Gmail SMTP (with dev-only console mock gated by `ALLOW_DEV_OTP`, fail-closed in production), HMAC-SHA256 hashed OTP challenges (`public.otp_challenges`), and interactive point-to-tick OTP + mobile Lotus bloom UI.
+  - **Cross-Tab Auto-Refresh & Session Isolation**: Logging out or switching accounts in one tab automatically syncs and reloads other open tabs on return; strictly isolated per-user sessions, theme preferences, and study year state.
+  - **Security Hardening**: Rate limiting, XSS escaping (`</script>` breakout protection), prompt-injection & cross-user query guards in `backend/xchat.py`, security headers, and `403` protection on `.env`, `backend/`, and raw `Data/Questions/*.csv`.
+- **⚙️ Profile, Theme Persistence & Public Academic Cards (`pages/profile.html`, `/u/<id>`)**:
+  - Unified responsive dashboard for **Account**, **Appearance & Theme** (Invert Light Mode + Minimal Distraction-Free Mode synced to encrypted DB prefs), **XChat Details** (Google Drive `appDataFolder` auto-backup), and **Delete Account**.
+  - **Private-by-Default Public Academic Profile (`/u/<id>`)**: Opt-in `is_public` toggle sharing only Name (with numeric masking), College, Course, Branch, and Year (email & phone always private), SSR `Person` JSON-LD metadata, and live visibility sync.
+  - **7-Day Encrypted Retention & Quota Guard (`public.deleted_users`, `public.email_quota_guard`)**: Deleted accounts are AES-256-GCM encrypted and auto-purged after 7 days; re-login starts fresh while `email_quota_guard` prevents XChat/YouTube quota resets across delete/re-login cycles.
 - **📄 Central Drive PDF Registry & Auto-Unblur (`Data/pdf-links.json`, `assets/js/pdf-modal.js`)**:
   - Single JSON registry managing all Syllabus and Subject PDFs; Syllabus rows and blurred Home page subject cards automatically unlock and become clickable as soon as their Drive `url` or `notes_page` is added.
 - **📱 Mobile & UI Refinement**:
@@ -47,8 +47,8 @@
   - Desktop-exclusive RAG study assistant backed by Pinecone vector DB indexed with CGU syllabus & PYQs, KaTeX/LaTeX math & table rendering, streaming responses, and user memory summary.
   - **40-Credit System**: Starts a 3-hour reset countdown only when 10% (4 credits) or fewer remain.
   - **Zero-Cost Google Drive Backup**: Stores and syncs chat threads, deletions, and memory directly in each user's private Google Drive `appDataFolder`.
-- **📰 Articles & Interactive Websites (`pages/articles.html`, `assets/js/articles-data.js`)**:
-  - NotebookLM research cards with hover previews plus a compact **Interactive Websites** grid covering Cryptography, System Design, SQL, DSA, Electronics, Arduino, Wiring, and Mechanical 3D guides.
+- **📰 Articles & Resources (`pages/articles.html`, `assets/js/articles-data.js`)**:
+  - 4-tab layout (**Featured**, **Interactive Websites**, **Videos**, **Research Paper**) with a sliding pill indicator (responsive `2×2` grid on mobile), dot-matrix skeleton loaders, duration timestamps, randomized Google Sheet video library, and Coming Soon placeholder for open-access Research Papers.
 - **🎬 YouTube-Style Video Viewer (`video-viewer.html`)**:
   - Single-page watch experience (`video-viewer.html?v=<id>`) with an unscrollable full-viewport desktop theater layout and a mobile YouTube-style sticky player + feed layout.
   - Smooth constant-speed (`linear`) dark shimmer skeleton loader while the embedded player initializes, plus `file://` preview fallback and dynamic recommendation sidebar.
@@ -67,8 +67,8 @@
   - **Realiology**: Next-generation Sanatana Dharma knowledge retrieval engine based on RAG architecture.
 - **🔄 Silent Auto-Update System**:
   - Client-side background version checker (`version.json`) that silently reloads updated assets without disrupting active study sessions.
-- **🔍 SEO & Search Console Ready**:
-  - Pre-configured `btechxmap.xml`, `robots.txt`, open-graph tags, and clean semantic markup.
+- **📚 Unified Documentation & SEO/GEO/AEO (`pages/docs.html`, `robots.txt`, `btechxmap.xml`, `llms.txt`, `llms-full.txt`)**:
+  - Dedicated `docs.html` with Privacy Policy, Terms & Conditions, and System AI Classification, plus `robots.txt`, `/sitemap.xml`, `btechxmap.xml`, `llms.txt`, `llms-full.txt`, and `/.well-known/llms.txt` for search engines and AI crawlers.
 
 ---
 
@@ -89,19 +89,22 @@ BTechX/
 ├── api/                  # Vercel serverless FastAPI entrypoint (index.py)
 ├── backend/              # FastAPI app, auth, DB, RAG XChat, Drive sync & paper engine
 │   ├── core/             # Infrastructure: AES-256-GCM / payload crypto & DB pool/schema
-│   └── ...               # app.py, auth.py, db.py, drive_sync.py, xchat.py, paper_engine.py
+│   ├── video_recommender/# Google Sheets & Postgres video cache + recommendation router
+│   └── ...               # app.py, auth.py, db.py, email_service.py, drive_sync.py, xchat.py, paper_engine.py
 ├── pages/                # All HTML pages (except index.html)
 │   ├── 1stYearSub/       # 1st Year Subject pages (math1.html, cse.html, bee.html, etc.)
 │   ├── 2ndYearSub/       # 2nd Year Subject pages (dmgt.html, dbe.html, dccn.html, co.html, etc.)
 │   ├── login.html        # Sign In / Google OAuth / 6-box Email OTP
 │   ├── xchat.html        # XChat AI Tutor workspace
 │   ├── paper.html        # Model Paper generator (desktop)
-│   ├── articles.html     # Articles & Interactive Websites (?from=btechx)
+│   ├── articles.html     # Featured, Interactive Websites, Videos & Research Paper tabs
 │   ├── syllabus.html     # Syllabus directory (auto-synced with pdf-links.json)
-│   ├── profile.html      # Account, Appearance, XChat Details & Delete Account
+│   ├── profile.html      # Account, Public Profile (/u/<id>), Appearance, XChat & Delete Account
+│   ├── docs.html         # Unified Privacy Policy, Terms & System AI Classification
 │   ├── video-viewer.html # Single-page video viewer
 │   ├── viewer.html       # Document / PDF viewer (/v short route)
-│   └── ...               # about.html, terms.html, privacy.html, welcome.html, settings.html
+│   └── ...               # about.html, terms.html, privacy.html
+├── tests/                # Unit tests (test_email_otp.py)
 ├── images/               # Unified image assets (logo.png, previews & articles/)
 ├── assets/
 │   ├── css/              # Extracted page stylesheets (login.css, legal.css)

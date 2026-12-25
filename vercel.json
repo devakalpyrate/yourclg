@@ -27,6 +27,7 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "api/index.py" },
+    { "src": "/u/(.*)", "dest": "api/index.py" },
     { "src": "/paper\\.html", "dest": "api/index.py" },
     { "src": "/articles\\.html", "dest": "api/index.py" },
     { "src": "/xchat\\.html", "dest": "api/index.py" },

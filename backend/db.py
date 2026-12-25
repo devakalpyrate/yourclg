@@ -197,37 +197,36 @@ def get_profile_auth_info(email: str = "", user_id: str = "") -> Optional[dict]:
         return None
     try:
         with get_db_conn() as conn:
-            if conn is None:
-                return None
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                _ensure_two_table_schema(cur)
-                if user_id and _is_valid_uuid(user_id):
-                    cur.execute(
-                        """
-                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, is_public, terms_accepted, terms_accepted_at
-                        FROM public.users
-                        WHERE id = %s::uuid
-                        LIMIT 1;
-                        """,
-                        (user_id,),
-                    )
-                    row = cur.fetchone()
-                    if row:
-                        return _decode_user_row(row)
-                if email:
-                    email_h = hash_email(email)
-                    cur.execute(
-                        """
-                        SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
-                        FROM public.users
-                        WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
-                        LIMIT 1;
-                        """,
-                        (email_h, email.strip()),
-                    )
-                    row = cur.fetchone()
-                    if row:
-                        return _decode_user_row(row)
+            if conn is not None:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _ensure_two_table_schema(cur)
+                    if user_id and _is_valid_uuid(user_id):
+                        cur.execute(
+                            """
+                            SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, is_public, terms_accepted, terms_accepted_at
+                            FROM public.users
+                            WHERE id = %s::uuid
+                            LIMIT 1;
+                            """,
+                            (user_id,),
+                        )
+                        row = cur.fetchone()
+                        if row:
+                            return _decode_user_row(row)
+                    if email:
+                        email_h = hash_email(email)
+                        cur.execute(
+                            """
+                            SELECT id::text, name, email, phone, college_name, course, branch, google_login, year, terms_accepted, terms_accepted_at
+                            FROM public.users
+                            WHERE email_hash = %s OR LOWER(email) = LOWER(%s)
+                            LIMIT 1;
+                            """,
+                            (email_h, email.strip()),
+                        )
+                        row = cur.fetchone()
+                        if row:
+                            return _decode_user_row(row)
     except Exception as exc:
         logger.warning("get_profile_auth_info pg failed: %s", exc)
     if _is_rest_configured():
