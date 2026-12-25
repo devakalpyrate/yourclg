@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from backend.auth import _set_auth_cookie, router as auth_router, verify_access_token
@@ -17,7 +17,14 @@ from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
 from backend.db import check_user_exists, get_db_tables, get_profile_auth_info, get_user_preferences, is_db_configured
 from backend.drive_sync import router as drive_sync_router
 from backend.paper_engine import router as paper_router
-from backend.papers import router as papers_router
+from backend.papers import (
+    _list_published_papers,
+    build_dynamic_sitemap_xml,
+    get_published_paper_by_id,
+    render_research_paper_detail_html,
+    render_research_papers_directory_html,
+    router as papers_router,
+)
 from backend.rate_limit import check_rate_limit, is_rate_limited
 from backend.video_recommender.router import router as video_router
 from backend.xchat import router as xchat_router
@@ -606,9 +613,35 @@ def serve_public_profile_page(profile_ref: str, request: Request):
     )
 
 
+@app.get("/research-papers")
+@app.get("/papers")
+def serve_public_research_papers():
+    papers = _list_published_papers(limit=100)
+    return HTMLResponse(
+        content=render_research_papers_directory_html(papers),
+        headers={"Cache-Control": "public, max-age=120"},
+    )
+
+
+@app.get("/paper/{paper_id}")
+def serve_public_research_paper_detail(paper_id: str):
+    paper = get_published_paper_by_id(paper_id)
+    if not paper:
+        raise HTTPException(status_code=404, detail="Research paper not found.")
+    return HTMLResponse(
+        content=render_research_paper_detail_html(paper),
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
 @app.get("/sitemap.xml")
+@app.get("/btechxmap.xml")
 def serve_sitemap_alias():
-    return FileResponse(BASE_DIR / "btechxmap.xml", media_type="application/xml")
+    return Response(
+        content=build_dynamic_sitemap_xml(BASE_DIR / "btechxmap.xml"),
+        media_type="application/xml",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
 
 
 @app.get("/.well-known/llms.txt")

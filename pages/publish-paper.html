@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Publish Research Paper - BTechX</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css?v=25.8" />
+    <script>
+      try {
+        if (
+          localStorage.getItem("btechx_user") &&
+          localStorage.getItem("btechx_access_token") &&
+          localStorage.getItem("btechx_guest") !== "1"
+        ) {
+          document.documentElement.classList.add("btechx-authed");
+        } else {
+          window.location.replace(
+            "login.html?next=" + encodeURIComponent("publish-paper.html"),
+          );
+        }
+      } catch (e) {
+        window.location.replace("login.html?next=publish-paper.html");
+      }
+    </script>
+    <script>
+      try {
+        var _tj = JSON.parse(localStorage.getItem("btechx_theme_json") || "null");
+        var _tu = JSON.parse(localStorage.getItem("btechx_user") || "null");
+        var _tid = _tu && _tu.id ? String(_tu.id) : "";
+        var _lt =
+          _tid && localStorage.getItem("btechx_light_theme_" + _tid) !== null
+            ? localStorage.getItem("btechx_light_theme_" + _tid) === "1"
+            : Boolean(_tj && _tj.light_theme === true);
+        if (_lt) document.documentElement.classList.add("btechx-light-theme");
+      } catch (e) {}
+    </script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        overflow-x: hidden;
+        min-height: 100dvh;
+        background: #09090b;
+        color: #f4f4f5;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      .pub-shell {
+        width: 100%;
+        max-width: 540px;
+        margin: 0 auto;
+        padding: 18px 18px calc(36px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .pub-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      .pub-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: #f4f4f5;
+        text-decoration: none;
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+
+      .pub-card {
+        width: 100%;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+
+      .pub-card h1 {
+        margin: 0 0 6px;
+        font-size: 1.32rem;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.02em;
+      }
+
+      .pub-sub {
+        margin: 0 0 20px;
+        font-size: 0.84rem;
+        color: #a1a1aa;
+        line-height: 1.45;
+      }
+
+      .pub-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-bottom: 16px;
+      }
+
+      .pub-field label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #e4e4e7;
+      }
+
+      .pub-field input[type="text"],
+      .pub-field textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: #09090b;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.94rem;
+        outline: none;
+        transition: border-color 0.2s ease;
+      }
+
+      .pub-field input[type="text"]:focus,
+      .pub-field textarea:focus {
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+
+      .pub-field textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+
+      .pub-file-drop {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 12px;
+        border: 1px dashed rgba(255, 255, 255, 0.26);
+        background: #09090b;
+        cursor: pointer;
+      }
+
+      .pub-file-drop input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .pub-file-name {
+        font-size: 0.86rem;
+        color: #d4d4d8;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pub-file-badge {
+        flex-shrink: 0;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+
+      .pub-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .pub-submit {
+        flex: 1;
+        padding: 12px 18px;
+        border-radius: 999px;
+        border: none;
+        background: #ffffff;
+        color: #09090b;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .pub-submit:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .pub-cancel {
+        padding: 12px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: transparent;
+        color: #e4e4e7;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .pub-status {
+        margin-top: 12px;
+        min-height: 20px;
+        font-size: 0.84rem;
+        color: #a1a1aa;
+        line-height: 1.45;
+      }
+
+      .pub-status.is-error {
+        color: #f87171;
+      }
+
+      .pub-status.is-ok {
+        color: #4ade80;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="pub-shell">
+      <div class="pub-topbar">
+        <a class="pub-back-btn" href="articles.html#r-paper">
+          <i class="fas fa-arrow-left"></i>
+          <span>Research Papers</span>
+        </a>
+      </div>
+
+      <form class="pub-card" id="mobilePaperForm" novalidate>
+        <h1>Publish Research Paper</h1>
+        <p class="pub-sub">Upload your PDF directly to BTechX Open Access. Max size: 25 MB.</p>
+
+        <div class="pub-field">
+          <label for="paperTitleInput">Title</label>
+          <input
+            type="text"
+            id="paperTitleInput"
+            maxlength="180"
+            placeholder="Enter research paper title"
+            required
+          />
+        </div>
+
+        <div class="pub-field">
+          <label for="paperDescInput">Description</label>
+          <textarea
+            id="paperDescInput"
+            maxlength="1500"
+            placeholder="Write a short abstract or description..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="pub-field">
+          <label for="paperFileInput">Upload File (PDF)</label>
+          <div class="pub-file-drop">
+            <span class="pub-file-name" id="paperFileName">Choose PDF file...</span>
+            <span class="pub-file-badge">Browse PDF</span>
+            <input type="file" id="paperFileInput" accept=".pdf,application/pdf" required />
+          </div>
+        </div>
+
+        <div class="pub-actions">
+          <button type="submit" class="pub-submit" id="paperPublishSubmitBtn">Publish Paper</button>
+          <a href="articles.html#r-paper" class="pub-cancel" id="paperCancelLink">Cancel</a>
+        </div>
+
+        <div class="pub-status" id="paperUploadStatus" aria-live="polite"></div>
+      </form>
+    </main>
+
+    <script>
+      (function () {
+        const form = document.getElementById("mobilePaperForm");
+        const titleInput = document.getElementById("paperTitleInput");
+        const descInput = document.getElementById("paperDescInput");
+        const fileInput = document.getElementById("paperFileInput");
+        const fileNameEl = document.getElementById("paperFileName");
+        const submitBtn = document.getElementById("paperPublishSubmitBtn");
+        const statusEl = document.getElementById("paperUploadStatus");
+
+        function setStatus(msg, kind) {
+          if (!statusEl) return;
+          statusEl.textContent = msg || "";
+          statusEl.classList.remove("is-error", "is-ok");
+          if (kind === "error") statusEl.classList.add("is-error");
+          if (kind === "ok") statusEl.classList.add("is-ok");
+        }
+
+        function formatApiError(detail, fallback) {
+          if (typeof detail === "string" && detail.trim()) return detail;
+          if (Array.isArray(detail) && detail.length) {
+            return detail.map((d) => (d && d.msg ? d.msg : JSON.stringify(d))).join(", ");
+          }
+          return fallback;
+        }
+
+        if (fileInput && fileNameEl) {
+          fileInput.addEventListener("change", () => {
+            const f = fileInput.files && fileInput.files[0];
+            if (!f) {
+              fileNameEl.textContent = "Choose PDF file...";
+              return;
+            }
+            const mb = (f.size / (1024 * 1024)).toFixed(2);
+            fileNameEl.textContent = `${f.name} (${mb} MB)`;
+          });
+        }
+
+        if (form) {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const title = (titleInput && titleInput.value || "").trim();
+            const description = (descInput && descInput.value || "").trim();
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!title || !description) {
+              setStatus("Please enter both title and description.", "error");
+              return;
+            }
+            if (!file) {
+              setStatus("Please choose a PDF file to upload.", "error");
+              return;
+            }
+            if (!file.name.toLowerCase().endsWith(".pdf")) {
+              setStatus("Only PDF files (.pdf) are supported.", "error");
+              return;
+            }
+            if (file.size > 25 * 1024 * 1024) {
+              setStatus("PDF size must be 25 MB or less.", "error");
+              return;
+            }
+
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+              setStatus("Checking PDF & preparing secure upload...");
+              const hdr = await file.slice(0, 5).text();
+              if (!hdr.startsWith("%PDF-")) {
+                throw new Error("Selected file is not a valid PDF document.");
+              }
+
+              const initRes = await fetch("/api/papers/upload-url", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                  title,
+                  description,
+                  file_name: file.name,
+                  file_size_bytes: file.size,
+                  mime_type: "application/pdf",
+                }),
+              });
+              const initData = await initRes.json().catch(() => ({}));
+              if (!initRes.ok || !initData.upload_url) {
+                throw new Error(formatApiError(initData.detail, "Could not start upload session."));
+              }
+
+              setStatus("Uploading PDF directly to cloud storage...");
+              const putRes = await fetch(initData.upload_url, {
+                method: "PUT",
+                headers: { "Content-Type": "application/pdf" },
+                body: file,
+              });
+              if (!putRes.ok) {
+                throw new Error("Direct PDF upload failed. Please try again.");
+              }
+              const driveData = await putRes.json().catch(() => ({}));
+              if (!driveData.id) {
+                throw new Error("Upload finished without a file reference.");
+              }
+
+              setStatus("Finalizing & publishing paper...");
+              const pubRes = await fetch("/api/papers/publish", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                  upload_token: initData.upload_token,
+                  drive_file_id: driveData.id,
+                }),
+              });
+              const pubData = await pubRes.json().catch(() => ({}));
+              if (!pubRes.ok || !pubData.ok) {
+                throw new Error(formatApiError(pubData.detail, "Could not publish research paper."));
+              }
+
+              setStatus("Research paper published! Redirecting...", "ok");
+              setTimeout(() => {
+                window.location.href = "articles.html#r-paper";
+              }, 700);
+            } catch (err) {
+              setStatus(err && err.message ? err.message : "Upload failed.", "error");
+              if (submitBtn) submitBtn.disabled = false;
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

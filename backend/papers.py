@@ -1,6 +1,7 @@
 """Research Papers public listing & direct-to-owner-Drive publishing router."""
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
@@ -10,6 +11,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlencode
 
@@ -583,3 +585,332 @@ def report_research_paper(paper_id: str, request: Request):
         except Exception:
             pass
     return {"ok": True}
+
+
+def get_published_paper_by_id(paper_id: str) -> Optional[dict]:
+    try:
+        pid = str(uuid.UUID((paper_id or "").strip()))
+    except Exception:
+        return None
+    if is_db_configured():
+        try:
+            with get_db_conn() as conn:
+                if conn is not None:
+                    with conn.cursor() as cur:
+                        _ensure_two_table_schema(cur)
+                        cur.execute(
+                            """
+                            SELECT id::text, title, description, author_user_id::text, author_name, uploaded_by_name,
+                                   drive_file_id, file_name, file_size_bytes, storage_path, view_url, download_url, created_at
+                            FROM public.research_papers
+                            WHERE id = %s::uuid AND status = 'published'
+                            LIMIT 1;
+                            """,
+                            (pid,),
+                        )
+                        r = cur.fetchone()
+                        if r:
+                            fid = str(r[6] or "").strip()
+                            raw_author = str(r[5] or r[4] or "").strip()
+                            return {
+                                "id": str(r[0]),
+                                "title": str(r[1] or ""),
+                                "description": str(r[2] or ""),
+                                "author_user_id": str(r[3] or ""),
+                                "author_name": _mask_author_name(raw_author),
+                                "uploaded_by_name": _mask_author_name(raw_author),
+                                "file_name": str(r[7] or "paper.pdf"),
+                                "file_size_bytes": int(r[8] or 0),
+                                "storage_path": str(r[9] or ""),
+                                "view_url": str(r[10] or "").strip() or (f"https://drive.google.com/file/d/{fid}/preview" if fid else ""),
+                                "download_url": str(r[11] or "").strip() or (f"https://drive.google.com/uc?export=download&id={fid}" if fid else ""),
+                                "created_at": r[12].isoformat() if hasattr(r[12], "isoformat") else str(r[12] or ""),
+                            }
+        except Exception as exc:
+            logger.warning("get_published_paper_by_id pg failed: %s", exc)
+    if _is_rest_configured():
+        try:
+            res = _rest_request(
+                "GET",
+                f"research_papers?select=id,title,description,author_user_id,author_name,uploaded_by_name,drive_file_id,file_name,file_size_bytes,storage_path,view_url,download_url,created_at&id=eq.{quote(pid, safe='')}&status=eq.published&limit=1",
+            )
+            if isinstance(res, list) and res:
+                r = res[0]
+                fid = str(r.get("drive_file_id") or "").strip()
+                raw_author = str(r.get("uploaded_by_name") or r.get("author_name") or "").strip()
+                return {
+                    "id": str(r.get("id") or ""),
+                    "title": str(r.get("title") or ""),
+                    "description": str(r.get("description") or ""),
+                    "author_user_id": str(r.get("author_user_id") or ""),
+                    "author_name": _mask_author_name(raw_author),
+                    "uploaded_by_name": _mask_author_name(raw_author),
+                    "file_name": str(r.get("file_name") or "paper.pdf"),
+                    "file_size_bytes": int(r.get("file_size_bytes") or 0),
+                    "storage_path": str(r.get("storage_path") or ""),
+                    "view_url": str(r.get("view_url") or "").strip() or (f"https://drive.google.com/file/d/{fid}/preview" if fid else ""),
+                    "download_url": str(r.get("download_url") or "").strip() or (f"https://drive.google.com/uc?export=download&id={fid}" if fid else ""),
+                    "created_at": str(r.get("created_at") or ""),
+                }
+        except Exception as exc:
+            logger.warning("get_published_paper_by_id rest failed: %s", exc)
+    return None
+
+
+def _format_size_mb(size_bytes: int) -> str:
+    mb = max(0.01, (int(size_bytes or 0)) / (1024 * 1024))
+    return f"{mb:.2f} MB"
+
+
+def _iso_date_part(raw_ts: str, fallback: str = "2026-12-25") -> str:
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", (raw_ts or "").strip())
+    return m.group(1) if m else fallback
+
+
+def render_research_papers_directory_html(papers: list[dict]) -> str:
+    canonical = "https://btechx.online/research-papers"
+    page_title = "Research Papers in BTechX — Free Student & Academic PDFs | BTechX"
+    meta_desc = (
+        "Explore, read, and download free research papers in BTechX. "
+        "Student and academic research PDFs on AI, Computer Science, and Engineering published on BTechX."
+    )
+    items_ld = []
+    cards_html = []
+    for idx, p in enumerate(papers, start=1):
+        pid = str(p.get("id") or "").strip()
+        title = str(p.get("title") or "Untitled Paper").strip()
+        desc = str(p.get("description") or "").strip()
+        author = str(p.get("uploaded_by_name") or p.get("author_name") or "BTechX Student").strip()
+        size_txt = _format_size_mb(int(p.get("file_size_bytes") or 0))
+        pub_date = _iso_date_part(str(p.get("created_at") or ""))
+        paper_url = f"https://btechx.online/paper/{quote(pid, safe='')}"
+        dl_url = str(p.get("download_url") or "").strip()
+        items_ld.append({
+            "@type": "ListItem",
+            "position": idx,
+            "url": paper_url,
+            "name": title,
+        })
+        cards_html.append(
+            f'<article class="paper-card">'
+            f'<div class="paper-top">'
+            f'<div><h2 class="paper-title"><a href="/paper/{html.escape(pid, quote=True)}">{html.escape(title)}</a></h2>'
+            f'<p class="paper-desc">{html.escape(desc)}</p></div>'
+            f'<span class="paper-author">{html.escape(author)}</span>'
+            f'</div>'
+            f'<div class="paper-foot">'
+            f'<span class="paper-meta">PDF &middot; {html.escape(size_txt)} &middot; {html.escape(pub_date)}</span>'
+            f'<div class="paper-actions">'
+            f'<a class="btn-primary" href="/paper/{html.escape(pid, quote=True)}">Read Paper</a>'
+            + (f'<a class="btn-ghost" href="{html.escape(dl_url, quote=True)}" target="_blank" rel="noopener">Download PDF</a>' if dl_url else "")
+            + f'</div></div></article>'
+        )
+    json_ld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "Research Papers in BTechX",
+        "description": meta_desc,
+        "url": canonical,
+        "publisher": {"@type": "Organization", "name": "BTechX", "url": "https://btechx.online"},
+        "mainEntity": {"@type": "ItemList", "itemListElement": items_ld},
+    }, ensure_ascii=False).replace("</", "<\\/")
+
+    cards_block = "\n".join(cards_html) if cards_html else '<p class="empty">No published research papers yet. Be the first to publish in BTechX!</p>'
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{html.escape(page_title)}</title>
+  <meta name="description" content="{html.escape(meta_desc, quote=True)}" />
+  <meta name="keywords" content="research paper in BTechX, BTechX research papers, BTechX PDFs, AI research paper BTechX, engineering research papers" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="{canonical}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BTechX" />
+  <meta property="og:title" content="{html.escape(page_title, quote=True)}" />
+  <meta property="og:description" content="{html.escape(meta_desc, quote=True)}" />
+  <meta property="og:url" content="{canonical}" />
+  <meta property="og:image" content="https://btechx.online/logo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{html.escape(page_title, quote=True)}" />
+  <meta name="twitter:description" content="{html.escape(meta_desc, quote=True)}" />
+  <script type="application/ld+json">{json_ld}</script>
+  <style>
+    :root {{ color-scheme: dark; }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: #090b10; color: #f1f5f9; line-height: 1.55; }}
+    .wrap {{ max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }}
+    .nav {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; gap: 12px; flex-wrap: wrap; }}
+    .brand {{ color: #fff; text-decoration: none; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }}
+    .nav-links {{ display: flex; gap: 14px; align-items: center; }}
+    .nav-links a {{ color: #cbd5e1; text-decoration: none; font-size: 0.92rem; }}
+    .nav-links a:hover {{ color: #fff; }}
+    h1 {{ font-size: clamp(1.7rem, 3.2vw, 2.35rem); margin: 0 0 10px; letter-spacing: -0.03em; }}
+    .lead {{ color: #94a3b8; margin: 0 0 26px; max-width: 720px; }}
+    .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }}
+    .paper-card {{ background: #111520; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }}
+    .paper-top {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }}
+    .paper-title {{ margin: 0 0 6px; font-size: 1.05rem; line-height: 1.35; }}
+    .paper-title a {{ color: #fff; text-decoration: none; }}
+    .paper-title a:hover {{ text-decoration: underline; }}
+    .paper-desc {{ margin: 0; color: #94a3b8; font-size: 0.88rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }}
+    .paper-author {{ color: #cbd5e1; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }}
+    .paper-foot {{ display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }}
+    .paper-meta {{ font-size: 0.78rem; color: #94a3b8; }}
+    .paper-actions {{ display: flex; gap: 8px; }}
+    .btn-primary, .btn-ghost {{ text-decoration: none; font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; }}
+    .btn-primary {{ background: #fff; color: #090b10; }}
+    .btn-ghost {{ border: 1px solid rgba(255,255,255,0.2); color: #e2e8f0; }}
+    .empty {{ color: #94a3b8; }}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav class="nav">
+      <a class="brand" href="/">BTechX</a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/syllabus.html">Syllabus</a>
+        <a href="/articles.html#r-paper">Publish Paper</a>
+      </div>
+    </nav>
+    <h1>Research Papers in BTechX</h1>
+    <p class="lead">Open-access student and academic research papers published on BTechX. Read online or download PDFs for free.</p>
+    <section class="grid" aria-label="Published research papers in BTechX">
+      {cards_block}
+    </section>
+  </main>
+</body>
+</html>"""
+
+
+def render_research_paper_detail_html(paper: dict) -> str:
+    pid = str(paper.get("id") or "").strip()
+    title = str(paper.get("title") or "Untitled Research Paper").strip()
+    desc = str(paper.get("description") or "Research paper published on BTechX.").strip()
+    author = str(paper.get("uploaded_by_name") or paper.get("author_name") or "BTechX Student").strip()
+    size_txt = _format_size_mb(int(paper.get("file_size_bytes") or 0))
+    pub_iso = str(paper.get("created_at") or "")
+    pub_date = _iso_date_part(pub_iso)
+    scholar_date = pub_date.replace("-", "/")
+    canonical = f"https://btechx.online/paper/{quote(pid, safe='')}"
+    view_url = str(paper.get("view_url") or "").strip()
+    dl_url = str(paper.get("download_url") or "").strip()
+    meta_desc = f"{desc[:155]} — Read and download this research paper in BTechX by {author}."
+    page_title = f"{title} — Research Paper in BTechX"
+    scholar_ld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "ScholarlyArticle",
+        "headline": title,
+        "name": title,
+        "description": desc,
+        "url": canonical,
+        "datePublished": pub_iso or pub_date,
+        "isAccessibleForFree": True,
+        "encodingFormat": "application/pdf",
+        "author": {"@type": "Person", "name": author},
+        "publisher": {"@type": "Organization", "name": "BTechX", "url": "https://btechx.online"},
+    }, ensure_ascii=False).replace("</", "<\\/")
+
+    iframe_block = (
+        f'<iframe class="pdf-frame" src="{html.escape(view_url, quote=True)}" title="{html.escape(title, quote=True)}" loading="lazy"></iframe>'
+        if view_url else ""
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{html.escape(page_title)}</title>
+  <meta name="description" content="{html.escape(meta_desc, quote=True)}" />
+  <meta name="keywords" content="{html.escape(title, quote=True)}, research paper in BTechX, {html.escape(author, quote=True)}, BTechX research paper" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="{canonical}" />
+  <meta name="citation_title" content="{html.escape(title, quote=True)}" />
+  <meta name="citation_author" content="{html.escape(author, quote=True)}" />
+  <meta name="citation_publication_date" content="{html.escape(scholar_date, quote=True)}" />
+  <meta name="citation_publisher" content="BTechX" />
+  <meta name="citation_abstract_html_url" content="{canonical}" />
+  {f'<meta name="citation_pdf_url" content="{html.escape(dl_url, quote=True)}" />' if dl_url else ''}
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="BTechX" />
+  <meta property="og:title" content="{html.escape(page_title, quote=True)}" />
+  <meta property="og:description" content="{html.escape(meta_desc, quote=True)}" />
+  <meta property="og:url" content="{canonical}" />
+  <meta property="og:image" content="https://btechx.online/logo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{html.escape(page_title, quote=True)}" />
+  <meta name="twitter:description" content="{html.escape(meta_desc, quote=True)}" />
+  <script type="application/ld+json">{scholar_ld}</script>
+  <style>
+    :root {{ color-scheme: dark; }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: #090b10; color: #f1f5f9; line-height: 1.6; }}
+    .wrap {{ max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }}
+    .crumb {{ display: flex; gap: 10px; font-size: 0.88rem; color: #94a3b8; margin-bottom: 22px; flex-wrap: wrap; }}
+    .crumb a {{ color: #cbd5e1; text-decoration: none; }}
+    .crumb a:hover {{ text-decoration: underline; }}
+    .card {{ background: #111520; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; margin-bottom: 20px; }}
+    h1 {{ margin: 0 0 10px; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -0.02em; }}
+    .meta {{ color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px; }}
+    .desc {{ color: #e2e8f0; margin: 0 0 20px; white-space: pre-wrap; }}
+    .actions {{ display: flex; gap: 10px; flex-wrap: wrap; }}
+    .btn-primary, .btn-ghost {{ text-decoration: none; font-size: 0.9rem; font-weight: 600; padding: 9px 18px; border-radius: 999px; }}
+    .btn-primary {{ background: #fff; color: #090b10; }}
+    .btn-ghost {{ border: 1px solid rgba(255,255,255,0.2); color: #e2e8f0; }}
+    .pdf-frame {{ width: 100%; height: 78vh; min-height: 520px; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; background: #0f131d; }}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/">BTechX</a> <span>/</span>
+      <a href="/research-papers">Research Papers in BTechX</a> <span>/</span>
+      <span>{html.escape(title)}</span>
+    </nav>
+    <article class="card">
+      <h1>{html.escape(title)}</h1>
+      <div class="meta">Author: <strong>{html.escape(author)}</strong> &middot; Published: {html.escape(pub_date)} &middot; PDF &middot; {html.escape(size_txt)}</div>
+      <p class="desc">{html.escape(desc)}</p>
+      <div class="actions">
+        {f'<a class="btn-primary" href="{html.escape(view_url, quote=True)}" target="_blank" rel="noopener">Open PDF Reader</a>' if view_url else ''}
+        {f'<a class="btn-ghost" href="{html.escape(dl_url, quote=True)}" target="_blank" rel="noopener">Download PDF</a>' if dl_url else ''}
+        <a class="btn-ghost" href="/research-papers">All Research Papers</a>
+      </div>
+    </article>
+    {iframe_block}
+  </main>
+</body>
+</html>"""
+
+
+def build_dynamic_sitemap_xml(base_xml_path: Path) -> str:
+    base_xml = base_xml_path.read_text(encoding="utf-8")
+    papers = _list_published_papers(limit=100)
+    latest_date = _iso_date_part(str(papers[0].get("created_at") or "")) if papers else "2026-12-25"
+    extra_entries = [
+        f"""  <url>
+    <loc>https://btechx.online/research-papers</loc>
+    <lastmod>{html.escape(latest_date)}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>"""
+    ]
+    for p in papers:
+        pid = str(p.get("id") or "").strip()
+        if not pid:
+            continue
+        pdate = _iso_date_part(str(p.get("created_at") or ""), latest_date)
+        extra_entries.append(
+            f"""  <url>
+    <loc>https://btechx.online/paper/{quote(pid, safe='')}</loc>
+    <lastmod>{html.escape(pdate)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>"""
+        )
+    injection = "\n".join(extra_entries) + "\n</urlset>\n"
+    if "</urlset>" in base_xml:
+        return base_xml.rsplit("</urlset>", 1)[0].rstrip() + "\n" + injection
+    return base_xml + "\n" + injection
