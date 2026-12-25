@@ -1159,6 +1159,40 @@ def google_oauth_callback(
             uid=str(state_payload.get("uid", "")),
         )
 
+    if state_payload.get("purpose") == "owner_papers_drive" and not _IS_VERCEL:
+        try:
+            tok_req = urllib.request.Request(
+                "https://oauth2.googleapis.com/token",
+                data=urlencode(
+                    {
+                        "code": code,
+                        "client_id": GOOGLE_CLIENT_ID,
+                        "client_secret": GOOGLE_CLIENT_SECRET,
+                        "redirect_uri": redirect_uri,
+                        "grant_type": "authorization_code",
+                    }
+                ).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            with urllib.request.urlopen(tok_req, timeout=8) as tr:
+                tdata = json.loads(tr.read().decode("utf-8"))
+            rtok = str(tdata.get("refresh_token") or "").strip()
+            if rtok:
+                env_path = BASE_DIR / ".env"
+                existing_env = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+                lines = [ln for ln in existing_env.splitlines() if not ln.startswith("OWNER_DRIVE_REFRESH_TOKEN=")]
+                lines.append(f"OWNER_DRIVE_REFRESH_TOKEN={rtok}")
+                env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                os.environ["OWNER_DRIVE_REFRESH_TOKEN"] = rtok
+                resp = RedirectResponse(url="/articles.html?owner_drive=connected#r-paper", status_code=302)
+            else:
+                resp = RedirectResponse(url="/articles.html?owner_drive=no_refresh_token#r-paper", status_code=302)
+        except Exception:
+            resp = RedirectResponse(url="/articles.html?owner_drive=error#r-paper", status_code=302)
+        resp.delete_cookie(key="btechx_oauth_state", path="/")
+        return resp
+
     try:
         token_req = urllib.request.Request(
             "https://oauth2.googleapis.com/token",

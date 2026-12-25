@@ -17,6 +17,7 @@ from backend.config import ALLOWED_ORIGINS, BASE_DIR, is_supabase_configured
 from backend.db import check_user_exists, get_db_tables, get_profile_auth_info, get_user_preferences, is_db_configured
 from backend.drive_sync import router as drive_sync_router
 from backend.paper_engine import router as paper_router
+from backend.papers import router as papers_router
 from backend.rate_limit import check_rate_limit, is_rate_limited
 from backend.video_recommender.router import router as video_router
 from backend.xchat import router as xchat_router
@@ -44,6 +45,7 @@ app.include_router(paper_router)
 app.include_router(xchat_router)
 app.include_router(video_router)
 app.include_router(drive_sync_router)
+app.include_router(papers_router)
 
 
 def _wants_json_error(request: Request) -> bool:

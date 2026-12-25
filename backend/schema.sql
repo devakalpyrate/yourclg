@@ -98,6 +98,28 @@ CREATE TABLE IF NOT EXISTS public.email_quota_guard (
 );
 ALTER TABLE public.email_quota_guard ENABLE ROW LEVEL SECURITY;
 
+CREATE TABLE IF NOT EXISTS public.research_papers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    author_user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    author_name TEXT NOT NULL DEFAULT 'BTechX Student',
+    uploaded_by_name TEXT NOT NULL DEFAULT 'BTechX Student',
+    drive_file_id TEXT NOT NULL,
+    file_name TEXT NOT NULL DEFAULT 'paper.pdf',
+    file_size_bytes BIGINT NOT NULL DEFAULT 0,
+    storage_path TEXT NOT NULL DEFAULT '',
+    view_url TEXT NOT NULL DEFAULT '',
+    download_url TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'published',
+    reports_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_research_papers_status_created ON public.research_papers (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_research_papers_author_user_id ON public.research_papers (author_user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uidx_research_papers_drive_file_id ON public.research_papers (drive_file_id);
+ALTER TABLE public.research_papers ENABLE ROW LEVEL SECURITY;
+
 GRANT USAGE ON SCHEMA public TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state, public.otp_challenges, public.email_quota_guard TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.deleted_users, public.user_xchat_state, public.otp_challenges, public.email_quota_guard, public.research_papers TO service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;

@@ -28,6 +28,8 @@ PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "").strip()
 PINECONE_INDEX = os.getenv("PINECONE_INDEX", "btechx-notes").strip()
 PINECONE_HOST = os.getenv("PINECONE_HOST", "").strip()
 DATA_ENCRYPTION_KEY = os.getenv("DATA_ENCRYPTION_KEY", "").strip()
+RESEARCH_PAPERS_DRIVE_FOLDER_ID = os.getenv("RESEARCH_PAPERS_DRIVE_FOLDER_ID", "").strip()
+OWNER_DRIVE_REFRESH_TOKEN = os.getenv("OWNER_DRIVE_REFRESH_TOKEN", "").strip()
 
 _raw_secret = os.getenv("LOCAL_AUTH_SECRET", "").strip()
 if _raw_secret and _raw_secret != "btechx-dev-secret-key":
