@@ -76,14 +76,15 @@
 
       .articles-tab-slider {
         position: absolute;
-        top: 5px;
+        top: 0;
         left: 0;
-        height: calc(100% - 10px);
+        height: 0;
         border-radius: 999px;
         background: #ffffff;
         transition:
           transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-          width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+          width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+          height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
         z-index: 0;
         pointer-events: none;
       }
@@ -117,6 +118,40 @@
 
       .articles-panel {
         animation: panelFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .articles-coming-soon {
+        padding: 56px 24px;
+        text-align: center;
+        border: 1px dashed rgba(255, 255, 255, 0.16);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.02);
+        max-width: 520px;
+        margin: 12px auto 0;
+      }
+      .articles-coming-soon-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        margin-bottom: 14px;
+      }
+      .articles-coming-soon h2 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+        color: #ffffff;
+      }
+      .articles-coming-soon p {
+        margin: 0;
+        color: #a1a1aa;
+        font-size: 0.92rem;
+        line-height: 1.6;
       }
 
       @keyframes panelFadeIn {
@@ -302,30 +337,36 @@
           gap: 14px;
         }
       }
-      @media (max-width: 560px) {
-        .articles-stage {
-          padding: 12px 14px 40px;
-        }
+      @media (max-width: 680px) {
         .articles-tabs {
           box-sizing: border-box;
           width: 100%;
           display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 4px;
           padding: 4px;
+          border-radius: 18px;
         }
         .articles-tab-slider {
-          top: 4px;
-          height: calc(100% - 8px);
+          border-radius: 14px;
         }
         .articles-tab-btn {
           box-sizing: border-box;
+          width: 100%;
           min-width: 0;
           justify-content: center;
           padding: 9px 8px;
-          font-size: 0.78rem;
+          border-radius: 14px;
+          font-size: clamp(0.72rem, 3.1vw, 0.84rem);
           gap: 6px;
           white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+      @media (max-width: 560px) {
+        .articles-stage {
+          padding: 12px 14px 40px;
         }
         .articles-card-grid {
           grid-template-columns: 1fr;
@@ -1002,7 +1043,7 @@
         <a href="about.html">About &amp; Contact</a>
       </div>
     </div>
-    <script src="assets/js/nav.js?v=26.5"></script>
+    <script src="assets/js/nav.js?v=26.6"></script>
 
     <main class="container articles-stage">
       <div class="articles-tabs" id="articlesTabs" role="tablist" aria-label="Resources">
@@ -1010,12 +1051,12 @@
         <button
           type="button"
           class="articles-tab-btn active"
-          id="tabVideosBtn"
+          id="tabFeaturedBtn"
           role="tab"
           aria-selected="true"
-          data-tab="videos"
+          data-tab="featured"
         >
-          <i class="fas fa-play-circle"></i> Videos
+          <i class="fas fa-bolt"></i> Featured
         </button>
         <button
           type="button"
@@ -1027,16 +1068,48 @@
         >
           <i class="fas fa-globe"></i> Interactive Websites
         </button>
+        <button
+          type="button"
+          class="articles-tab-btn"
+          id="tabVideosBtn"
+          role="tab"
+          aria-selected="false"
+          data-tab="videos"
+        >
+          <i class="fas fa-play-circle"></i> Videos
+        </button>
+        <button
+          type="button"
+          class="articles-tab-btn"
+          id="tabPapersBtn"
+          role="tab"
+          aria-selected="false"
+          data-tab="papers"
+        >
+          <i class="fas fa-file-alt"></i> Research Paper
+        </button>
       </div>
 
-      <section class="articles-panel" id="panelVideos" role="tabpanel" aria-labelledby="tabVideosBtn">
+      <section class="articles-panel" id="panelFeatured" role="tabpanel" aria-labelledby="tabFeaturedBtn">
+        <div class="articles-card-grid" id="articlesGrid"></div>
+      </section>
+
+      <section class="articles-panel" id="panelInteractive" role="tabpanel" aria-labelledby="tabWebsitesBtn" hidden>
+        <div class="articles-card-grid" id="guidesGrid"></div>
+      </section>
+
+      <section class="articles-panel" id="panelVideos" role="tabpanel" aria-labelledby="tabVideosBtn" hidden>
         <div class="articles-card-grid" id="sheetVideosGrid">
           <p class="articles-empty-note">Loading videos from library...</p>
         </div>
       </section>
 
-      <section class="articles-panel" id="panelInteractive" role="tabpanel" aria-labelledby="tabWebsitesBtn" hidden>
-        <div class="articles-card-grid" id="guidesGrid"></div>
+      <section class="articles-panel" id="panelPapers" role="tabpanel" aria-labelledby="tabPapersBtn" hidden>
+        <div class="articles-coming-soon">
+          <span class="articles-coming-soon-badge">Coming Soon</span>
+          <h2>Research Paper</h2>
+          <p>Open-access student research papers are coming soon.</p>
+        </div>
       </section>
     </main>
 
@@ -1144,16 +1217,28 @@
       (function () {
         const sheetVideosGridEl = document.getElementById("sheetVideosGrid");
         const guidesGridEl = document.getElementById("guidesGrid");
+        const articlesGridEl = document.getElementById("articlesGrid");
         const tabVideosBtn = document.getElementById("tabVideosBtn");
         const tabWebsitesBtn = document.getElementById("tabWebsitesBtn");
+        const tabFeaturedBtn = document.getElementById("tabFeaturedBtn");
+        const tabPapersBtn = document.getElementById("tabPapersBtn");
         const tabSliderEl = document.getElementById("articlesTabSlider");
         const panelVideos = document.getElementById("panelVideos");
         const panelInteractive = document.getElementById("panelInteractive");
+        const panelFeatured = document.getElementById("panelFeatured");
+        const panelPapers = document.getElementById("panelPapers");
+        const tabEntries = [
+          { key: "featured", btn: tabFeaturedBtn, panel: panelFeatured },
+          { key: "websites", btn: tabWebsitesBtn, panel: panelInteractive },
+          { key: "videos", btn: tabVideosBtn, panel: panelVideos },
+          { key: "papers", btn: tabPapersBtn, panel: panelPapers },
+        ];
 
         function positionTabSlider(btn) {
           if (!tabSliderEl || !btn) return;
           tabSliderEl.style.width = `${btn.offsetWidth}px`;
-          tabSliderEl.style.transform = `translateX(${btn.offsetLeft}px)`;
+          tabSliderEl.style.height = `${btn.offsetHeight}px`;
+          tabSliderEl.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
         }
 
         function escHtml(v) {
@@ -1187,29 +1272,31 @@
         }
 
         function switchArticlesTab(tab) {
-          const isWeb = tab === "websites";
-          if (tabVideosBtn) {
-            tabVideosBtn.classList.toggle("active", !isWeb);
-            tabVideosBtn.setAttribute("aria-selected", String(!isWeb));
-          }
-          if (tabWebsitesBtn) {
-            tabWebsitesBtn.classList.toggle("active", isWeb);
-            tabWebsitesBtn.setAttribute("aria-selected", String(isWeb));
-          }
-          if (panelVideos) panelVideos.hidden = isWeb;
-          if (panelInteractive) panelInteractive.hidden = !isWeb;
-          positionTabSlider(isWeb ? tabWebsitesBtn : tabVideosBtn);
+          const activeKey = tabEntries.some((t) => t.key === tab) ? tab : "featured";
+          let activeBtn = tabFeaturedBtn;
+          tabEntries.forEach((entry) => {
+            const isActive = entry.key === activeKey;
+            if (entry.btn) {
+              entry.btn.classList.toggle("active", isActive);
+              entry.btn.setAttribute("aria-selected", String(isActive));
+              if (isActive) activeBtn = entry.btn;
+            }
+            if (entry.panel) entry.panel.hidden = !isActive;
+          });
+          positionTabSlider(activeBtn);
         }
 
-        if (tabVideosBtn) tabVideosBtn.addEventListener("click", () => switchArticlesTab("videos"));
-        if (tabWebsitesBtn) tabWebsitesBtn.addEventListener("click", () => switchArticlesTab("websites"));
+        tabEntries.forEach((entry) => {
+          if (entry.btn) entry.btn.addEventListener("click", () => switchArticlesTab(entry.key));
+        });
         window.addEventListener("resize", () => {
-          positionTabSlider(tabWebsitesBtn && tabWebsitesBtn.classList.contains("active") ? tabWebsitesBtn : tabVideosBtn);
+          const active = tabEntries.find((t) => t.btn && t.btn.classList.contains("active")) || tabEntries[0];
+          positionTabSlider(active ? active.btn : tabFeaturedBtn);
         });
 
         const initTab = new URLSearchParams(window.location.search).get("tab");
-        if (initTab === "websites") switchArticlesTab("websites");
-        else requestAnimationFrame(() => positionTabSlider(tabVideosBtn));
+        if (tabEntries.some((t) => t.key === initTab && initTab !== "featured")) switchArticlesTab(initTab);
+        else requestAnimationFrame(() => positionTabSlider(tabFeaturedBtn));
 
         async function loadSheetVideos() {
           if (!sheetVideosGridEl) return;
@@ -1287,6 +1374,72 @@
           }
         }
         loadSheetVideos();
+
+        if (
+          articlesGridEl &&
+          typeof BTECHX_ARTICLES !== "undefined" &&
+          Array.isArray(BTECHX_ARTICLES)
+        ) {
+          function btechxHexId(str) {
+            let h = 0x811c9dc5;
+            const s = String(str || "").trim();
+            for (let i = 0; i < s.length; i++) {
+              h ^= s.charCodeAt(i);
+              h = Math.imul(h, 0x01000193) >>> 0;
+            }
+            return h.toString(16).padStart(8, "0");
+          }
+
+          articlesGridEl.innerHTML = BTECHX_ARTICLES.map((item, idx) => {
+            const safeTitle = escHtml(item.title || "Research");
+            const safeUrl = escHtml(item.url || "#");
+            const safeThumb = escHtml(item.thumbnail || "");
+            const bgImg = safeThumb
+              ? `<div class="nb-article-skeleton" aria-hidden="true"></div><img src="${safeThumb}" alt="${safeTitle}" class="nb-article-bg" />`
+              : "";
+            const videoKey = btechxHexId(item.id || idx);
+            const videoPageUrl = item.videoEmbed ? `video-viewer.html?v=${videoKey}` : "";
+            const playBtn = item.videoEmbed
+              ? `<a href="${videoPageUrl}" class="nb-article-play" title="Watch Intro" aria-label="Watch ${safeTitle} Intro"><i class="fas fa-play"></i></a>`
+              : "";
+            return `
+              <div
+                class="nb-article-card"
+                role="link"
+                tabindex="0"
+                data-url="${safeUrl}"
+                data-video-url="${videoPageUrl}"
+                title="${safeTitle}"
+              >
+                ${bgImg}
+                <div class="nb-article-overlay"></div>
+                <div class="nb-cursor-glow" aria-hidden="true"></div>
+                <div class="nb-gemini-watermark" aria-hidden="true">
+                  <dotlottie-wc
+                    src="https://lottie.host/2069c441-8091-41b4-bae6-366ad172ed8f/3gb0zZyUKW.lottie"
+                    loop
+                  ></dotlottie-wc>
+                </div>
+                <div class="nb-article-bottom">
+                  <h2 class="nb-article-title">${safeTitle}</h2>
+                  <div class="nb-article-actions">
+                    ${playBtn}
+                    <a
+                      href="${safeUrl}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="nb-article-arrow"
+                      title="Open Notebook"
+                      aria-label="Open ${safeTitle}"
+                    >
+                      <i class="fas fa-arrow-up" style="transform: rotate(45deg)"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
 
         if (
           guidesGridEl &&

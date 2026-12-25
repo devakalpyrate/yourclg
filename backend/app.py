@@ -584,7 +584,7 @@ def serve_public_profile_page(profile_ref: str, request: Request):
       </div>
     </article>
   </main>
-  <script>(function(){{var u={json.dumps(api_check_url)};var sig={json.dumps(json.dumps(data, sort_keys=True, ensure_ascii=False))};function chk(){{if(document.hidden)return;fetch(u,{{cache:"no-store"}}).then(function(r){{if(r.status===403||r.status===404){{window.location.reload();return null;}}return r.ok?r.json():null;}}).then(function(d){{if(!d||!d.profile)return;var keys=Object.keys(d.profile).sort();var sorted={{}};for(var i=0;i<keys.length;i++)sorted[keys[i]]=d.profile[keys[i]];if(JSON.stringify(sorted)!==sig)window.location.reload();}}).catch(function(){{}});}}setInterval(chk,3500);window.addEventListener("focus",chk);document.addEventListener("visibilitychange",chk);}})();</script>
+  <script>(function(){{var u={json.dumps(api_check_url).replace("</", "<\\/")};var sig={json.dumps(json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))).replace("</", "<\\/")};var reloading=false;function chk(){{if(reloading||document.hidden)return;fetch(u,{{cache:"no-store"}}).then(function(r){{if(r.status===403||r.status===404){{reloading=true;window.location.reload();return null;}}return r.ok?r.json():null;}}).then(function(d){{if(!d||!d.profile||reloading)return;var keys=Object.keys(d.profile).sort();var sorted={{}};for(var i=0;i<keys.length;i++)sorted[keys[i]]=d.profile[keys[i]];if(JSON.stringify(sorted)!==sig){{reloading=true;window.location.reload();}}}}).catch(function(){{}});}}setInterval(chk,10000);window.addEventListener("focus",chk);document.addEventListener("visibilitychange",chk);}})();</script>
 </body>
 </html>"""
     return HTMLResponse(

@@ -734,28 +734,26 @@
       }
 
       @keyframes claudeAlive {
-        0% {
-          transform: rotate(0deg) scale(1);
+        0%,
+        100% {
+          transform: scale(1);
           filter: drop-shadow(0 0 8px rgba(217, 119, 87, 0.45));
         }
         50% {
-          transform: rotate(180deg) scale(1.06);
-          filter: drop-shadow(0 0 12px rgba(217, 119, 87, 0.7));
-        }
-        100% {
-          transform: rotate(360deg) scale(1);
-          filter: drop-shadow(0 0 8px rgba(217, 119, 87, 0.45));
+          transform: scale(1.07);
+          filter: drop-shadow(0 0 14px rgba(217, 119, 87, 0.72));
         }
       }
 
       @keyframes chatgptAlive {
-        from {
-          transform: rotate(0deg);
-          filter: drop-shadow(0 0 8px rgba(16, 163, 127, 0.5));
+        0%,
+        100% {
+          transform: scale(1);
+          filter: drop-shadow(0 0 8px rgba(16, 163, 127, 0.45));
         }
-        to {
-          transform: rotate(-360deg);
-          filter: drop-shadow(0 0 8px rgba(16, 163, 127, 0.5));
+        50% {
+          transform: scale(1.07);
+          filter: drop-shadow(0 0 14px rgba(16, 163, 127, 0.7));
         }
       }
 
@@ -1254,9 +1252,59 @@
         transition: transform 0.35s ease;
       }
 
+      .ai-burst-item .ai-halo::before {
+        content: "";
+        position: absolute;
+        inset: -18px;
+        border-radius: 50%;
+        opacity: 0;
+        transform: scale(0.82);
+        filter: blur(18px);
+        pointer-events: none;
+        z-index: 0;
+        transition:
+          opacity 0.35s ease,
+          transform 0.35s ease;
+      }
+
       .ai-burst-item .ai-halo svg {
+        position: relative;
+        z-index: 1;
         width: 48px;
         height: 48px;
+        transition: filter 0.35s ease;
+      }
+
+      .ai-burst-item .halo-chatgpt::before {
+        background: radial-gradient(circle, rgba(16, 163, 127, 0.58) 0%, rgba(16, 163, 127, 0) 72%);
+      }
+      .ai-burst-item .halo-indus::before {
+        background: radial-gradient(circle, rgba(139, 92, 246, 0.58) 0%, rgba(249, 115, 22, 0.2) 45%, rgba(139, 92, 246, 0) 72%);
+      }
+      .ai-burst-item .halo-gemini::before {
+        background: radial-gradient(circle, rgba(66, 133, 244, 0.6) 0%, rgba(234, 67, 53, 0.2) 45%, rgba(66, 133, 244, 0) 72%);
+      }
+      .ai-burst-item .halo-claude::before {
+        background: radial-gradient(circle, rgba(217, 119, 87, 0.6) 0%, rgba(217, 119, 87, 0) 72%);
+      }
+
+      .ai-burst-item:hover .ai-halo::before,
+      .ai-burst-item:focus-within .ai-halo::before {
+        opacity: 1;
+        transform: scale(1.15);
+      }
+
+      .ai-burst-item:hover .halo-chatgpt svg {
+        filter: drop-shadow(0 0 14px rgba(16, 163, 127, 0.65));
+      }
+      .ai-burst-item:hover .halo-indus svg {
+        filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.65));
+      }
+      .ai-burst-item:hover .halo-gemini svg {
+        filter: drop-shadow(0 0 14px rgba(66, 133, 244, 0.65));
+      }
+      .ai-burst-item:hover .halo-claude svg {
+        filter: drop-shadow(0 0 14px rgba(217, 119, 87, 0.65));
       }
 
       .ai-burst-item span {
@@ -1841,7 +1889,6 @@
         <!-- Hero: 1 Center Point -> 4 Equally Spaced AI Models -->
         <div class="ai-burst-hero" id="aiBurstHero">
           <div class="ai-burst-grid" id="aiBurstGrid">
-            <canvas id="aiSharedCanvas" aria-hidden="true"></canvas>
             <div class="ai-burst-item" data-slot="0">
               <a
                 class="ai-halo halo-chatgpt"
@@ -2039,156 +2086,12 @@
       (function () {
         const hero = document.getElementById("aiBurstHero");
         const grid = document.getElementById("aiBurstGrid");
-        const sharedCanvas = document.getElementById("aiSharedCanvas");
         const reduced =
           window.matchMedia &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const burstItems = hero
           ? Array.from(hero.querySelectorAll(".ai-burst-item"))
           : [];
-
-        // Single shared canvas: 2D geometric dot perimeters centered on each logo, visible only on hover
-        if (sharedCanvas && grid) {
-          const ctx = sharedCanvas.getContext("2d");
-          const slotColors = [
-            "16, 163, 127",
-            "139, 92, 246",
-            "66, 133, 244",
-            "217, 119, 87",
-          ];
-          let hoveredSlot = -1;
-          let dots = [];
-          let cw = 0,
-            ch = 0;
-
-          burstItems.forEach((item, idx) => {
-            item.addEventListener(
-              "mouseenter",
-              () => {
-                hoveredSlot = idx;
-              },
-              { passive: true },
-            );
-            item.addEventListener(
-              "mouseleave",
-              () => {
-                if (hoveredSlot === idx) hoveredSlot = -1;
-              },
-              { passive: true },
-            );
-          });
-
-          // Regular polygon / circle 2D perimeter sampler (circumference-uniform)
-          function sample2DPerimeter(cx, cy, radius, sides, rot, t) {
-            if (sides === 0) {
-              const a = t * Math.PI * 2;
-              return {
-                x: cx + Math.cos(a) * radius,
-                y: cy + Math.sin(a) * radius,
-              };
-            }
-            const seg = Math.min(sides - 1, Math.floor(t * sides));
-            const u = t * sides - seg;
-            const baseRot = rot - Math.PI / 2;
-            const a1 = baseRot + (seg / sides) * Math.PI * 2;
-            const a2 = baseRot + ((seg + 1) / sides) * Math.PI * 2;
-            const x1 = cx + Math.cos(a1) * radius;
-            const y1 = cy + Math.sin(a1) * radius;
-            const x2 = cx + Math.cos(a2) * radius;
-            const y2 = cy + Math.sin(a2) * radius;
-            return { x: x1 + (x2 - x1) * u, y: y1 + (y2 - y1) * u };
-          }
-
-          function buildDots() {
-            if (window.innerWidth <= 600) {
-              dots = [];
-              ctx.clearRect(0, 0, cw, ch);
-              return;
-            }
-            cw = sharedCanvas.width = Math.max(
-              300,
-              Math.round(grid.offsetWidth + 24),
-            );
-            ch = sharedCanvas.height = Math.max(
-              200,
-              Math.round(grid.offsetHeight + 24),
-            );
-            dots = [];
-
-            // 0: Circle (ChatGPT), 1: Diamond (Indus), 2: Square (Gemini), 3: Hexagon (Claude)
-            const shapes = [
-              { sides: 0, rot: 0, count: 28 },
-              { sides: 4, rot: 0, count: 28 },
-              { sides: 4, rot: Math.PI / 4, count: 28 },
-              { sides: 6, rot: 0, count: 30 },
-            ];
-
-            burstItems.forEach((item, slotIdx) => {
-              const halo = item.querySelector(".ai-halo");
-              if (!halo) return;
-              // Use offsetLeft/offsetTop so translateX emergence never shifts the resting logo center
-              const cx =
-                item.offsetLeft + halo.offsetLeft + halo.offsetWidth / 2 + 12;
-              const cy =
-                item.offsetTop + halo.offsetTop + halo.offsetHeight / 2 + 12;
-              const radius = halo.offsetWidth * 0.62;
-              const cfg = shapes[slotIdx] || shapes[0];
-
-              for (let i = 0; i < cfg.count; i++) {
-                const t = i / cfg.count;
-                const pt = sample2DPerimeter(
-                  cx,
-                  cy,
-                  radius,
-                  cfg.sides,
-                  cfg.rot,
-                  t,
-                );
-                dots.push({
-                  slot: slotIdx,
-                  bx: pt.x,
-                  by: pt.y,
-                  orbitR: 2.2,
-                  angle: t * Math.PI * 2,
-                  speed: 0.022,
-                  size: 2.1,
-                  alpha: 0,
-                });
-              }
-            });
-          }
-
-          function drawDots() {
-            ctx.clearRect(0, 0, cw, ch);
-            if (window.innerWidth <= 600) return;
-            for (let i = 0; i < dots.length; i++) {
-              const d = dots[i];
-              if (!reduced) d.angle += d.speed;
-              const targetAlpha = d.slot === hoveredSlot ? 0.92 : 0;
-              d.alpha += (targetAlpha - d.alpha) * (reduced ? 1 : 0.14);
-              if (d.alpha < 0.02) continue;
-
-              const x = d.bx + Math.cos(d.angle) * d.orbitR;
-              const y = d.by + Math.sin(d.angle) * d.orbitR;
-              ctx.fillStyle = `rgba(${slotColors[d.slot]}, ${d.alpha.toFixed(2)})`;
-              ctx.beginPath();
-              ctx.arc(x, y, d.size, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            if (!reduced) requestAnimationFrame(drawDots);
-          }
-
-          buildDots();
-          drawDots();
-          window.addEventListener(
-            "resize",
-            () => {
-              buildDots();
-              if (reduced) drawDots();
-            },
-            { passive: true },
-          );
-        }
 
         function typeText(el, text, speedMs, onDone) {
           el.textContent = "";
@@ -2497,7 +2400,7 @@
     <button class="back-to-top" id="backToTop" title="Back to top">
       <i class="fas fa-chevron-up"></i>
     </button>
-    <script src="assets/js/nav.js?v=26.5"></script>
+    <script src="assets/js/nav.js?v=26.6"></script>
     <script src="assets/js/pdf-modal.js?v=20.4"></script>
     <script src="assets/js/version-check.js?v=17.2"></script>
   </body>

@@ -1893,4 +1893,115 @@ window.BTechXThemeStore = (function () {
 
     window.addEventListener("pageshow", resetLoader);
   })();
+
+  // Cross-tab Auto-Refresh & Auth Sync (logout/login in one tab reloads other open tabs on return)
+  (function initCrossTabAuthSync() {
+    let initialSignedIn = false;
+    try {
+      initialSignedIn = Boolean(
+        localStorage.getItem("btechx_user") && localStorage.getItem("btechx_access_token"),
+      );
+    } catch (e) {}
+
+    let reloading = false;
+    let pendingReload = false;
+    let lastVerifyAt = 0;
+
+    function triggerAuthReload() {
+      if (reloading) return;
+      if (document.hidden) {
+        pendingReload = true;
+        return;
+      }
+      reloading = true;
+      window.location.reload();
+    }
+
+    function hasLocalSession() {
+      try {
+        return Boolean(
+          localStorage.getItem("btechx_user") && localStorage.getItem("btechx_access_token"),
+        );
+      } catch (e) {
+        return initialSignedIn;
+      }
+    }
+
+    function clearLocalSession() {
+      try {
+        localStorage.removeItem("btechx_access_token");
+        localStorage.removeItem("btechx_token");
+        localStorage.removeItem("btechx_user");
+      } catch (e) {}
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (!e || !e.key) return;
+      if (e.key === "btechx_user" || e.key === "btechx_access_token") {
+        const nowSignedIn = hasLocalSession();
+        if (initialSignedIn && !nowSignedIn) {
+          triggerAuthReload();
+        } else if (!initialSignedIn && nowSignedIn) {
+          triggerAuthReload();
+        } else if (initialSignedIn && nowSignedIn && e.key === "btechx_user" && e.oldValue !== e.newValue) {
+          try {
+            const prevId = e.oldValue ? JSON.parse(e.oldValue).id : "";
+            const nextId = e.newValue ? JSON.parse(e.newValue).id : "";
+            if (prevId && nextId && prevId !== nextId) triggerAuthReload();
+          } catch (err) {}
+        }
+      }
+    });
+
+    if (typeof BroadcastChannel === "function") {
+      try {
+        const ch = new BroadcastChannel("btechx_auth_sync");
+        ch.addEventListener("message", (ev) => {
+          if (ev && ev.data && (ev.data.type === "logout" || ev.data.type === "login")) {
+            triggerAuthReload();
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function verifySessionOnReturn() {
+      if (reloading || document.hidden) return;
+      const nowSignedIn = hasLocalSession();
+      if (pendingReload || (initialSignedIn && !nowSignedIn)) {
+        triggerAuthReload();
+        return;
+      }
+      if (!nowSignedIn) return;
+      initialSignedIn = true;
+      const now = Date.now();
+      if (now - lastVerifyAt < 3000) return;
+      lastVerifyAt = now;
+      try {
+        const res = await fetch("/api/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (res.status === 401) {
+          clearLocalSession();
+          triggerAuthReload();
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && (data.authenticated === false || !data.user)) {
+            clearLocalSession();
+            triggerAuthReload();
+          }
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) verifySessionOnReturn();
+    });
+    window.addEventListener("focus", verifySessionOnReturn);
+    window.addEventListener("pageshow", (e) => {
+      if (e && e.persisted) verifySessionOnReturn();
+    });
+  })();
 })();
