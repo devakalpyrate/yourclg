@@ -1,5 +1,5 @@
 # BTechX Robots, Security & SEO / GEO / AEO / Bing Crawler Policy
-# Canonical Site: https://www.btechx.online/
+# Canonical Site: https://btechx.online/
 
 User-agent: Googlebot
 Allow: /
@@ -115,5 +115,5 @@ Disallow: /*.py$
 Disallow: /*.sql$
 Disallow: /*.env$
 
-Sitemap: https://www.btechx.online/btechxmap.xml
-Sitemap: https://www.btechx.online/sitemap.xml
+Sitemap: https://btechx.online/btechxmap.xml
+Sitemap: https://btechx.online/sitemap.xml

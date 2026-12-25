@@ -89,8 +89,19 @@ class SecurityAndCacheMiddleware:
             await self.app(scope, receive, send)
             return
 
-        raw_path = (scope.get("path") or "/").lower()
+        orig_path = scope.get("path") or "/"
+        raw_path = orig_path.lower()
         query = (scope.get("query_string") or b"").decode("latin-1")
+        req_host_hdr = ""
+        for hk, hv in scope.get("headers") or ():
+            if hk == b"host":
+                req_host_hdr = hv.decode("latin-1").strip().lower().split(":", 1)[0]
+                break
+        if req_host_hdr == "www.btechx.online":
+            target_loc = f"https://btechx.online{orig_path}" + (f"?{query}" if query else "")
+            resp = RedirectResponse(url=target_loc, status_code=308)
+            await resp(scope, receive, send)
+            return
         segments = [s for s in raw_path.split("/") if s]
         if (
             (any(s.startswith(".") for s in segments) and raw_path != "/.well-known/llms.txt")

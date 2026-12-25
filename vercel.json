@@ -26,6 +26,12 @@
     }
   ],
   "routes": [
+    {
+      "src": "/(.*)",
+      "has": [{ "type": "host", "value": "www.btechx.online" }],
+      "status": 308,
+      "headers": { "Location": "https://btechx.online/$1" }
+    },
     { "src": "/api/(.*)", "dest": "api/index.py" },
     { "src": "/u/(.*)", "dest": "api/index.py" },
     { "src": "/paper\\.html", "dest": "api/index.py" },

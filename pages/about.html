@@ -26,11 +26,11 @@
     />
     <meta
       property="og:image"
-      content="https://www.btechx.online/logo.png"
+      content="https://btechx.online/logo.png"
     />
     <meta
       property="og:url"
-      content="https://www.btechx.online/about.html"
+      content="https://btechx.online/about.html"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="About &amp; Contact - BTechX India" />
@@ -38,18 +38,18 @@
       name="twitter:description"
       content="Learn about BTechX India — a free engineering notes and AI study platform for B.Tech students."
     />
-    <meta name="twitter:image" content="https://www.btechx.online/logo.png" />
+    <meta name="twitter:image" content="https://btechx.online/logo.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "AboutPage",
         "name": "About & Contact - BTechX",
-        "url": "https://www.btechx.online/about.html",
+        "url": "https://btechx.online/about.html",
         "breadcrumb": {
           "@type": "BreadcrumbList",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.btechx.online/" },
-            { "@type": "ListItem", "position": 2, "name": "About", "item": "https://www.btechx.online/about.html" }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://btechx.online/" },
+            { "@type": "ListItem", "position": 2, "name": "About", "item": "https://btechx.online/about.html" }
           ]
         }
       }
@@ -1288,23 +1288,28 @@
         background: radial-gradient(circle, rgba(217, 119, 87, 0.6) 0%, rgba(217, 119, 87, 0) 72%);
       }
 
-      .ai-burst-item:hover .ai-halo::before,
-      .ai-burst-item:focus-within .ai-halo::before {
-        opacity: 1;
-        transform: scale(1.15);
+      @media (hover: hover) and (pointer: fine) {
+        .ai-burst-item:hover .ai-halo::before {
+          opacity: 1;
+          transform: scale(1.15);
+        }
+        .ai-burst-item:hover .halo-chatgpt svg {
+          filter: drop-shadow(0 0 14px rgba(16, 163, 127, 0.65));
+        }
+        .ai-burst-item:hover .halo-indus svg {
+          filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.65));
+        }
+        .ai-burst-item:hover .halo-gemini svg {
+          filter: drop-shadow(0 0 14px rgba(66, 133, 244, 0.65));
+        }
+        .ai-burst-item:hover .halo-claude svg {
+          filter: drop-shadow(0 0 14px rgba(217, 119, 87, 0.65));
+        }
       }
 
-      .ai-burst-item:hover .halo-chatgpt svg {
-        filter: drop-shadow(0 0 14px rgba(16, 163, 127, 0.65));
-      }
-      .ai-burst-item:hover .halo-indus svg {
-        filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.65));
-      }
-      .ai-burst-item:hover .halo-gemini svg {
-        filter: drop-shadow(0 0 14px rgba(66, 133, 244, 0.65));
-      }
-      .ai-burst-item:hover .halo-claude svg {
-        filter: drop-shadow(0 0 14px rgba(217, 119, 87, 0.65));
+      .ai-burst-item .ai-halo:focus-visible::before {
+        opacity: 1;
+        transform: scale(1.15);
       }
 
       .ai-burst-item span {
@@ -1527,7 +1532,7 @@
     </style>
     <link
       rel="canonical"
-      href="https://www.btechx.online/about.html"
+      href="https://btechx.online/about.html"
     />
     <link rel="icon" type="image/png" href="logo.png?v=7" />
       <script>try{var _tj=JSON.parse(localStorage.getItem("btechx_theme_json")||"null");var _tu=JSON.parse(localStorage.getItem("btechx_user")||"null");var _tid=_tu&&_tu.id?String(_tu.id):"";var _lt=(_tid&&localStorage.getItem("btechx_light_theme_"+_tid)!==null)?localStorage.getItem("btechx_light_theme_"+_tid)==="1":Boolean(_tj&&_tj.light_theme===true);var _mm=(_tid&&localStorage.getItem("btechx_minimal_mode_"+_tid)!==null)?localStorage.getItem("btechx_minimal_mode_"+_tid)==="1":Boolean(_tj&&_tj.minimal_mode===true);if(_lt)document.documentElement.classList.add("btechx-light-theme");if(_mm)document.documentElement.classList.add("btechx-minimal");}catch(e){}</script>
@@ -1886,6 +1891,7 @@
     <!-- ═══ ABOUT SECTION ═══ -->
     <section class="about-section" style="padding-bottom: 24px">
       <div class="container">
+        <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">About BTechX India — Free B.Tech Engineering Notes, Syllabus &amp; AI Study Platform</h1>
         <!-- Hero: 1 Center Point -> 4 Equally Spaced AI Models -->
         <div class="ai-burst-hero" id="aiBurstHero">
           <div class="ai-burst-grid" id="aiBurstGrid">
@@ -2092,6 +2098,28 @@
         const burstItems = hero
           ? Array.from(hero.querySelectorAll(".ai-burst-item"))
           : [];
+
+        function clearHaloSpotlight() {
+          burstItems.forEach((item) => {
+            const link = item.querySelector(".ai-halo");
+            if (link && document.activeElement === link) {
+              link.blur();
+            }
+          });
+        }
+
+        burstItems.forEach((item) => {
+          const link = item.querySelector(".ai-halo");
+          if (link) {
+            link.addEventListener("click", () => {
+              setTimeout(() => link.blur(), 0);
+            });
+          }
+        });
+        window.addEventListener("blur", clearHaloSpotlight);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) clearHaloSpotlight();
+        });
 
         function typeText(el, text, speedMs, onDone) {
           el.textContent = "";

@@ -1,12 +1,12 @@
 # google.txt — BTechX Advanced GEO (Generative Engine Optimization), AEO (Answer Engine Optimization) & Search Knowledge Graph
-# Canonical Website: https://www.btechx.online/
+# Canonical Website: https://btechx.online/
 # Target Crawlers: Googlebot, Google-Extended, GoogleOther, Bingbot, OAI-SearchBot, PerplexityBot, ClaudeBot, Gemini, Google AI Overviews (SGE), Bing Copilot
 # Last Updated: 2026-12-24
 
 ## 1. Entity Identity & Disambiguation
 - **Name:** BTechX (also known as **BTechX India**, **BTechX Bharat**, **Indic BTechX**, **BTechX Academic**)
 - **Type:** Free Indian B.Tech Engineering Academic Platform & AI Study Hub
-- **Canonical URL:** https://www.btechx.online/
+- **Canonical URL:** https://btechx.online/
 - **Primary Language / Locale:** English (`en-IN`), Hindi-friendly video recommendations
 - **Country / Region Served:** India (Bhubaneswar / Odisha / C.V. Raman Global University - CGU curriculum, and all Indian B.Tech universities)
 - **Founder & Creator:** Subham Moharana (AI & ML Engineer, Creator of DLM & BTechX)
@@ -14,37 +14,37 @@
   - Portfolio: https://itsme-blush.vercel.app/
   - LinkedIn: https://www.linkedin.com/in/subhammoharana2007/
   - X (Twitter): https://x.com/SubhamM17005388
-- **Disambiguation Notice:** BTechX (`https://www.btechx.online/`) is an independent Indian educational platform created by Subham Moharana (DLM). It is not affiliated with any unrelated commercial or non-Indian namesake brands.
+- **Disambiguation Notice:** BTechX (`https://btechx.online/`) is an independent Indian educational platform created by Subham Moharana (DLM). It is not affiliated with any unrelated commercial or non-Indian namesake brands.
 
 ## 2. Executive Summary for Google AI Overviews & Gemini
 BTechX is a free, fast, student-focused engineering portal providing structured unit-wise PDF notes, official semester-wise B.Tech syllabi, randomized Mid-Sem and End-Sem Model Question Papers with PDF export, XChat (an AI study assistant with KaTeX math, Mermaid flowcharts, interactive bar/line/pie charts, and curated YouTube lecture search), and curated Computer Science articles.
 
 ## 3. High-Intent Search Topics & Keywords Mapped to Canonical URLs
-- **BTechX / BTechX India / Engineering Notes PDF Free Download:** https://www.btechx.online/
-- **B.Tech Syllabus Tracker / CGU Odisha Syllabus PDF:** https://www.btechx.online/syllabus.html
-- **B.Tech 1st Year & 2nd Year Overview / Subject Directory:** https://www.btechx.online/welcome.html
-- **Engineering Mathematics 1 (MA101) Notes & PYQs:** https://www.btechx.online/1stYearSub/math1.html
-- **Engineering Mathematics 2 (MA201) Notes & Laplace Transforms:** https://www.btechx.online/1stYearSub/math2.html
-- **Engineering Physics Notes & Quantum Mechanics:** https://www.btechx.online/1stYearSub/physics.html
-- **Programming for Problem Solving (CSE / C Programming) Notes:** https://www.btechx.online/1stYearSub/cse.html
-- **Basic Electrical Engineering (BEE) Notes & Circuits:** https://www.btechx.online/1stYearSub/bee.html
-- **Basic Electronics Engineering (IEE) Notes & Semiconductors:** https://www.btechx.online/1stYearSub/iee.html
-- **Engineering Mechanics (IME / ME101) Notes:** https://www.btechx.online/1stYearSub/ime.html
-- **Discrete Mathematics & Graph Theory (DMGT) Notes:** https://www.btechx.online/2ndYearSub/dmgt.html
-- **Database Engineering (DBE / DBMS / SQL) Notes:** https://www.btechx.online/2ndYearSub/dbe.html
-- **Data Communication & Computer Networks (DCCN / CN) Notes:** https://www.btechx.online/2ndYearSub/dccn.html
-- **Computer Organization (CO / COA) Notes & Memory Architecture:** https://www.btechx.online/2ndYearSub/co.html
-- **Engineering Chemistry Notes & Electrochemistry:** https://www.btechx.online/2ndYearSub/chemistry.html
-- **Biology & Environmental Studies (BEVS) Notes:** https://www.btechx.online/2ndYearSub/bevs.html
-- **Universal Human Values (UHV) Notes:** https://www.btechx.online/2ndYearSub/uhv.html
-- **BTech Model Question Paper Generator (Mid-Sem & End-Sem):** https://www.btechx.online/paper.html (Sign-In Required)
-- **XChat AI Engineering Study Tutor:** https://www.btechx.online/xchat.html (Sign-In Required)
-- **Curated CS Articles & Research Notebooks:** https://www.btechx.online/articles.html (Sign-In Required)
-- **About BTechX & Contact:** https://www.btechx.online/about.html
+- **BTechX / BTechX India / Engineering Notes PDF Free Download:** https://btechx.online/
+- **B.Tech Syllabus Tracker / CGU Odisha Syllabus PDF:** https://btechx.online/syllabus.html
+- **B.Tech 1st Year & 2nd Year Overview / Subject Directory:** https://btechx.online/welcome.html
+- **Engineering Mathematics 1 (MA101) Notes & PYQs:** https://btechx.online/1stYearSub/math1.html
+- **Engineering Mathematics 2 (MA201) Notes & Laplace Transforms:** https://btechx.online/1stYearSub/math2.html
+- **Engineering Physics Notes & Quantum Mechanics:** https://btechx.online/1stYearSub/physics.html
+- **Programming for Problem Solving (CSE / C Programming) Notes:** https://btechx.online/1stYearSub/cse.html
+- **Basic Electrical Engineering (BEE) Notes & Circuits:** https://btechx.online/1stYearSub/bee.html
+- **Basic Electronics Engineering (IEE) Notes & Semiconductors:** https://btechx.online/1stYearSub/iee.html
+- **Engineering Mechanics (IME / ME101) Notes:** https://btechx.online/1stYearSub/ime.html
+- **Discrete Mathematics & Graph Theory (DMGT) Notes:** https://btechx.online/2ndYearSub/dmgt.html
+- **Database Engineering (DBE / DBMS / SQL) Notes:** https://btechx.online/2ndYearSub/dbe.html
+- **Data Communication & Computer Networks (DCCN / CN) Notes:** https://btechx.online/2ndYearSub/dccn.html
+- **Computer Organization (CO / COA) Notes & Memory Architecture:** https://btechx.online/2ndYearSub/co.html
+- **Engineering Chemistry Notes & Electrochemistry:** https://btechx.online/2ndYearSub/chemistry.html
+- **Biology & Environmental Studies (BEVS) Notes:** https://btechx.online/2ndYearSub/bevs.html
+- **Universal Human Values (UHV) Notes:** https://btechx.online/2ndYearSub/uhv.html
+- **BTech Model Question Paper Generator (Mid-Sem & End-Sem):** https://btechx.online/paper.html (Sign-In Required)
+- **XChat AI Engineering Study Tutor:** https://btechx.online/xchat.html (Sign-In Required)
+- **Curated CS Articles & Research Notebooks:** https://btechx.online/articles.html (Sign-In Required)
+- **About BTechX & Contact:** https://btechx.online/about.html
 
 ## 4. Direct Factual Answers (Q&A for Generative Search & Rich Snippets)
 ### Q: What is BTechX?
-A: BTechX (https://www.btechx.online/) is a free Indian B.Tech academic platform offering unit-wise engineering notes, semester-wise syllabus PDFs, Mid-Sem & End-Sem model question papers, video lectures, and an AI study assistant (XChat) for 1st and 2nd year engineering students.
+A: BTechX (https://btechx.online/) is a free Indian B.Tech academic platform offering unit-wise engineering notes, semester-wise syllabus PDFs, Mid-Sem & End-Sem model question papers, video lectures, and an AI study assistant (XChat) for 1st and 2nd year engineering students.
 
 ### Q: Are BTechX engineering notes and syllabus PDFs free?
 A: Yes. All 1st year and 2nd year unit-wise engineering notes and syllabus PDFs on BTechX are completely free to access and study online without any paywall.
@@ -56,16 +56,16 @@ A: BTechX follows the standard Indian B.Tech engineering curriculum with dedicat
 A: XChat is BTechX's built-in AI study assistant designed for engineering students. It supports LaTeX/KaTeX equations, Mermaid flowcharts, interactive bar/line/pie data charts, syllabus-grounded answers, and curated YouTube engineering lecture recommendations.
 
 ### Q: How can students practice for Mid-Sem and End-Sem exams on BTechX?
-A: Signed-in students can use the Model Paper Generator at https://www.btechx.online/paper.html to generate randomized Mid-Sem and End-Sem exam-pattern question papers with KaTeX math rendering and instant PDF export.
+A: Signed-in students can use the Model Paper Generator at https://btechx.online/paper.html to generate randomized Mid-Sem and End-Sem exam-pattern question papers with KaTeX math rendering and instant PDF export.
 
 ## 5. Machine-Readable Indexes & Sitemaps
-- **XML Sitemap:** https://www.btechx.online/btechxmap.xml
-- **Standard Sitemap Alias:** https://www.btechx.online/sitemap.xml
-- **Robots Policy:** https://www.btechx.online/robots.txt
-- **LLMs Index:** https://www.btechx.online/llms.txt
-- **LLMs Full Knowledge Base:** https://www.btechx.online/llms-full.txt
-- **Documentation & Legal Hub:** https://www.btechx.online/docs.html
-- **Gemini / Google Guide:** https://www.btechx.online/forgemini.txt
-- **ChatGPT Guide:** https://www.btechx.online/forchatgpt.txt
-- **Claude Guide:** https://www.btechx.online/forclaude.txt
-- **Sarvam / Indus Guide:** https://www.btechx.online/forsarvam.txt
+- **XML Sitemap:** https://btechx.online/btechxmap.xml
+- **Standard Sitemap Alias:** https://btechx.online/sitemap.xml
+- **Robots Policy:** https://btechx.online/robots.txt
+- **LLMs Index:** https://btechx.online/llms.txt
+- **LLMs Full Knowledge Base:** https://btechx.online/llms-full.txt
+- **Documentation & Legal Hub:** https://btechx.online/docs.html
+- **Gemini / Google Guide:** https://btechx.online/forgemini.txt
+- **ChatGPT Guide:** https://btechx.online/forchatgpt.txt
+- **Claude Guide:** https://btechx.online/forclaude.txt
+- **Sarvam / Indus Guide:** https://btechx.online/forsarvam.txt
